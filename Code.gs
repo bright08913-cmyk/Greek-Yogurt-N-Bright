@@ -1345,7 +1345,8 @@ const REWARD_MARK = '🎁 Scoop ฟรี (แต้มสะสม)';
 function rewardsLeft_(cfg, proof) {
   if (!cfg.stamp || !(cfg.stamp.goal > 0)) return 0;
   const want = {};
-  (Array.isArray(proof) ? proof : []).slice(0, 60).forEach(p => { const b = String(p && p.orderId || ''), t = String(p && p.token || '');
+  // proof = recent history + the coins kept from older orders (up to 400 order ids)
+  (Array.isArray(proof) ? proof : []).slice(0, 400).forEach(p => { const b = String(p && p.orderId || ''), t = String(p && p.token || '');
     if (/^G\d+$/.test(b) && t) want[b] = t; });
   if (!Object.keys(want).length) return 0;
   let cups = 0, used = 0;
