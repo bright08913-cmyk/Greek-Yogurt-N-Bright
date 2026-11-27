@@ -139,11 +139,11 @@
     42%{transform:translateY(-15px) scale(1.06);opacity:1;filter:drop-shadow(0 3px 0 rgba(59,42,64,.22)) brightness(1.7)}
     58%{transform:translateY(-15px) scale(.4);opacity:1;filter:brightness(2.6)}
     59%,100%{transform:translateY(-70px) scale(.6);opacity:0}}
-  .poof{position:absolute;left:0;top:-29px;width:0;height:0;pointer-events:none;z-index:3}
+  .poof{position:absolute;left:0;top:-29px;width:0;height:0;pointer-events:none;z-index:3;--pf1:var(--pink);--pf2:var(--soft)}
   .poof i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;opacity:0;animation:pfCloud .44s steps(4,end) .2s forwards;
-    box-shadow:-16px -4px 0 var(--pink),-16px 0px 0 var(--pink),-12px -8px 0 var(--pink),-12px 4px 0 var(--pink),-8px -12px 0 var(--pink),-8px 8px 0 var(--pink),-4px -16px 0 var(--pink),-4px 12px 0 var(--pink),0px -16px 0 var(--pink),0px 12px 0 var(--pink),4px -16px 0 var(--pink),4px 12px 0 var(--pink),8px -12px 0 var(--pink),8px 8px 0 var(--pink),12px -8px 0 var(--pink),12px 4px 0 var(--pink),16px -4px 0 var(--pink),16px 0px 0 var(--pink),
+    box-shadow:-16px -4px 0 var(--pf1),-16px 0px 0 var(--pf1),-12px -8px 0 var(--pf1),-12px 4px 0 var(--pf1),-8px -12px 0 var(--pf1),-8px 8px 0 var(--pf1),-4px -16px 0 var(--pf1),-4px 12px 0 var(--pf1),0px -16px 0 var(--pf1),0px 12px 0 var(--pf1),4px -16px 0 var(--pf1),4px 12px 0 var(--pf1),8px -12px 0 var(--pf1),8px 8px 0 var(--pf1),12px -8px 0 var(--pf1),12px 4px 0 var(--pf1),16px -4px 0 var(--pf1),16px 0px 0 var(--pf1),
       -12px -4px 0 #fff,-12px 0px 0 #fff,-8px -8px 0 #fff,-8px 4px 0 #fff,-4px -12px 0 #fff,-4px 8px 0 #fff,0px -12px 0 #fff,0px 8px 0 #fff,4px -12px 0 #fff,4px 8px 0 #fff,8px -8px 0 #fff,8px 4px 0 #fff,12px -4px 0 #fff,12px 0px 0 #fff,
-      -8px -4px 0 var(--soft),-8px 0px 0 var(--soft),-4px -8px 0 var(--soft),-4px 4px 0 var(--soft),0px -8px 0 var(--soft),0px 4px 0 var(--soft),4px -8px 0 var(--soft),4px 4px 0 var(--soft),8px -4px 0 var(--soft),8px 0px 0 var(--soft)}
+      -8px -4px 0 var(--pf2),-8px 0px 0 var(--pf2),-4px -8px 0 var(--pf2),-4px 4px 0 var(--pf2),0px -8px 0 var(--pf2),0px 4px 0 var(--pf2),4px -8px 0 var(--pf2),4px 4px 0 var(--pf2),8px -4px 0 var(--pf2),8px 0px 0 var(--pf2)}
   @keyframes pfCloud{0%{transform:scale(.45);opacity:1}55%{opacity:1}100%{transform:scale(1.9);opacity:0}}
   .poof b{position:absolute;left:-4px;top:-4px;width:8px;height:8px;background:var(--c);box-shadow:0 0 0 2px var(--ink),inset 2px 2px 0 rgba(255,255,255,.7);opacity:0;animation:pfSpark .52s steps(6,end) .22s forwards}
   @keyframes pfSpark{0%{transform:translate(0,0);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 8px)) scale(.5);opacity:0}}
@@ -371,14 +371,14 @@
   @media (prefers-reduced-motion: reduce){ .fr,.fr.fr-hide,.fr.fr-poof,.poof,.fw,.drz,.sheet{transition:none} .fr.fr-poof,.poof i,.poof b,.rp.go,.pop,.tick,#cupBody.wob,.bob,.hero::before,.hero::after,.cup.happy .fh,.loading::before{animation:none} }
 
   /* ---------- seasonal theme: Christmas (body.xmas) — same layout, new colours + a little snow ---------- */
-  body.xmas{--bg:#F3F7F1;--pink:#F26B6B;--pink-dark:#B4232F;--soft:#FBE0DF;--mint:#C3E6CB;--coin:#F7C948;--ok:#1E7B4C;--lilac:#CFE3D4;
+  body.xmas{--xsnow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23C9D7E4' d='M0 8h4V5h4V3h8v2h4v3h4V6h4V4h4v12H0z'/%3E%3Cpath fill='%23fff' d='M0 9h4V6h4V4h8v2h4v3h4V7h4V5h4v7h-4v2h-6v-2h-8v2H6v-2H0z'/%3E%3C/svg%3E");--xcane:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' shape-rendering='crispEdges'%3E%3Crect width='12' height='6' fill='%23fff'/%3E%3Cpath fill='%23E8434F' d='M0 0h6v1h-6zM0 1h5v1h-5zM11 1h1v1h-1zM0 2h4v1h-4zM10 2h2v1h-2zM0 3h3v1h-3zM9 3h3v1h-3zM0 4h2v1h-2zM8 4h4v1h-4zM0 5h1v1h-1zM7 5h5v1h-5z'/%3E%3C/svg%3E");--bg:#F3F7F1;--pink:#F26B6B;--pink-dark:#B4232F;--soft:#FBE0DF;--mint:#C3E6CB;--coin:#F7C948;--ok:#1E7B4C;--lilac:#CFE3D4;
     background-image:linear-gradient(rgba(30,123,76,.05) 2px,transparent 2px),linear-gradient(90deg,rgba(30,123,76,.05) 2px,transparent 2px)}
   body.xmas .bar{background:linear-gradient(to top,var(--bg) 75%,rgba(243,247,241,0))}
   body.xmas .menu.in-cart{background:#FFF7F6}
   body.xmas .kicker{color:var(--ok)}
   /* snow sitting on every menu card */
   body.xmas .menu::before{content:'';position:absolute;left:-4px;right:-4px;top:-12px;height:16px;pointer-events:none;z-index:1;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23C9D7E4' d='M0 8h4V5h4V3h8v2h4v3h4V6h4V4h4v12H0z'/%3E%3Cpath fill='%23fff' d='M0 9h4V6h4V4h8v2h4v3h4V7h4V5h4v7h-4v2h-6v-2h-8v2H6v-2H0z'/%3E%3C/svg%3E") repeat-x left top/32px 16px}
+    background:var(--xsnow) repeat-x left top/32px 16px}
   /* string of lights under the header */
   .xdeco{display:flex;align-items:flex-end;gap:4px;margin:4px 0 -4px}
   .xdeco .lights{flex:1;margin:0 4px 30px 2px}
@@ -395,6 +395,38 @@
   .lights i:nth-child(4n+1){background:#E8434F}.lights i:nth-child(4n+2){background:#F7C948;animation-delay:.8s}
   .lights i:nth-child(4n+3){background:#3BAF6A}.lights i:nth-child(4n){background:#5AA7E8;animation-delay:.8s}
   @keyframes blink{50%{filter:brightness(.55) saturate(.6)}}
+  /* ---- Christmas extras (UAT) ---- */
+  /* 1) order complete: a present drops in, wiggles, the lid pops and the bowl rises out of it with ribbon confetti */
+  .xg{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+  .xg-pack{position:absolute;left:50%;bottom:0;transform-origin:50% 100%;animation:xgPack 1.9s linear var(--gd0) both}
+  .xg-pack img{position:absolute;left:50%;image-rendering:pixelated;transform:translateX(-50%)}
+  .xg-lid{transform-origin:50% 100%;animation:xgLid 1.9s steps(12,end) var(--gd0) both}
+  @keyframes xgPack{0%{transform:translate(-50%,-150px)}20%{transform:translate(-50%,0) scale(1.12,.86);animation-timing-function:steps(2)}
+    26%{transform:translate(-50%,0)}32%{transform:translate(-50%,0) rotate(-7deg)}38%{transform:translate(-50%,0) rotate(7deg)}
+    44%{transform:translate(-50%,0) rotate(-5deg)}50%{transform:translate(-50%,0) rotate(4deg)}56%{transform:translate(-50%,0) scale(1.06,.94)}
+    60%{transform:translate(-50%,0)}66%{transform:translate(-50%,0);opacity:1}84%,100%{transform:translate(-50%,24px) scale(.84);opacity:0}}
+  @keyframes xgLid{0%,58%{transform:translateX(-50%);opacity:1}78%{transform:translate(-110%,-70px) rotate(-38deg);opacity:1}100%{transform:translate(-130%,-96px) rotate(-60deg);opacity:0}}
+  .g-item.gx .spr{animation:xgRise .55s steps(7,end) var(--gd) both,gFloat 1.8s cubic-bezier(.45,0,.55,1) calc(var(--gd) + .55s) infinite alternate}
+  @keyframes xgRise{0%{transform:translateY(28%) scale(.3);opacity:0}15%{opacity:1}65%{transform:translateY(-16%) scale(1.07)}100%{transform:none}}
+  .g-item.gx .sh{animation:xgIn .3s steps(2) calc(var(--gd) + .3s) both,gSh 1.8s cubic-bezier(.45,0,.55,1) calc(var(--gd) + .55s) infinite alternate}
+  @keyframes xgIn{from{opacity:0}to{opacity:1}}
+  .xc{position:absolute;width:5px;height:9px;opacity:0;animation:xcFly 1.1s steps(9,end) var(--gd) forwards}
+  @keyframes xcFly{0%{transform:translate(0,0) rotate(0);opacity:1}45%{transform:translate(calc(var(--x) * .8),var(--y)) rotate(200deg);opacity:1}
+    100%{transform:translate(var(--x),calc(var(--y) + 70px)) rotate(420deg);opacity:0}}
+  /* 2) taking a fruit out: the sparks become snowflakes */
+  body.xmas .poof{--pf1:#8FCBEF;--pf2:#E6F4FC}
+  .poof.snow b{left:-2px;top:-2px;width:4px;height:4px;background:#fff;
+    box-shadow:4px 0 0 #9FD3F2,-4px 0 0 #9FD3F2,0 4px 0 #9FD3F2,0 -4px 0 #9FD3F2,8px 0 0 #4C9BD6,-8px 0 0 #4C9BD6,0 8px 0 #4C9BD6,0 -8px 0 #4C9BD6}
+  /* 3) main buttons: candy-cane trim along the bottom + snow on top */
+  body.xmas .btn:not(.soft):not(.gold){position:relative}
+  body.xmas .btn:not(.soft):not(.gold):not(:disabled):not(.dim)::before{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;pointer-events:none;
+    background:var(--xcane) repeat-x 0 0/12px 6px;animation:xCane 1.2s steps(6) infinite}
+  @keyframes xCane{to{background-position:12px 0}}
+  body.xmas .btn:not(.soft):not(.gold)::after{content:'';position:absolute;left:-3px;right:-3px;top:-11px;height:16px;pointer-events:none;
+    background:var(--xsnow) repeat-x left top/32px 16px}
+  /* 4) snow on the rim of the big bowl */
+  .hero-bowl .xrim{position:absolute;left:0;bottom:0;width:216px;height:168px;z-index:1;pointer-events:none;image-rendering:pixelated}
+  @media (prefers-reduced-motion: reduce){ .xg{display:none} .g-item.gx .spr,.g-item.gx .sh{animation:none;opacity:1} body.xmas .btn::before{animation:none} }
   /* santa hat on the logo bowl */
   .logo{position:relative}
   .xhat{position:absolute;left:4px;top:-17px;width:44px;height:auto;pointer-events:none}
@@ -904,6 +936,7 @@ function cup(m, o){
       <img class="fr fr-hide" id="fr${i}" src="${Game16.fruitURL(fruitLook(f))}" width="36" height="36" alt=""></div>`).join('') : '';
   return `<div class="cup body hero-bowl" id="cupSvg" aria-hidden="true"><div id="cupBody" class="bob">
       ${pxImg(Game16.bowlURL(heroId(m), [], bare), 216, 'big', 'id="heroBowl"')}
+      ${xmas() ? `<img class="xrim" src="${Game16.rimSnowURL()}" width="216" height="168" alt="">` : ''}
       <div id="scoops"></div>
       <div id="xtra"></div>
       ${fr}
@@ -1064,7 +1097,7 @@ function poofAt(i){
   const w = $('fw'+i); if (!w || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const old = w.querySelector('.poof'); if (old) old.remove();
   const c = fruitLook(availFruits()[i]).color || '#FF8FAB', p = document.createElement('div');
-  p.className = 'poof'; p.style.setProperty('--c', c);
+  p.className = 'poof' + (xmas() ? ' snow' : ''); p.style.setProperty('--c', c);
   p.innerHTML = '<i></i>' + [0,1,2,3,4,5].map(k => { const a = (k * 60 + (k % 2 ? 20 : -10)) * Math.PI / 180, d = k % 2 ? 28 : 38;
     return `<b style="--x:${Math.round(Math.cos(a) * d / 2) * 2}px;--y:${Math.round(Math.sin(a) * d * .8 / 2) * 2}px"></b>`; }).join('');
   w.appendChild(p); setTimeout(() => p.remove(), 800);
@@ -1526,12 +1559,16 @@ function coin(){ const g=new Grid(6,7); ell(g,3,3.5,2.6,3.2,['#FFEC27']); for(le
   const sprite = it => { const k = it.id + '|' + (NAMES[it.id] ? '' : (it.fruits || []).join(',')); return cache[k] || (cache[k] = menuBowl(it.id, it.fruits)); };
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // items: [{id, name, qty, fruits}] — one bowl per menu, x2 badge for repeats, 5+ menus show 3 and "+N"
-  function mount(stage, items){
+  function mount(stage, items, opts){
     if (!stage || !items || !items.length) return;
+    const gift = !!(opts && opts.gift) && !reduce;
     const cups = items.reduce((s,x) => s + x.qty, 0);
     const shown = items.length > 4 ? items.slice(0,3) : items, more = items.length - shown.length, n = shown.length + (more ? 1 : 0);
-    const scale = n === 1 ? 3 : n === 2 ? 2 : n === 3 ? 1.28 : (more ? 1.18 : 1.35);
+    let scale = n === 1 ? 3 : n === 2 ? 2 : n === 3 ? 1.28 : (more ? 1.18 : 1.35);
     const grid = shown.length === 4;
+    // narrow phones: shrink the bowls so a row of 3 (or 3 + "+N") still fits inside the frame
+    const cols = grid ? 2 : shown.length, extra = more ? 56 : 0, room = (stage.clientWidth || 340) - 16;
+    if (cols * 72 * scale + (cols - 1) * 10 + extra > room) scale = Math.max(.8, (room - (cols - 1) * 10 - extra) / (cols * 72));
     stage.classList.toggle('tall', grid);
     stage.innerHTML = `<div class="g-banner">ORDER COMPLETE!</div><div class="g-items${grid ? ' grid2' : ''}"></div>
       <div class="g-hud">${(typeof stampHud === 'function' && stampHud(cups)) || `<span>EXP</span><div class="g-bar"><i></i></div><span>+${cups} CUP</span>`}</div>`;
@@ -1541,6 +1578,7 @@ function coin(){ const g=new Grid(6,7); ell(g,3,3.5,2.6,3.2,['#FFEC27']); for(le
       const c = document.createElement('canvas'); c.className = 'spr'; draw(sprite(it), c, 2); c.style.width = (72*scale) + 'px'; c.style.animationDelay = (-i*.45) + 's';
       const s = document.createElement('div'); s.className = 'sh'; s.style.animationDelay = (-i*.45) + 's';
       d.appendChild(c); d.appendChild(s);
+      if (gift) wrapGift(d, scale, i);
       if (n > 1){ const nm = document.createElement('div'); nm.className = 'g-name'; const nk = String(it.id).split('#'); nm.textContent = NAMES[nk[0]] ? NAMES[nk[0]] + (nk[1] ? ' ' + nk[1] + 'P' : '') : String(it.name || it.id).toUpperCase().slice(0,12); d.appendChild(nm); }
       if (it.qty > 1){ const q = document.createElement('div'); q.className = 'g-qty'; q.textContent = 'x' + it.qty; d.appendChild(q); }
       box.appendChild(d); });
@@ -1660,6 +1698,51 @@ function coin(){ const g=new Grid(6,7); ell(g,3,3.5,2.6,3.2,['#FFEC27']); for(le
     softOutline(g);
     return g;
   }
+  // Christmas present for the order-complete scene: red box with a gold ribbon, lid with a bow
+  function giftBody(){ const g = new Grid(34,21);
+    for (let y=1;y<=18;y++) for (let x=3;x<=30;x++) g.set(x,y, x<5 ? '#F26B6B' : x>26 ? '#B4232F' : y===18 ? '#B4232F' : '#E8434F');
+    for (let y=1;y<=18;y++) for (let x=15;x<=18;x++) g.set(x,y, x===18 ? '#D99A1E' : x===15 ? '#FFE08A' : '#F7C948');
+    [[7,5],[11,11],[23,4],[25,12],[7,15],[21,15],[11,3]].forEach(p => g.set(p[0],p[1],'#FFB3BA'));
+    outline(g, PAL16.ink); return g; }
+  function giftLid(){ const g = new Grid(34,14);
+    for (let y=7;y<=12;y++) for (let x=1;x<=32;x++) g.set(x,y, y===7 ? '#FF8A8A' : y===12 ? '#B4232F' : x>28 ? '#C92E3A' : '#E8434F');
+    for (let y=7;y<=12;y++) for (let x=15;x<=18;x++) g.set(x,y, x===18 ? '#D99A1E' : y===7 ? '#FFE08A' : '#F7C948');
+    pix(g, ['.gg......gg.', 'gLLg....gLLg', 'gLdLg..gLdLg', '.gLLgkkgLLg.', '..gggkkggg..'], 11, 1, {g:'#F7C948', L:'#FFE08A', d:'#D99A1E', k:'#C9821A'});
+    outline(g, PAL16.ink); return g; }
+  // put a present around one bowl: pack (box + lid) in front, confetti, and the bowl waits inside until the lid pops
+  function wrapGift(d, scale, i){
+    const W = 72 * scale, H = 56 * scale, px = scale * 1.25, gd0 = i * .18, gd = 1.1 + gd0;
+    d.classList.add('gx'); d.style.setProperty('--gd', gd + 's');
+    // mount() staggers the float with an inline animation-delay, which would beat the stylesheet: set both delays inline here
+    const spr = d.querySelector('.spr'), sh = d.querySelector('.sh');
+    if (spr) spr.style.animationDelay = gd + 's, ' + (gd + .55) + 's';
+    if (sh) sh.style.animationDelay = (gd + .3) + 's, ' + (gd + .55) + 's';
+    const xg = document.createElement('div'); xg.className = 'xg'; xg.style.width = W + 'px'; xg.style.height = H + 'px';
+    xg.style.setProperty('--gd0', gd0 + 's'); xg.style.setProperty('--gd', gd + 's');
+    const bw = 34 * px, bh = 21 * px, lh = 14 * px;
+    xg.innerHTML = `<div class="xg-pack" style="width:${bw}px;height:${bh + lh - 2 * px}px;bottom:${2 * scale}px">
+        <img class="xg-box" src="${url('giftB', giftBody)}" style="bottom:0;width:${bw}px;height:${bh}px" alt="">
+        <img class="xg-lid" src="${url('giftL', giftLid)}" style="bottom:${bh - 3 * px}px;width:${bw}px;height:${lh}px" alt=""></div>`;
+    const cols = ['#E8434F', '#F7C948', '#3BAF6A', '#FFFFFF', '#5AA7E8'], top = H - bh - 2 * scale;
+    for (let k = 0; k < 10; k++){ const c = document.createElement('i'); c.className = 'xc';
+      const a = (-160 + k * 140 / 9) * Math.PI / 180, r = 40 + (k % 3) * 18;
+      c.style.left = (W / 2 - 2) + 'px'; c.style.top = top + 'px'; c.style.background = cols[k % cols.length];
+      c.style.boxShadow = '0 0 0 1px ' + PAL16.ink;
+      c.style.setProperty('--x', Math.round(Math.cos(a) * r) + 'px'); c.style.setProperty('--y', Math.round(-Math.abs(Math.sin(a)) * r - 20) + 'px');
+      xg.appendChild(c); }
+    d.appendChild(xg);
+  }
+  // Christmas: snow resting on the bowl rim, same 72x56 frame as the bowl
+  function rimSnow(){ const g = new Grid(72,56), cx = 36, rimY = 33, rx = 34.5, ry = 10.5;
+    const front = x => Math.round(rimY + ry * Math.sqrt(Math.max(0, 1 - ((x + .5 - cx) / rx) ** 2)));
+    for (let x = 4; x <= 67; x++){ const y = front(x);                       // lumpy snow on the front lip, blue shade under it
+      g.set(x, y + 1, '#C2D3E6'); g.set(x, y, '#FFFFFF'); g.set(x, y - 1, '#FFFFFF'); if (x % 8 < 3) g.set(x, y - 2, '#FFFFFF'); }
+    [[13,3],[21,2],[30,4],[42,3],[50,2],[58,3]].forEach(([x, len]) => {        // little icicles hanging off the lip
+      const y = front(x) + 2; for (let k = 0; k < len; k++) g.set(x, y + k, k === len - 1 ? '#7FB9E3' : '#A9D3F0'); });
+    const cap = new Grid(72,56);                                                // snow mounds on both ends of the rim, outlined like the bowl
+    [[3.4,32,3.4,2.2],[7.2,31.3,3.1,2.4],[68.6,32,3.4,2.2],[64.8,31.3,3.1,2.4]].forEach(([x, y, rx, ry]) => ell(cap, x, y, rx, ry, ['#FFFFFF','#FFFFFF','#DCE8F2']));
+    outline(cap, PAL16.ink); cap.p.forEach((c, k) => { if (c) g.p[k] = c; });
+    return g; }
   // chocolate syrup over the bowl, same 72x56 frame
   function drizzle(){ const g = new Grid(72,56);
     for (let x=6;x<=66;x++){ const y = Math.round(27 + 5*Math.sin(x/4.2) + (x>36 ? 2 : 0)); g.set(x,y,'#7A4527'); g.set(x,y+1,'#4E2A16'); if (x%7===0) { g.set(x,y+2,'#7A4527'); g.set(x,y+3,'#4E2A16'); } }
@@ -1673,7 +1756,8 @@ function coin(){ const g=new Grid(6,7); ell(g,3,3.5,2.6,3.2,['#FFEC27']); for(le
       g.set(5,4,'#FFFFFF'); g.set(6,4,'#FFFFFF'); outline(g, PAL16.ink); return g; }),
     heartURL: () => url('heart', () => heart('#FF6F9A')),
     coinURL: () => url('coin', coin),
-    starURL: c => url('star|' + c, () => star(c, true)) };
+    starURL: c => url('star|' + c, () => star(c, true)),
+    rimSnowURL: () => url('rimsnow', rimSnow) };
 })();
 
 /* ---------- done ---------- */
@@ -1719,8 +1803,10 @@ function renderDone(r){
       <button class="btn center" onclick="render()">${payNow ? 'กลับหน้าเมนู' : 'สั่งเพิ่ม'}</button>
     </div>`;
   window.scrollTo(0,0);
-  Game16.mount($('gStage'), orderMenus(r));
+  const gift = xmas() && !GIFTED.has(r.orderId); GIFTED.add(r.orderId);
+  Game16.mount($('gStage'), orderMenus(r), { gift });
 }
+const GIFTED = new Set();   // the Christmas present opens once per order, not every time the page is shown again
 // one entry per menu in the order (qty summed), for the game scene
 function orderMenus(r){
   if (r.menus && r.menus.length) return r.menus;
