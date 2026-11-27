@@ -131,7 +131,22 @@
   .fw{position:absolute;left:0;top:0;width:0;height:0;z-index:2;transition:transform .4s steps(5,end)}
   .fr{filter:drop-shadow(0 3px 0 rgba(59,42,64,.22));position:absolute;left:-18px;top:-32px;width:36px;height:36px;image-rendering:pixelated;transform-origin:50% 100%;
       transition:transform .42s cubic-bezier(.34,1.9,.5,1),opacity .12s steps(2)}
-  .fr.off{transform:translateY(-70px) scale(.6);opacity:0;transition:transform .3s cubic-bezier(.55,-.4,.75,.4),opacity .2s steps(2) .1s}
+  .fr.fr-hide{transform:translateY(-70px) scale(.6);opacity:0;transition:none}
+  /* taking a fruit out: little hop + squash, white flash, shrink into a pixel puff with sparks in the fruit's colour */
+  .fr.fr-poof{animation:frPoof .44s steps(9,end) both}
+  @keyframes frPoof{0%{transform:none;opacity:1}
+    22%{transform:translateY(-9px) scale(1.14,.86);opacity:1}
+    42%{transform:translateY(-15px) scale(1.06);opacity:1;filter:drop-shadow(0 3px 0 rgba(59,42,64,.22)) brightness(1.7)}
+    58%{transform:translateY(-15px) scale(.4);opacity:1;filter:brightness(2.6)}
+    59%,100%{transform:translateY(-70px) scale(.6);opacity:0}}
+  .poof{position:absolute;left:0;top:-29px;width:0;height:0;pointer-events:none;z-index:3}
+  .poof i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;opacity:0;animation:pfCloud .44s steps(4,end) .2s forwards;
+    box-shadow:-16px -4px 0 var(--pink),-16px 0px 0 var(--pink),-12px -8px 0 var(--pink),-12px 4px 0 var(--pink),-8px -12px 0 var(--pink),-8px 8px 0 var(--pink),-4px -16px 0 var(--pink),-4px 12px 0 var(--pink),0px -16px 0 var(--pink),0px 12px 0 var(--pink),4px -16px 0 var(--pink),4px 12px 0 var(--pink),8px -12px 0 var(--pink),8px 8px 0 var(--pink),12px -8px 0 var(--pink),12px 4px 0 var(--pink),16px -4px 0 var(--pink),16px 0px 0 var(--pink),
+      -12px -4px 0 #fff,-12px 0px 0 #fff,-8px -8px 0 #fff,-8px 4px 0 #fff,-4px -12px 0 #fff,-4px 8px 0 #fff,0px -12px 0 #fff,0px 8px 0 #fff,4px -12px 0 #fff,4px 8px 0 #fff,8px -8px 0 #fff,8px 4px 0 #fff,12px -4px 0 #fff,12px 0px 0 #fff,
+      -8px -4px 0 var(--soft),-8px 0px 0 var(--soft),-4px -8px 0 var(--soft),-4px 4px 0 var(--soft),0px -8px 0 var(--soft),0px 4px 0 var(--soft),4px -8px 0 var(--soft),4px 4px 0 var(--soft),8px -4px 0 var(--soft),8px 0px 0 var(--soft)}
+  @keyframes pfCloud{0%{transform:scale(.45);opacity:1}55%{opacity:1}100%{transform:scale(1.9);opacity:0}}
+  .poof b{position:absolute;left:-4px;top:-4px;width:8px;height:8px;background:var(--c);box-shadow:0 0 0 2px var(--ink),inset 2px 2px 0 rgba(255,255,255,.7);opacity:0;animation:pfSpark .52s steps(6,end) .22s forwards}
+  @keyframes pfSpark{0%{transform:translate(0,0);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 8px)) scale(.5);opacity:0}}
   .rp{position:absolute;left:-14px;top:-4px;width:28px;height:6px;opacity:0;--pw:2px;--ec:#fff;box-shadow:var(--pxs)}
   .rp.go{animation:ripple .5s steps(4,end)}
   .rp.go.late{animation-delay:.22s}
@@ -352,7 +367,7 @@
   @keyframes dots{0%{opacity:1}50%{opacity:.3}}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
   .tick{animation:bob 1.6s steps(2,jump-none) infinite}
-  @media (prefers-reduced-motion: reduce){ .fr,.fr.off,.fw,.drz,.sheet{transition:none} .rp.go,.pop,.tick,#cupBody.wob,.bob,.hero::before,.hero::after,.cup.happy .fh,.loading::before{animation:none} }
+  @media (prefers-reduced-motion: reduce){ .fr,.fr.fr-hide,.fr.fr-poof,.poof,.fw,.drz,.sheet{transition:none} .fr.fr-poof,.poof i,.poof b,.rp.go,.pop,.tick,#cupBody.wob,.bob,.hero::before,.hero::after,.cup.happy .fh,.loading::before{animation:none} }
 
   /* ---------- seasonal theme: Christmas (body.xmas) — same layout, new colours + a little snow ---------- */
   body.xmas{--bg:#F3F7F1;--pink:#F26B6B;--pink-dark:#B4232F;--soft:#FBE0DF;--mint:#C3E6CB;--coin:#F7C948;--ok:#1E7B4C;--lilac:#CFE3D4;
@@ -884,7 +899,7 @@ function cup(m, o){
   if (!o.live) return pxImg(Game16.bowlURL(m.id + (o.pcs ? '#' + o.pcs : ''), o.fruits || [], false), size, 'bowl');
   const all = availFruits(), pos = fruitSpots(o.fruits || []), bare = m.fruitPick > 0;
   const fr = bare ? all.map((f,i) => `<div class="fw" id="fw${i}" style="transform:${pos[i].t};z-index:${pos[i].z}"><span class="rp" id="rp${i}"></span>
-      <img class="fr off" id="fr${i}" src="${Game16.fruitURL(fruitLook(f))}" width="36" height="36" alt=""></div>`).join('') : '';
+      <img class="fr fr-hide" id="fr${i}" src="${Game16.fruitURL(fruitLook(f))}" width="36" height="36" alt=""></div>`).join('') : '';
   return `<div class="cup body hero-bowl" id="cupSvg" aria-hidden="true"><div id="cupBody" class="bob">
       ${pxImg(Game16.bowlURL(heroId(m), [], bare), 216, 'big', 'id="heroBowl"')}
       <div id="scoops"></div>
@@ -1042,9 +1057,21 @@ function openItem(menuId, idx){
   // fruits pop out of the yogurt one by one when the sheet opens
   availFruits().forEach((f,i) => { if (draft.fruits.indexOf(f.name) >= 0) setTimeout(() => setFruit(i, true, true), 280 + i * 90); });
 }
+// pixel puff + 6 sparks in the fruit's own colour, where the fruit was
+function poofAt(i){
+  const w = $('fw'+i); if (!w || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const old = w.querySelector('.poof'); if (old) old.remove();
+  const c = fruitLook(availFruits()[i]).color || '#FF8FAB', p = document.createElement('div');
+  p.className = 'poof'; p.style.setProperty('--c', c);
+  p.innerHTML = '<i></i>' + [0,1,2,3,4,5].map(k => { const a = (k * 60 + (k % 2 ? 20 : -10)) * Math.PI / 180, d = k % 2 ? 28 : 38;
+    return `<b style="--x:${Math.round(Math.cos(a) * d / 2) * 2}px;--y:${Math.round(Math.sin(a) * d * .8 / 2) * 2}px"></b>`; }).join('');
+  w.appendChild(p); setTimeout(() => p.remove(), 800);
+}
 function setFruit(i, on, ripple){
   const g = $('fr'+i); if (!g) return;
-  g.classList.toggle('off', !on);
+  g.classList.toggle('fr-hide', !on);
+  g.classList.toggle('fr-poof', !on && !!ripple);
+  if (!on && ripple) poofAt(i);
   if (ripple){ const r = $('rp'+i); r.classList.remove('go','late'); r.getBoundingClientRect(); r.classList.add('go'); if (!on) r.classList.add('late'); }
 }
 function refreshItem(){
