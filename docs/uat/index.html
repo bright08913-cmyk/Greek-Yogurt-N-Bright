@@ -176,7 +176,8 @@
   .fchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .fchip{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 10px;cursor:pointer;font-size:14px;line-height:1.2;text-align:left;margin:2px;
          border:0;background:#fff;color:var(--muted);--pw:2px;--ec:var(--lilac);box-shadow:var(--pxs);transition:background .1s steps(2)}
-  .fchip .pxi{width:28px;height:28px;opacity:.75}
+  .fchip .pxi{width:36px;height:36px;opacity:.8;margin:-4px 0;flex:none}
+  @media (max-width:360px){.fchip{gap:5px;padding:4px 7px}.fchip .pxi{width:27px;height:27px;margin:0}}
   .fchip.on{--ec:var(--ink);background:var(--soft);color:var(--ink);font-weight:700;box-shadow:var(--pxs),inset 0 -3px 0 rgba(201,60,99,.18)}
   .fchip.on .pxi{opacity:1}
   .fchip:disabled{opacity:.4;cursor:not-allowed}
@@ -450,7 +451,7 @@
   /* extra fruit + banana add-ons on the big bowl: same wrapper idea as .fw so they slide with the layout */
   #xtra{position:absolute;inset:0;pointer-events:none}
   .xw{position:absolute;left:0;top:0;width:0;height:0;transition:transform .4s steps(5,end)}
-  .xf,.bn{position:absolute;left:-17px;top:-30px;width:34px;height:34px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(59,42,64,.22))}
+  .xf,.bn{position:absolute;left:-18px;top:-32px;width:36px;height:36px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(59,42,64,.22))}
   .xf.drop{animation:frDrop .65s steps(8,end) both}
   .bn.drop{animation:bnDrop .7s steps(8,end) both}
   @keyframes frDrop{0%{transform:translateY(-130px);opacity:0}10%{opacity:1}60%{transform:translateY(3px) scale(1.12,.86)}80%{transform:translateY(-3px) scale(.96,1.04)}100%{transform:none}}
@@ -636,7 +637,7 @@ const DEMO_CONFIG = {
   maxCups:10,
   addons:[{id:'SCP',name:'เพิ่ม Scoop',price:10,type:'count',max:5},{id:'HER',name:'Hershey syrup',price:10,type:'toggle',max:1},
           {id:'XFR',name:'พิเศษผลไม้',price:20,type:'toggle',max:1,menus:['ORI','ORE','BIS'],needScoop:true},{id:'BNA',name:'เพิ่มกล้วย',price:10,type:'toggle',max:1}],
-  fruits:[{name:'กล้วยหอม',available:true},{name:'องุ่น',available:true},{name:'บลูเบอร์รี่',available:true},{name:'ไชน์มัสคัท',available:true}]
+  fruits:[{name:'บลูเบอร์รี่',available:true},{name:'องุ่นไชน์มัสแคท',available:true},{name:'แอปเปิ้ลแดงฟูจิ',available:true},{name:'องุ่นแดง',available:true}]
 };
 
 let C = null, cart = [], draft = null, editIndex = -1;
@@ -817,28 +818,29 @@ const bandOf = m => BAND[m.id] || PASTEL[hashOf(m.id || m.name) % PASTEL.length]
 /* fruit library — matched by name; anything new falls back to a pastel round fruit.
    Sheet columns "รูปทรง" (ลูกกลม/แว่น/ชิ้นเต๋า/เบอร์รี่) and "สี" (#hex) override the guess. */
 const FRUIT_KINDS = [
-  [/กล้วย|banana/i,            {shape:'slice', color:'#FFE7A3', inner:'#F2C34E', seeds:'#C99A2E'}],
-  [/ไชน์|มัสคัท|องุ่นเขียว|muscat|green grape/i, {shape:'round', color:'#BDEB8D'}],
-  [/บลู|blue/i,                {shape:'blue',  color:'#7C8BFF'}],
-  [/องุ่น|grape/i,             {shape:'round', color:'#B28DFF'}],
-  [/สตรอ|straw/i,              {shape:'berry', color:'#FF7A8A'}],
-  [/ราสพ์|ราสเบอร์|rasp/i,     {shape:'berry', color:'#E8507A'}],
-  [/แบล็คเบอร์|blackberry/i,   {shape:'round', color:'#6B4F7C'}],
-  [/กีวี|kiwi/i,               {shape:'slice', color:'#B5D86A', inner:'#F1F7D2', seeds:INK}],
-  [/แก้วมังกร|dragon/i,        {shape:'slice', color:'#FF6FA8', inner:'#FFF7FB', seeds:INK}],
-  [/ส้ม|orange|mandarin|tangerine/i, {shape:'citrus', color:'#FFB45C'}],
-  [/มะม่วง|mango/i,            {shape:'cube',  color:'#FFC94D'}],
-  [/สับปะรด|pineapple/i,       {shape:'cube',  color:'#FFE066'}],
-  [/แตงโม|watermelon/i,        {shape:'cube',  color:'#FF8A94'}],
-  [/เมลอน|melon|แคนตาลูป/i,    {shape:'cube',  color:'#C8EE9A'}],
-  [/มะละกอ|papaya/i,           {shape:'cube',  color:'#FFA766'}],
-  [/พีช|peach/i,               {shape:'cube',  color:'#FFC2A3'}],
-  [/แอปเปิ้ล|แอปเปิล|apple/i,   {shape:'cube',  color:'#FF9C9C'}],
-  [/เชอร์รี่|cherry/i,          {shape:'cherry',color:'#E2384F'}],
+  [/กล้วย|banana/i,            {shape:'banana', color:'#FCEDB8'}],
+  [/ไชน์|มัสคัท|องุ่นเขียว|muscat|green grape/i, {shape:'grape', color:'#B9E27F'}],
+  [/บลู|blue/i,                {shape:'blue',  color:'#5E6FD0'}],
+  [/องุ่นแดง|red grape/i,      {shape:'grape', color:'#C0466F'}],
+  [/องุ่น|grape/i,             {shape:'grape', color:'#8E5BC9'}],
+  [/สตรอ|straw/i,              {shape:'berry', color:'#EE3D55'}],
+  [/ราสพ์|ราสเบอร์|rasp/i,     {shape:'rasp',  color:'#E0456F'}],
+  [/แบล็คเบอร์|blackberry/i,   {shape:'rasp',  color:'#5B3F73'}],
+  [/กีวี|kiwi/i,               {shape:'slice', color:'#8CC63F', inner:'#F4F8D9', seeds:'#2E2A24', skin:'#8A6A3A'}],
+  [/แก้วมังกร|dragon/i,        {shape:'slice', color:'#FFFFFF', inner:'#FFFFFF', seeds:'#2E2A24', skin:'#F2508F'}],
+  [/ส้ม|orange|mandarin|tangerine/i, {shape:'citrus', color:'#FFA63D'}],
+  [/มะม่วง|mango/i,            {shape:'cube',  color:'#FFC23D'}],
+  [/สับปะรด|pineapple/i,       {shape:'cube',  color:'#FFDF5C'}],
+  [/แตงโม|watermelon/i,        {shape:'cube',  color:'#FF6F7E'}],
+  [/เมลอน|melon|แคนตาลูป/i,    {shape:'cube',  color:'#B9E68A'}],
+  [/มะละกอ|papaya/i,           {shape:'cube',  color:'#FF9A52'}],
+  [/พีช|peach/i,               {shape:'cube',  color:'#FFB894'}],
+  [/แอปเปิ้ล|แอปเปิล|apple/i,   {shape:'apple', color:'#E0394B'}],
+  [/เชอร์รี่|cherry/i,          {shape:'cherry',color:'#D8283F'}],
   [/ทับทิม|pomegranate/i,      {shape:'seeds', color:'#E2384F'}],
-  [/ลิ้นจี่|lychee/i,           {shape:'round', color:'#FFF1EF'}],
-  [/ลำไย|longan/i,             {shape:'round', color:'#EAD7B0'}],
-  [/เสาวรส|passion/i,          {shape:'slice', color:'#FFD25A', inner:'#FFB13B', seeds:INK}]
+  [/ลิ้นจี่|lychee/i,           {shape:'round', color:'#FFE9E6'}],
+  [/ลำไย|longan/i,             {shape:'round', color:'#E6CF9F'}],
+  [/เสาวรส|passion/i,          {shape:'slice', color:'#FFC93C', inner:'#FFB13B', seeds:'#2E2A24', skin:'#7A3E6B'}]
 ];
 const SHAPE_TH = {'ลูกกลม':'round', 'แว่น':'slice', 'ชิ้นเต๋า':'cube', 'เบอร์รี่':'berry'};
 function fruitLook(f){
@@ -912,7 +914,7 @@ function cup(m, o){
       <img class="fh" src="${Game16.heartURL()}" width="28" height="24" alt="">
     </div></div>`;
 }
-const chipIcon = f => `<img class="pxi" src="${Game16.fruitURL(fruitLook(f))}" width="28" height="28" alt="" aria-hidden="true">`;
+const chipIcon = f => `<img class="pxi" src="${Game16.fruitURL(fruitLook(f))}" width="36" height="36" alt="" aria-hidden="true">`;
 // the little bowl used as the logo
 const happyCup = size => pxImg(Game16.bowlURL('ORI', [], false), size, 'logo-bowl');
 
@@ -1558,23 +1560,107 @@ function coin(){ const g=new Grid(6,7); ell(g,3,3.5,2.6,3.2,['#FFEC27']); for(le
   /* ---- pixel art for the rest of the app ---- */
   const urls = {};
   const url = (key, make) => urls[key] || (urls[key] = (() => { const c = document.createElement('canvas'); draw(make(), c, 1); return c.toDataURL(); })());
-  // one fruit as a 12x12 sprite, from the same library the sheet uses (shape + colour)
+  // one fruit as an 18x18 sprite (2 css px per pixel), from the same library the sheet uses (shape + colour)
+  const mixHex = (a, b, t) => { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t); return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join(''); };
+  // body ramp light → deep, plus a highlight tint
+  const ramp4 = c => [mixHex(c, '#FFFFFF', .32), c, shadeHex(c, -.22), shadeHex(c, -.42)];
+  const hiOf = c => mixHex(c, '#FFFFFF', .7);
+  // outline that takes a deep shade of the fruit next to it, pulled toward the app's ink (softer than flat ink)
+  function softOutline(g){
+    const add = [];
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { if (g.get(x, y)) continue;
+      const n = [g.get(x, y + 1), g.get(x + 1, y), g.get(x - 1, y), g.get(x, y - 1)].filter(Boolean);
+      if (n.length) add.push([x, y, mixHex(shadeHex(n[0], -.6), PAL16.ink, .55)]); }
+    add.forEach(a => g.set(a[0], a[1], a[2]));
+  }
+  function clearPx(g, x, y){ x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.p[y * g.w + x] = null; }
+  function pix(g, rows, x0, y0, pal){ rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) g.set(x0 + x, y0 + y, pal[ch]); })); }
   function fruitGrid(L){
-    const g = new Grid(12,12), c = L.color || '#FFB5C8', lt = shadeHex(c,.25), dk = shadeHex(c,-.28);
-    const ramp = [lt, c, dk];
+    const g = new Grid(18, 18), c = L.color || '#FFB5C8', R = ramp4(c), HI = hiOf(c);
     switch (L.shape) {
-      case 'slice': ell(g,6,6,5,5,[c,c,dk]); ell(g,6,6,3.4,3.4,[L.inner || '#FFF6D8']);
-        [[6,4],[8,6],[6,8],[4,6]].forEach(p => g.set(p[0],p[1], L.seeds || '#C99A2E')); break;
-      case 'cube': rect(g,2,2,9,9,(x,y) => (x<4||y<4) ? lt : (x>7||y>7) ? dk : c); g.set(3,3,'#FFFFFF'); break;
-      case 'berry': ['..g.g.g..','.ggggggg.','rrrgggrrr','rsrrrrrsr','rrrrsrrrr','rsrrrrrsr','.rrrsrrr.','..rrrrr..','...rrr...'].forEach((row,y) =>
-          [...row].forEach((ch,x) => { if (ch === '.') return; g.set(x+1.5,y+2, ch === 'g' ? '#7BC67B' : ch === 's' ? '#FFF3C4' : (x>5 ? dk : c)); })); break;
-      case 'blue': ball(g,6,6.5,4.5,['#9BA7E6',c,shadeHex(c,-.4)],{dither:true}); g.set(5,2,shadeHex(c,-.5)); g.set(6,3,shadeHex(c,-.5)); g.set(7,2,shadeHex(c,-.5)); g.set(4,5,'#FFFFFF'); break;
-      case 'citrus': ell(g,6,6,5,5,[c]); ell(g,6,6,3.6,3.6,['#FFD9A3']); for (let k=-3;k<=3;k++){ g.set(6,6+k,c); g.set(6+k,6,c); } break;
-      case 'cherry': ball(g,5.5,7.5,3.6,ramp,{dither:true}); [[6,3],[7,2],[8,1],[9,1]].forEach(p => g.set(p[0],p[1],'#6E8B3D')); g.set(4,6,'#FFFFFF'); break;
-      case 'seeds': [[4,7],[8,7],[6,4]].forEach(p => ball(g,p[0],p[1],2.4,ramp)); break;
-      default: ball(g,6,6,4.8,ramp,{dither:true}); g.set(4,4,'#FFFFFF');
+      case 'blue': {   // dusty blueberry: soft bloom, five-point crown on top
+        ell(g, 9, 9.8, 7.3, 7, ['#8B99E6', c, '#3F4DA6', '#2A3375'], {dither:true});
+        for (let y = 4; y < 11; y++) for (let x = 3; x < 11; x++) if (g.get(x, y) && ((x + y) & 1) === 0 && Math.hypot(x + .5 - 6.6, y + .5 - 7.2) < 2.8) g.set(x, y, '#B4BFF0');
+        pix(g, ['.l.l.l.', 'ldld.dl', '.dDDDd.', 'ldDKDdl', '.dDDDd.', '.ld.dl.'], 6, 2, {l:'#A7B3F0', d:'#34408F', D:'#242B66', K:'#12163A'});
+        g.set(5, 7, '#FFFFFF'); g.set(6, 6, '#E3E8FF'); break; }
+      case 'grape': {  // glossy oval grape with a little stem, light glowing through the lower half
+        ell(g, 9, 10.2, 6.3, 7.2, R, {dither:true});
+        for (let y = 11; y < 16; y++) for (let x = 9; x < 14; x++) if (g.get(x, y) && Math.hypot(x + .5 - 11, y + .5 - 13) < 1.8) g.set(x, y, R[1]);
+        pix(g, ['.w', 'ww', 'w.', 'h.'], 5, 5, {w:'#FFFFFF', h:HI});
+        g.set(12, 14, HI);
+        pix(g, ['..s', '.s.', 's..'], 8, 0, {s:'#7B5A34'}); g.set(9, 3, '#5E4325'); break; }
+      case 'apple': {  // Fuji apple wedge: red skin round the top (yellow flecks), creamy flesh, core with two seeds
+        const SK = [shadeHex(c, .16), c, shadeHex(c, -.22), shadeHex(c, -.42)];
+        for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {
+          const dx = (x + .5 - 9) / 8.4, dy = (y + .5 - 13.6) / 8.4, d = Math.hypot(dx, dy); if (d > 1 || y > 13) continue;
+          let col;
+          if (d > .8) { col = shade(dx, dy, SK, true, x, y); if (((x * 7 + y * 3) % 11) === 0 && d < .95) col = '#FFC85A'; }
+          else col = y >= 12 ? '#F4DFA8' : d < .42 ? '#FFFAEC' : '#FFF0CB';
+          g.set(x, y, col);
+        }
+        for (let y = 11; y < 14; y++) for (let x = 7; x < 12; x++) if (Math.hypot(x + .5 - 9.5, y + .5 - 14) < 2.3) clearPx(g, x, y);   // core notch
+        [[7, 10], [11, 10]].forEach(([x, y]) => { g.set(x, y, '#6B3E26'); g.set(x, y - 1, '#9A6036'); });
+        g.set(9, 3, '#5E4325'); g.set(9, 2, '#5E4325'); g.set(10, 2, '#6FB24E'); g.set(11, 2, '#6FB24E'); g.set(11, 1, '#8ED06A');
+        g.set(5, 7, '#FFFFFF'); break; }
+      case 'banana': { // banana slice: slice edge (thickness) under a pale face, darker ring, three seeds in the middle
+        ell(g, 9.6, 10.4, 7.3, 6.8, ['#D9B55A']);
+        ell(g, 9, 9.5, 7.3, 6.8, ['#EFCD70']);
+        ell(g, 9, 9.5, 6.2, 5.8, ['#FFF8DE', '#FDF0C2', '#F6E2A0'], {dither:true});
+        ell(g, 9, 9.5, 2.6, 2.4, ['#FBEAB0']);
+        [[9, 8], [8, 10], [10, 10]].forEach(([x, y]) => g.set(x, y, '#B48A45'));
+        g.set(5, 6, '#FFFFFF'); break; }
+      case 'berry': {  // strawberry: heart shape, seeds, leafy crown
+        const SR = ['#FF8A98', c, shadeHex(c, -.2), shadeHex(c, -.42)];
+        for (let y = 4; y < 18; y++) {
+          const w = y < 7 ? 7.3 * Math.sqrt(Math.max(0, 1 - ((7 - y) / 3.2) ** 2)) : 7.3 * (1 - Math.pow((y - 7) / 10.2, 1.25));
+          for (let x = 0; x < 18; x++) { const dx = (x + .5 - 9) / Math.max(.6, w); if (Math.abs(dx) > 1) continue;
+            const dy = (y + .5 - 9.5) / 7; let col = shade(dx, dy, SR, true, x, y);
+            if (y > 5 && y < 16 && ((x + 2 * y) % 4) === 0 && Math.abs(dx) < .8) col = '#FFE08A';
+            g.set(x, y, col); }
+        }
+        pix(g, ['...g..g...', '.gGgggGgg.', 'gg.gGGg.gg', '....gg....'], 4, 2, {g:'#62C25E', G:'#3E8E45'});
+        g.set(6, 8, '#FFFFFF'); break; }
+      case 'rasp': {   // raspberry / blackberry: a dome of little round drupelets
+        ell(g, 9, 10.4, 6.6, 6.8, [R[2]]);                                     // dark base between the beads
+        for (let row = 0; row < 6; row++) for (let k = -3; k <= 3; k++) {
+          const cx = 9 + k * 2.3 + (row % 2) * 1.15, cy = 4.8 + row * 2.2;
+          if (Math.hypot((cx - 9) / 6.2, (cy - 10.4) / 6.4) > .86) continue;
+          ball(g, cx, cy, 1.55, [R[0], R[1]]); g.set(cx - .5, cy - .6, HI); }
+        pix(g, ['.g.g.', 'ggGgg'], 7, 2, {g:'#62C25E', G:'#3E8E45'}); break; }
+      case 'slice': {  // kiwi / dragon fruit / passion fruit: skin rim, flesh, pale core, ring of seeds
+        const skin = L.skin || shadeHex(c, -.35);
+        ell(g, 9.5, 10.3, 7.3, 6.9, [shadeHex(skin, -.25)]);
+        ell(g, 9, 9.5, 7.3, 6.9, [skin]);
+        ell(g, 9, 9.5, 6.3, 5.9, [mixHex(c, '#FFFFFF', .25), c, shadeHex(c, -.12)], {dither:true});
+        ell(g, 9, 9.5, 2.4, 2.2, [L.inner || '#FFF6D8']);
+        if (L.seeds) for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.set(9 + Math.cos(a) * 3.9, 9.5 + Math.sin(a) * 3.6, L.seeds); }
+        g.set(5, 6, '#FFFFFF'); break; }
+      case 'citrus': { // orange wheel: peel, white pith, juicy segments
+        ell(g, 9.5, 10.2, 7.3, 6.9, [shadeHex(c, -.3)]);
+        ell(g, 9, 9.5, 7.3, 6.9, [c]);
+        ell(g, 9, 9.5, 6.3, 5.9, ['#FFF3DC']);
+        ell(g, 9, 9.5, 5.4, 5, [mixHex(c, '#FFFFFF', .3), mixHex(c, '#FFFFFF', .12)], {dither:true});
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; for (let r = 0; r < 5.2; r += .8) g.set(9 + Math.cos(a) * r, 9.5 + Math.sin(a) * r * .93, '#FFF3DC'); }
+        break; }
+      case 'cube': {   // diced fruit: little 3-D cube, light top, lit front, shaded side
+        for (let y = 7; y <= 15; y++) for (let x = 3; x <= 11; x++) g.set(x, y, (x === 3 || y === 7) ? R[0] : c);
+        for (let y = 4; y <= 6; y++) for (let x = 3 + (7 - y); x <= 11 + (7 - y); x++) g.set(x, y, mixHex(c, '#FFFFFF', .45));
+        for (let x = 12; x <= 14; x++) for (let y = 7 - (x - 11); y <= 15 - (x - 11); y++) g.set(x, y, R[2]);
+        g.set(4, 8, '#FFFFFF'); g.set(5, 8, HI); break; }
+      case 'cherry': { // two cherries on joined stems with a leaf
+        ball(g, 5.6, 12.6, 3.8, R, {dither:true}); ball(g, 12.2, 13.2, 3.8, R, {dither:true});
+        [[6, 8], [7, 6], [8, 4], [9, 3], [10, 2]].forEach(([x, y]) => g.set(x, y, '#5E8C3A'));
+        [[12, 9], [11, 7], [11, 5], [10, 3]].forEach(([x, y]) => g.set(x, y, '#5E8C3A'));
+        pix(g, ['.ll', 'lLl', 'll.'], 11, 0, {l:'#7CC45A', L:'#4E9A3C'});
+        g.set(4, 11, '#FFFFFF'); g.set(11, 12, '#FFFFFF'); break; }
+      case 'seeds': {  // pomegranate arils: shiny little jewels
+        [[6, 7], [11, 7], [4.6, 12], [9, 11.6], [13.4, 12]].forEach(([x, y]) => { ball(g, x, y, 2.9, R, {dither:true}); g.set(x - 1, y - 1, '#FFFFFF'); }); break; }
+      default:         // any other fruit: shiny pastel ball
+        ell(g, 9, 9.6, 7, 6.8, R, {dither:true}); g.set(5, 6, '#FFFFFF'); g.set(6, 5, HI); g.set(5, 7, HI);
     }
-    outline(g, PAL16.ink); return g;
+    softOutline(g);
+    return g;
   }
   // chocolate syrup over the bowl, same 72x56 frame
   function drizzle(){ const g = new Grid(72,56);
