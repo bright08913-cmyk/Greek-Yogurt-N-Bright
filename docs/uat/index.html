@@ -27,6 +27,9 @@
        background-image:linear-gradient(rgba(59,42,64,.035) 2px,transparent 2px),linear-gradient(90deg,rgba(59,42,64,.035) 2px,transparent 2px);background-size:24px 24px}
   button,input,textarea{font:inherit;color:inherit}
   .h{font-family:var(--px-font);font-weight:700;font-synthesis:none;letter-spacing:.3px}
+  /* ฿ in the big pixel prices: smaller and lifted so the digits carry the size (inside normal text it stays as is) */
+  .bt{font-family:'Chakra Petch',sans-serif;font-weight:700}
+  .pr .bt,.btn > span:last-child .bt,.total b .bt,.hrow em .bt,.days em .bt,.pk-row b .bt,.was .bt{font-size:.62em;margin-right:.08em;position:relative;top:-.12em}
   .wrap{max-width:560px;margin:0 auto;padding:0 20px}
   .sub{color:var(--muted);font-size:14px}
   .pxi{image-rendering:pixelated;image-rendering:crisp-edges;display:block;flex:none}
@@ -53,7 +56,7 @@
   .menu .nm{font-size:25px;margin-top:6px;line-height:1.15}
   .menu .ds{font-size:12px;color:var(--muted);min-height:18px}
   .prow{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
-  .menu .pr{font-size:29px;color:var(--pink-dark)}
+  .menu .pr{white-space:nowrap;font-size:34px;color:var(--pink-dark)}
   .plus{width:28px;height:28px;background:var(--pink);font-family:var(--px-font);font-size:26px;line-height:26px;text-align:center;font-weight:400;--pw:2px;box-shadow:var(--pxs);margin-right:2px}
   .badge{position:absolute;top:-9px;right:-9px;background:var(--coin);font-family:var(--px-font);font-size:18px;font-weight:400;min-width:26px;height:26px;
          display:flex;align-items:center;justify-content:center;padding:0 6px;z-index:1;--pw:2px;box-shadow:var(--pxs)}
@@ -66,7 +69,7 @@
        background:var(--pink);color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;
        box-shadow:var(--pxs),inset 0 -4px 0 rgba(201,60,99,.35),inset 0 3px 0 rgba(255,255,255,.45),0 9px 0 0 rgba(59,42,64,.22);transition:transform .08s steps(2),box-shadow .08s steps(2)}
   .btn:active{transform:translateY(4px);box-shadow:var(--pxs),inset 0 -2px 0 rgba(201,60,99,.35),0 5px 0 0 rgba(59,42,64,.22)}
-  .btn > span:last-child{font-family:var(--px-font);font-weight:700;font-size:24px}
+  .btn > span:last-child{font-family:var(--px-font);font-weight:700;font-size:30px;line-height:1}
   .btn:disabled,.btn.dim{background:#EADCE0;cursor:not-allowed;box-shadow:var(--pxs),0 9px 0 0 rgba(59,42,64,.12)}
   .btn.center{justify-content:center}
   .btn.soft{background:#fff;justify-content:center;font-weight:600;font-size:15px;min-height:48px;padding:10px;
@@ -97,7 +100,7 @@
             box-shadow:var(--pxs),0 7px 0 rgba(59,42,64,.2);cursor:pointer;font-weight:600;font-size:15px;flex:none}
   .back-btn:active{transform:translateY(3px);box-shadow:var(--pxs),0 4px 0 rgba(59,42,64,.2)}
   .prs{display:flex;align-items:baseline;gap:6px}
-  .was{font-family:var(--px-font);font-size:17px;color:var(--muted);text-decoration-thickness:2px}
+  .was{font-family:var(--px-font);font-size:19px;color:var(--muted);text-decoration-thickness:2px}
   .title-row .was{font-size:22px}
   .off{position:absolute;top:-9px;left:-9px;z-index:1;background:var(--danger);color:#fff;font-family:var(--px-font);font-size:17px;padding:1px 6px;--pw:2px;box-shadow:var(--pxs)}
   .promo{display:flex;align-items:center;gap:12px;margin:16px 3px 0;padding:10px 14px;background:#FFF1C7;box-shadow:var(--pxs),0 7px 0 rgba(59,42,64,.14)}
@@ -119,7 +122,7 @@
   .uat-days{display:flex;flex-wrap:wrap;gap:6px}
   .title-row{display:flex;align-items:baseline;justify-content:space-between;margin-top:18px}
   .title-row h2{margin:0;font-size:38px;line-height:1}
-  .title-row .pr{font-size:34px;color:var(--pink-dark)}
+  .title-row .pr{white-space:nowrap;font-size:40px;color:var(--pink-dark)}
 
   /* the big bowl on the item screen */
   .hero-bowl{position:relative;width:216px;height:200px;margin-bottom:12px;transform-origin:50% 100%}
@@ -207,7 +210,7 @@
   .ci .info{flex:1;min-width:0}
   .ci .nm{font-family:var(--px-font);font-weight:700;font-size:22px}
   .ci .opt{font-size:12px;color:var(--muted)}
-  .ci .pr{font-family:var(--px-font);font-weight:700;font-size:22px;white-space:nowrap}
+  .ci .pr{font-family:var(--px-font);font-weight:700;font-size:26px;white-space:nowrap}
   .link{background:none;border:0;padding:4px 0;font-size:13px;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;margin-right:16px;font-weight:700}
   .link.del{color:var(--danger)}
   label.f{display:block;font-size:15px;font-weight:700;margin-bottom:8px}
@@ -230,7 +233,7 @@
   .days div{display:flex;align-items:baseline;gap:8px;background:#fff;padding:8px 12px;margin:0 3px;--pw:2px;box-shadow:var(--pxs)}
   .days b{font-weight:700;font-size:15px;white-space:nowrap}
   .days span{flex:1;font-size:12px;color:var(--muted);min-width:0}
-  .days em{font-style:normal;font-family:var(--px-font);font-weight:700;font-size:21px}
+  .days em{font-style:normal;font-family:var(--px-font);font-weight:700;font-size:24px}
   .hist-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 6px);margin:16px 3px 0;background:#fff;border:0;padding:10px 14px;
             box-shadow:var(--pxs),0 7px 0 rgba(59,42,64,.16);cursor:pointer;font-weight:700;font-size:15px;text-align:left}
   .hist-btn span{flex:1}
@@ -244,7 +247,7 @@
   .hrow > div{flex:1;min-width:0}
   .hrow b{font-weight:700;font-size:15px;display:block}
   .hrow small{display:block;font-size:12px;color:var(--muted)}
-  .hrow em{font-style:normal;font-family:var(--px-font);font-weight:700;font-size:22px;white-space:nowrap}
+  .hrow em{font-style:normal;font-family:var(--px-font);font-weight:700;font-size:26px;white-space:nowrap}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 2px 2px}
   .chip{font-size:12px;font-weight:700;padding:1px 8px;--pw:2px;box-shadow:var(--pxs)}
   .chip.warn{background:#FFF1C7}.chip.info{background:#E1F0FB}.chip.ok{background:#D8F3E3}.chip.done{background:#ECE6F2}.chip.bad{background:#FFE0E6;color:var(--danger)}
@@ -257,7 +260,7 @@
   .mini.armed,.link.armed{background:var(--danger);color:#fff;--ec:var(--danger);text-decoration:none;padding:4px 10px;--pw:2px;box-shadow:var(--pxs)}
   .total{display:flex;justify-content:space-between;align-items:baseline}
   .total span{font-weight:700;font-size:18px}
-  .total b{font-family:var(--px-font);font-weight:700;font-size:34px;color:var(--pink-dark)}
+  .total b{font-family:var(--px-font);font-weight:700;font-size:40px;color:var(--pink-dark)}
   .err{color:var(--danger);font-size:14px;margin-top:12px;display:none;font-weight:700}
   .payopts{display:flex;flex-direction:column;gap:10px}
   .box.need{--ec:var(--pink-dark);box-shadow:var(--pxs),0 9px 0 0 rgba(201,60,99,.18)}
@@ -545,7 +548,8 @@
   .sizebtn.on{--ec:var(--ink);background:var(--soft);box-shadow:var(--pxs),0 5px 0 0 var(--pink)}
   .szpcs{display:flex;gap:3px;height:12px}
   .szpcs i{width:18px;height:10px;background:linear-gradient(#C98A4B 0 30%,#fff 30% 65%,#C98A4B 65%);--pw:1px;box-shadow:var(--pxs)}
-  .menu .pr.sm{font-size:24px}
+  .menu .pr.sm{font-size:28px}
+  @media (max-width:360px){.menu .pr{font-size:29px}.menu .pr.sm{font-size:22px}}
   #heroBowl.swap{animation:heroSwap .35s steps(4,end)}
   @keyframes heroSwap{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-8px) scale(1.04,.96)}100%{transform:none}}
 
@@ -564,7 +568,7 @@
   .pk-kick{font-family:var(--arcade);font-size:9px;color:var(--pink-dark);letter-spacing:1px;animation:gBlink 1s steps(2,jump-none) infinite}
   .pk-x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;align-self:flex-start;padding:0 2px}
   .pk-row{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding-top:8px;border-top:2px dashed rgba(59,42,64,.15);font-size:14px}
-  .pk-row small{display:block;color:var(--muted);font-size:11px}.pk-row b{font-family:var(--px-font);font-size:22px;font-weight:400}
+  .pk-row small{display:block;color:var(--muted);font-size:11px}.pk-row b{font-family:var(--px-font);font-size:26px;font-weight:400}
   .pk-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
   .pk-go{display:block;margin:8px 0 0 auto}
   @media (prefers-reduced-motion: reduce){.pk-kick{animation:none}}
@@ -756,7 +760,8 @@ function cleanConfig(c){
   return c;
 }
 const $ = id => document.getElementById(id);
-const baht = n => '฿' + Number(n).toLocaleString('th-TH');
+// ฿ gets its own span: the pixel font has no ฿, so the fallback glyph came out big and crowded the digits
+const baht = n => '<span class="bt">฿</span>' + Number(n).toLocaleString('th-TH');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // a random id for this phone (no personal data) so the shop can limit orders per phone
 function deviceId(){ let d = load('greek_device');
@@ -1161,10 +1166,10 @@ function refreshItem(){
     const ds = promoDaysLive();
     $('saleHint').innerHTML = ds.length && !promoAll() ? `<div class="salehint"><span class="saletag">SALE</span> รับวันที่ ${esc(daysText(ds))} ลด ${C.promo.pct}% เหลือ ${sale()}${isPromoDay(day) ? ' ✓' : ' · เลือกวันนั้นด้านล่างได้เลย'}</div>` : '';
   }
-  $('unitTxt').textContent = baht(unitPrice(draft)) + ' / ถ้วย';
+  $('unitTxt').innerHTML = baht(unitPrice(draft)) + ' / ถ้วย';
   const multi = editIndex < 0 && draft.days.length > 1;
   const cupsAll = multi ? draft.days.reduce((t, r) => t + (draft.dq[r] || 1), 0) : draft.qty;
-  $('addPrice').textContent = baht(multi ? draft.days.reduce((t, r) => t + unitPrice(draft, r) * (draft.dq[r] || 1), 0) : unitPrice(draft) * draft.qty);
+  $('addPrice').innerHTML = baht(multi ? draft.days.reduce((t, r) => t + unitPrice(draft, r) * (draft.dq[r] || 1), 0) : unitPrice(draft) * draft.qty);
   $('qtyBox').style.display = multi ? 'none' : '';
   if ($('dayQty')) $('dayQty').innerHTML = multi ? `<div class="dq-head">จำนวนแต่ละวัน</div>` + draft.days.map(r => `
       <div class="row"><div class="lbl">${esc(roundLabel(r))}<small>${isPromoDay(r) ? `<s>${baht(unitPrice(draft, r) - menuPrice(menuOf(draft.menuId), r) + basePrice(menuOf(draft.menuId)))}</s> <b class="salec">${baht(unitPrice(draft, r))}</b>` : baht(unitPrice(draft, r))} / ถ้วย</small></div>
