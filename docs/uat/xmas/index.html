@@ -42,6 +42,8 @@
   h1.hello{margin:8px 0 2px;font-size:27px;line-height:1.25;font-family:'Chakra Petch',sans-serif;font-weight:700}
   .demo{font-size:12px;background:#FFF1C7;padding:4px 10px;display:inline-block;margin-top:10px;--pw:2px;box-shadow:var(--pxs)}
   .closed{background:#FFF1C7;padding:14px;margin-top:16px;text-align:center;font-weight:600;box-shadow:var(--pxs)}
+  .closed.checking{background:#fff;color:var(--muted);font-weight:500}
+  .closed.checking::before{content:"LOADING";color:var(--ok)}
   .closed::before{content:"❚❚ PAUSE";display:block;font-family:var(--arcade);font-size:9px;color:var(--pink-dark);margin-bottom:6px;letter-spacing:1px}
 
   /* menu grid */
@@ -1048,7 +1050,7 @@ function render(){
     ${promoDaysLive().length ? `<div class="promo"><span class="promo-tag">SALE</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div><span class="promo-pct">-${C.promo.pct}%</span></div>` : ''}
     <div class="sub">แตะเมนู เลือกผลไม้ แล้วกดสั่งได้เลย</div>
     ${IS_GAS || API_URL ? '' : '<div class="demo">🎄 UAT · ธีมคริสต์มาส — ลองกดสั่งเล่นได้ ไม่ส่งออเดอร์จริง</div>'}
-    ${C.open ? '' : `<div class="closed">${esc(C.closedMsg)}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
     ${load('greek_pending') ? `<button class="banner" onclick="renderDone(load('greek_pending'))">${ICON.qr}<span>ออเดอร์ ${esc(load('greek_pending').orderId)} ยังไม่ได้แนบสลิป</span>แนบเลย →</button>` : ''}
     ${pickupBanner()}
     ${installCard()}
@@ -1069,7 +1071,7 @@ function render(){
     </div>`;
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
-  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) + ' →' : 'ร้านปิดรับอยู่'}</span>`;
+  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) + ' →' : C.checking ? 'กำลังเช็คร้าน…' : 'ร้านปิดรับอยู่'}</span>`;
 }
 
 /* ---------- item sheet: built once, then updated in place so animations run ---------- */
@@ -1185,7 +1187,7 @@ function refreshItem(){
   const needFruit = m.fruitPick > 0 && !draft.fruits.length;
   const needDay = C.rounds.length && !okRound(draft.round);
   $('addBtn').classList.toggle('dim', needSize || needFruit || needDay || !C.open);
-  if (!C.open){ $('addLbl').textContent = 'ร้านปิดรับอยู่ · ดูได้อย่างเดียว'; need('fruitBox', false); need('dayBox', false); need('sizeBox', false); return; }
+  if (!C.open){ $('addLbl').textContent = C.checking ? CHECKING_MSG : 'ร้านปิดรับอยู่ · ดูได้อย่างเดียว'; need('fruitBox', false); need('dayBox', false); need('sizeBox', false); return; }
   need('sizeBox', needSize); need('fruitBox', needFruit); need('dayBox', needDay);
   $('addLbl').textContent = needSize ? 'เลือกขนาดก่อนนะ' : needFruit ? 'เลือกผลไม้ก่อนนะ' : needDay ? 'เลือกวันรับก่อนนะ' : editIndex >= 0 ? 'บันทึก' : multi ? `ใส่ตะกร้า · ${draft.days.length} วัน ${cupsAll} ถ้วย` : 'ใส่ตะกร้า';
 }
@@ -1346,9 +1348,10 @@ function openCart(){
   refreshConfig().then(() => { if (sheetOpen === 'cartSheet') renderCart(); }).catch(() => {});
 }
 function refreshConfig(){
-  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg);
+  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now();
     C = cfg; C.addons = C.addons || []; C.rounds = C.rounds || []; C.fruits = C.fruits || []; cleanConfig(C); demoPromo(); allPastClosed(); applyTheme();
-    if (!sheetOpen && !document.querySelector('.done')) render(); });
+    if (!sheetOpen && !document.querySelector('.done')) render();
+    else if (sheetOpen === 'itemSheet' && C.open){ const x = $('itemClosed'); if (x) x.remove(); if (typeof refreshItem === 'function') refreshItem(); } });
 }
 function renderCart(){
   if (!cart.length){ closeSheets(); render(); return; }
@@ -1388,7 +1391,7 @@ function renderCart(){
       <div class="total" style="margin-top:14px"><span style="font-weight:600;font-size:17px">ยอดรวม</span><b>${baht(foodTotal())}</b></div>
     </div>
     <div class="err" id="err" role="alert"></div>
-    <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : 'ร้านปิดรับออเดอร์อยู่'}</span><span>${baht(foodTotal())}</span></button></div>`;
+    <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : 'ร้านปิดรับออเดอร์อยู่'}</span><span>${baht(foodTotal())}</span></button></div>`;
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
 function need(id, on){ const b = $(id); if (b) b.classList.toggle('need', !!on); }
@@ -2084,7 +2087,7 @@ function renderHistory(note){
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div>
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ออเดอร์ของฉัน</h2>
     <div class="sub" style="font-size:13px">${histLive === null ? '<span class="spin"></span> กำลังอัปเดตสถานะ…' : esc(note || 'สถานะล่าสุดจากร้าน')}</div>
-    ${C.open ? '' : `<div class="closed" style="margin-top:12px">${esc(C.closedMsg)} · สั่งซ้ำได้ตอนร้านเปิด</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
     ${hs.map((h, k) => { const live = histLive && histLive[h.orderId];
       const rows = live || (h.parts || []).map(p => ({ id: p.orderId, round: p.round, total: p.total }));
       const alive = live ? live.filter(r => r.status !== 'ยกเลิก') : rows;
@@ -2429,16 +2432,22 @@ function applyTheme(){
   } else if (!on && sn) sn.remove();
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = on ? '#F3F7F1' : '#FFF6F1';
 }
-function boot(cfg){
+// stale = the copy saved on this phone last visit. If that copy says "closed" (or its pickup days are all past),
+// don't show "closed" — show "checking…" until the sheet answers, so a customer never leaves thinking the shop is shut
+const CHECKING_MSG = 'กำลังเช็คข้อมูลร้านล่าสุด…';
+let cfgAt = 0;                                          // when the shop's settings last came from the sheet
+function boot(cfg, stale){
   C = cfg; C.addons = C.addons || []; C.rounds = C.rounds || []; C.fruits = C.fruits || []; cleanConfig(C); demoPromo(); allPastClosed(); applyTheme();
+  C.checking = !!stale && !C.open; if (C.checking) C.closedMsg = CHECKING_MSG;
   cart = (load('greek_cart') || []).filter(it => menuOf(it.menuId));
   const sheetOpen = $('itemSheet').classList.contains('show') || $('cartSheet').classList.contains('show');
   if (!sheetOpen && !document.querySelector('.done')) render();
 }
 const cached = !IS_GAS && API_URL ? load('greek_cfg') : null;
-if (cached) boot(cached);                              // open instantly with last menu…
-call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); boot(cfg); quietSync(); })   // …then refresh from the sheet
-  .catch(e => { if (!cached) $('app').innerHTML = '<div class="loading">โหลดเมนูไม่สำเร็จ<br>' + esc(e.message) + '</div>'; });
+if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // open instantly with last menu…
+call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); })   // …then refresh from the sheet
+  .catch(e => { if (!cached) $('app').innerHTML = '<div class="loading">โหลดเมนูไม่สำเร็จ<br>' + esc(e.message) + '</div>';
+    else boot(cached); });                               // no answer: fall back to the saved copy as it is
 if ('serviceWorker' in navigator && !IS_GAS && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // a phone keeps the app open in the background for days: when it comes back, look for a newer version
 // and reload only while the customer is not in the middle of something (the cart is saved anyway)
@@ -2502,7 +2511,16 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   // "done" on the keyboard closes it
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fName') e.target.blur(); });
 })();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); quietSync(); } });
+function freshen(){
+  checkUpdate(); quietSync();
+  if (IS_GAS || !API_URL || !C || Date.now() - cfgAt < 60000) return;          // at most once a minute
+  if (!C.open && !C.checking){ C.checking = true; C._closedMsg = C.closedMsg; C.closedMsg = CHECKING_MSG;
+    if (!sheetOpen && !document.querySelector('.done')) render(); }
+  cfgAt = Date.now();
+  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!sheetOpen && !document.querySelector('.done')) render(); } });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
+window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
 </script>
 </body>
