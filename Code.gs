@@ -720,6 +720,7 @@ function attachSlip(req) {
   } finally {
     lock.releaseLock();
   }
+  if (v.state === 'pending') slipInfo.auto = scheduleRecheck_(6);   // e.g. Bangkok Bank slips can't be checked for ~5 minutes after the transfer
   alertSlip_(slipInfo);
   return { orderId: req.orderId, verified: v.state === 'ok', amount: v.amount || 0 };
 }
@@ -857,8 +858,11 @@ function testEasySlip() {
   const head = expired ? '⚠️ แพ็กเกจ EasySlip หมดอายุแล้ว — ตอนนี้ตรวจสลิปอัตโนมัติไม่ได้\n(สลิปใหม่จะขึ้น ⏳ รอร้านตรวจ) ต่ออายุ/เปลี่ยนแพ็กเกจในเว็บ EasySlip'
     : empty ? '⚠️ โควตา EasySlip หมดแล้ว — ตอนนี้ตรวจสลิปอัตโนมัติไม่ได้\n(สลิปใหม่จะขึ้น ⏳ รอร้านตรวจ) ซื้อเพิ่มในเว็บ EasySlip'
     : '✅ เชื่อม EasySlip สำเร็จ ตรวจสลิปได้ปกติ';
+  let auto = '';
+  try { ScriptApp.getProjectTriggers(); auto = '\n🔁 ตรวจสลิปซ้ำอัตโนมัติ (เช่น สลิปกรุงเทพ): พร้อม'; }
+  catch (e) { auto = '\n🔁 ตรวจสลิปซ้ำอัตโนมัติ: ยังไม่ได้อนุญาต — ' + String(e.message || e).slice(0, 80); }
   ui.alert(head + '\n\nแอป: ' + (d.application || '-') + '\nใช้ไปแล้ว: ' + (d.usedQuota != null ? d.usedQuota : '-') +
-    ' / ' + (d.maxQuota != null ? d.maxQuota : '-') + '\nเหลือ: ' + (d.remainingQuota != null ? d.remainingQuota : '-') + '\nหมดอายุ: ' + expTxt + (expired ? ' (หมดแล้ว)' : ''));
+    ' / ' + (d.maxQuota != null ? d.maxQuota : '-') + '\nเหลือ: ' + (d.remainingQuota != null ? d.remainingQuota : '-') + '\nหมดอายุ: ' + expTxt + (expired ? ' (หมดแล้ว)' : '') + auto);
 }
 /** กด Run ฟังก์ชันนี้ 1 ครั้งใน Apps Script เพื่ออนุญาตให้เก็บสลิปใน Google Drive */
 function authorize() {
@@ -918,7 +922,9 @@ function alertSlip_(x) {
     ? '<p style="margin:6px 0;padding:8px;background:#E6F7EC;border:2px solid #2E8B57">✅ <b>EasySlip ตรวจกับธนาคารแล้ว</b><br>ยอดโอน <b>' + baht_(v.amount) + '</b> · ' + h_(v.bank) + (v.sender ? ' · จาก ' + h_(v.sender) : '') +
       '<br>ผู้รับ: ' + h_(v.receiver) + '<br>ระบบเปลี่ยนเป็น "จ่ายแล้ว" ให้แล้ว ไม่ต้องเช็คเอง' + (v.amount > total + 0.001 ? '<br>⚠️ โอนเกินมา ' + baht_(v.amount - total) : '') + '</p>'
     : v.state === 'pending'
-    ? '<p style="margin:6px 0;padding:8px;background:#FFF6D6;border:2px solid #C9A227">⏳ ตรวจอัตโนมัติไม่ได้ตอนนี้: ' + h_(v.why) + '<br>เช็คยอดในแอปธนาคารเอง แล้วเปลี่ยน "สถานะจ่าย" เป็น "จ่ายแล้ว"</p>'
+    ? '<p style="margin:6px 0;padding:8px;background:#FFF6D6;border:2px solid #C9A227">⏳ ตรวจอัตโนมัติไม่ได้ตอนนี้: ' + h_(v.why) +
+      (x.auto ? '<br>🔁 ระบบจะตรวจซ้ำให้เองในอีกประมาณ 6 นาที ผ่านแล้วจะเปลี่ยนเป็น "จ่ายแล้ว" และส่งอีเมลบอก ไม่ต้องทำอะไร'
+              : '<br>เช็คยอดในแอปธนาคารเอง แล้วเปลี่ยน "สถานะจ่าย" เป็น "จ่ายแล้ว" (หรือกดเมนู 🔁 ตรวจสลิปที่ "รอร้านตรวจ")') + '</p>'
     : '<p style="color:#7A6A7E">เช็คยอดในแอปธนาคารก่อน แล้วเปลี่ยน "สถานะจ่าย" เป็น "จ่ายแล้ว" ในแท็บ Orders</p>';
   sendAlert_('slip', head + ' ' + x.base + ' · ' + x.name + ' · ' + baht_(total),
     '<h2 style="margin:0 0 6px">' + head + ' ' + h_(x.base) + '</h2>' +
@@ -1274,6 +1280,27 @@ function toggleHidden() {
  * ข้ามออเดอร์ที่ร้านเปลี่ยนเป็น "จ่ายแล้ว" เองแล้ว · ลองได้สูงสุด 12 ครั้งต่อออเดอร์
  * ให้ทำงานเองทุก 10 นาที: Apps Script → Triggers (รูปนาฬิกา) → Add Trigger → recheckSlips → Time-driven → Minutes timer → Every 10 minutes */
 function recheckSlips() { try { liveSweep_(true); } catch (e) {} return recheckSlips_().summary; }
+// a slip that couldn't be checked yet (Bangkok Bank: up to ~5 min after the transfer) gets checked again by itself:
+// one timer at a time, in a few minutes; still waiting then → once more in 10 minutes (up to 12 tries per order)
+const SOON_FN = 'recheckSlipsSoon';
+function scheduleRecheck_(minutes) {
+  try {
+    const props = PropertiesService.getScriptProperties(), now = Date.now(), at = Number(props.getProperty('RC_SOON_AT') || 0);
+    const mine = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === SOON_FN);
+    if (mine.length && at > now) return true;                                  // one is already on its way
+    mine.forEach(t => ScriptApp.deleteTrigger(t));
+    ScriptApp.newTrigger(SOON_FN).timeBased().after(minutes * 60 * 1000).create();
+    props.setProperty('RC_SOON_AT', String(now + minutes * 60 * 1000));
+    return true;
+  } catch (e) { console.error('scheduleRecheck_: ' + e); return false; }    // no trigger permission yet → the shop re-checks from the menu
+}
+function recheckSlipsSoon() {
+  try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === SOON_FN).forEach(t => ScriptApp.deleteTrigger(t)); } catch (e) {}
+  PropertiesService.getScriptProperties().deleteProperty('RC_SOON_AT');
+  const r = recheckSlips_();
+  if (r.waiting) scheduleRecheck_(10);
+  return r.summary;
+}
 function recheckSlipsNow() {
   const r = recheckSlips_();
   SpreadsheetApp.getUi().alert('🔁 ตรวจสลิปที่รอ', r.summary || 'ไม่มีสลิปที่ "รอร้านตรวจ" ค้างอยู่', SpreadsheetApp.getUi().ButtonSet.OK);
@@ -1284,7 +1311,7 @@ function recheckSlips_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.ORD);
   if (!sh || sh.getLastRow() < 2) return { summary: '' };
   const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { summary: 'ระบบกำลังทำงานอยู่ ลองใหม่อีกครั้ง' };
-  const out = [];
+  const out = []; let stillWaiting = 0;
   try {
     const n = sh.getLastRow() - 1;
     const vals = sh.getRange(2, 1, n, ORD_HEAD.length).getValues(), links = sh.getRange(2, COL.LINK, n, 1).getFormulas();
@@ -1330,10 +1357,10 @@ function recheckSlips_() {
       } else if (tries + 1 >= 12) {
         setLink('⏳ รอร้านตรวจ · ตรวจอัตโนมัติไม่ได้ (' + String(v.why || '').slice(0, 30) + ')');
         out.push('⏳ ' + base + ' ' + name + ': ตรวจอัตโนมัติไม่ได้ ' + (v.why || ''));
-      } else out.push('⏳ ' + base + ' ' + name + ': ยังตรวจไม่ได้ (' + (v.why || '') + ') จะลองใหม่รอบหน้า');
+      } else { stillWaiting++; out.push('⏳ ' + base + ' ' + name + ': ยังตรวจไม่ได้ (' + (v.why || '') + ') จะลองใหม่รอบหน้า'); }
     });
   } finally { lock.releaseLock(); }
-  return { summary: out.join('\n') };
+  return { summary: out.join('\n'), waiting: stillWaiting };
 }
 
 
