@@ -103,7 +103,7 @@
   .was{font-family:var(--px-font);font-size:19px;color:var(--muted);text-decoration-thickness:2px}
   .title-row .was{font-size:22px}
   .off{position:absolute;top:-9px;left:-9px;z-index:1;background:var(--danger);color:#fff;font-family:var(--px-font);font-size:17px;padding:1px 6px;--pw:2px;box-shadow:var(--pxs)}
-  .promo{display:flex;align-items:center;gap:12px;margin:16px 3px 0;padding:10px 14px;background:#FFF1C7;box-shadow:var(--pxs),0 7px 0 rgba(59,42,64,.14)}
+  .promo{display:flex;align-items:center;gap:12px;margin:14px 3px 12px;padding:10px 14px;background:#FFF1C7;box-shadow:var(--pxs),0 7px 0 rgba(59,42,64,.14)}
   .promo div{flex:1;min-width:0}
   .promo b{display:block;font-family:var(--px-font);font-size:24px;font-weight:700;font-synthesis:none;line-height:1}
   .promo small{display:block;font-size:13px;color:var(--muted)}
@@ -488,6 +488,7 @@
   .hid-t small.pp{font-size:10px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
   .hid-t small.pp em{font-style:normal;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:18px;color:#fff;letter-spacing:0}
   .hid-t small.pp .dot{margin:0 6px;color:var(--coin)}
+  .hid-t small.pp .ppz{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;font-style:normal}
   .hid-go{font-family:var(--arcade);font-size:16px;color:var(--coin);animation:gBlink 1s steps(2,jump-none) infinite}
   /* popup */
   .sp-hid{background:#231A2B;color:#fff}
@@ -1045,8 +1046,8 @@ function render(){
     ${xmas() ? `<div class="xdeco" aria-hidden="true"><div class="lights">${'<i></i>'.repeat(10)}</div><img class="xtree pxi" src="${XSPR.tree}" alt=""><img class="xgifts pxi" src="${XSPR.gifts}" alt=""></div>` : ''}
     <div class="kicker">▶ SELECT YOUR BOWL</div>
     <h1 class="hello">${xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h1>
-    ${promoDaysLive().length ? `<div class="promo"><span class="promo-tag">SALE</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div><span class="promo-pct">-${C.promo.pct}%</span></div>` : ''}
     <div class="sub">แตะเมนู เลือกผลไม้ แล้วกดสั่งได้เลย</div>
+    ${promoDaysLive().length ? `<div class="promo"><span class="promo-tag">SALE</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div><span class="promo-pct">-${C.promo.pct}%</span></div>` : ''}
     ${IS_GAS || API_URL ? '' : '<div class="demo">โหมดตัวอย่าง (ยังไม่ต่อ Google Sheet)</div>'}
     ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
     ${load('greek_pending') ? `<button class="banner" onclick="renderDone(load('greek_pending'))">${ICON.qr}<span>ออเดอร์ ${esc(load('greek_pending').orderId)} ยังไม่ได้แนบสลิป</span>แนบเลย →</button>` : ''}
@@ -2370,7 +2371,7 @@ function hiddenStrip(){
   if (pm) return `<button class="hid promo" onclick="openItem('${pm.id}')" aria-label="เมนูใหม่ ${esc(pm.name)} กดสั่งได้เลย">
     <img class="hq pxi" src="${Game16.bowlURL(pm.id, [], false)}" alt="" style="width:72px;height:56px">
     <span class="hid-t"><b><em class="newtag">NEW!</em> ${esc(pm.name.toUpperCase())}</b>
-      <small class="pp">${pm.sizes && pm.sizes.length ? pm.sizes.map(z => `<span>${esc(z.name.toUpperCase())}</span> <em>${baht(z.price)}</em>`).join('<span class="dot">·</span>') : `<em>${baht(basePrice(pm))}</em>`}<i>_</i></small></span>
+      <small class="pp">${pm.sizes && pm.sizes.length ? pm.sizes.map((z, k, all) => `<span class="ppz"><span>${esc(z.name.toUpperCase())}</span> <em>${baht(z.price)}</em>${k === all.length - 1 ? '<i>_</i>' : ''}</span>`).join('<span class="dot">·</span>') : `<em>${baht(basePrice(pm))}</em><i>_</i>`}</small></span>
     <span class="hid-go">▶</span></button>`;
   return `<button class="hid" onclick="openHidden()" aria-label="เมนูใหม่ เร็วๆ นี้">
     <img class="hq pxi" src="${QMARK}" alt="">
