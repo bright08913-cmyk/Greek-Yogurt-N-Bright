@@ -388,14 +388,24 @@
   .gt-sub{font-size:13px;color:var(--muted);min-height:18px}
   .gt-act{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:240px}
   .gt-act:empty{display:none}
-  /* leaving: the card hops and shrinks, then the screen breaks up into pixel blocks over the menu */
+  /* leaving (classic 16-bit screen wipe): READY → the bowl hops → diamonds burst out of the bowl in a wave and cover the
+     screen → they shrink away in the same wave over the menu, which rises into place */
+  #gate.ready .gt-bowl.bob{animation:gtHop .42s steps(5,end)}
+  @keyframes gtHop{40%{transform:translateY(-14px) scale(1.06,.94)}70%{transform:translateY(2px) scale(1.04,.96)}}
+  .gt-tiles{position:absolute;inset:0;display:grid;pointer-events:none;overflow:hidden;z-index:2}
+  .gt-tiles i{position:relative}
+  .gt-tiles b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;background:var(--pink);transform:rotate(45deg) scale(0)}
+  .gt-tiles i.k b{background:#FFB3C6}
+  body.xmas .gt-tiles i.k b{background:#FF9494}
+  #gate.cover .gt-tiles b{animation:gtCover .17s steps(3,end) var(--d) forwards}
+  #gate.go .gt-tiles b{transform:rotate(45deg) scale(1);animation:gtUncover .17s steps(3,end) var(--d) forwards}
+  @keyframes gtCover{to{transform:rotate(45deg) scale(1)}}
+  @keyframes gtUncover{from{transform:rotate(45deg) scale(1)}to{transform:rotate(45deg) scale(0)}}
   #gate.go{background:transparent}
-  #gate.go .gt-in{animation:gtOut .34s steps(5,end) forwards}
-  @keyframes gtOut{35%{transform:translateY(-12px) scale(1.04)}100%{transform:scale(.55);opacity:0}}
-  .gt-tiles{position:absolute;inset:0;display:grid;pointer-events:none;z-index:-1}
-  .gt-tiles i{background-color:var(--bg);animation:gtTile .16s steps(2,end) forwards}
-  @keyframes gtTile{to{opacity:0}}
-  @media (prefers-reduced-motion: reduce){.gt-f{animation:none;opacity:1}.gt-lbl{animation:none}#gate.go .gt-in{animation:none;opacity:0}.gt-tiles i{animation-duration:.01s}}
+  #gate.go .gt-in{visibility:hidden}
+  #app.appear{animation:appIn .5s steps(6,end)}
+  @keyframes appIn{from{transform:translateY(16px);opacity:.35}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion: reduce){.gt-f{animation:none;opacity:1}.gt-lbl{animation:none}#gate.ready .gt-bowl.bob,#app.appear{animation:none}}
   .loading{text-align:center;color:var(--muted);padding:90px 0}
   .loading::before{content:"LOADING";display:block;font-family:var(--arcade);font-size:12px;color:var(--pink-dark);margin-bottom:12px;animation:tw 1s steps(2,jump-none) infinite}
   .spin{display:inline-block;width:6px;height:6px;margin:0 14px 0 2px;background:currentColor;box-shadow:8px 0 0 currentColor,16px 0 0 currentColor;animation:dots 1s steps(3,jump-none) infinite;border:0!important}
@@ -2524,17 +2534,23 @@ const Gate = (() => {
     if (closed) return; closed = finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape);
     const end = () => { el.remove(); document.body.classList.remove('gating'); };
     if (reduce) return end();
-    const size = 48, cols = Math.ceil(innerWidth / size), rows = Math.ceil(innerHeight / size), tiles = document.createElement('div');
-    tiles.className = 'gt-tiles'; tiles.style.gridTemplateColumns = `repeat(${cols},1fr)`; tiles.style.gridTemplateRows = `repeat(${rows},1fr)`;
-    tiles.innerHTML = Array.from({ length: cols * rows }, () => `<i style="animation-delay:${(140 + Math.random() * 380) | 0}ms"></i>`).join('');
-    el.appendChild(tiles); el.classList.add('go');
-    setTimeout(end, 780);
+    const S = 36, cols = Math.ceil(innerWidth / S) + 1, rows = Math.ceil(innerHeight / S) + 1, SPREAD = 280, DUR = 170;
+    const box = el.querySelector('.gt-stage').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height * .6;
+    const ds = []; let far = 1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const d = Math.hypot(c * S + S / 2 - cx, r * S + S / 2 - cy); ds.push([d, (r + c) & 1]); far = Math.max(far, d); }
+    const tiles = document.createElement('div'); tiles.className = 'gt-tiles';
+    tiles.style.gridTemplateColumns = `repeat(${cols},${S}px)`; tiles.style.gridAutoRows = S + 'px';
+    tiles.innerHTML = ds.map(([d, k]) => `<i${k ? ' class="k"' : ''} style="--d:${Math.round(d / far * SPREAD)}ms"><b></b></i>`).join('');   // two-tone checker of diamonds
+    el.appendChild(tiles); el.classList.add('cover');                            // diamonds burst out of the bowl until the screen is covered…
+    setTimeout(() => { el.classList.remove('cover'); el.classList.add('go');     // …then shrink away the same way, over the menu
+      const app = $('app'); app.classList.add('appear'); setTimeout(() => app.classList.remove('appear'), 600); }, SPREAD + DUR + 70);
+    setTimeout(end, 2 * (SPREAD + DUR) + 140);
   }
   function done(){
     if (closed) return;
     finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
-    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!';
-    setTimeout(close, Math.max(300, 1100 - (Date.now() - t0)));      // a very quick answer still shows the screen for a moment, no flash
+    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!'; el.classList.add('ready');
+    setTimeout(close, Math.max(380, 1100 - (Date.now() - t0)));      // a very quick answer still shows the screen for a moment, no flash
   }
   function fail(msg, retry, haveCopy){
     if (closed) return;
