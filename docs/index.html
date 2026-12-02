@@ -21,7 +21,7 @@
 <meta property="og:image" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/og-16bit.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "2998516de2";</script>
+<script>window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "3ff68d072e";</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Jersey+10&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -384,6 +384,45 @@
   .g-bar i{position:absolute;inset:0;width:0;background:linear-gradient(#FF9DB5,#C93C63);animation:gFill 2.6s steps(10,end) forwards}
   @keyframes gFill{to{width:100%}}
   @media (prefers-reduced-motion: reduce){ .g-banner,.g-item .spr,.g-item .sh,.g-spark,.g-pop{animation:none} .g-bar i{animation:none;width:100%} }
+  /* ---------- loading screen: wait for the shop's latest info, then dissolve into the menu, 16-bit style ---------- */
+  body.gating{overflow:hidden}
+  #gate{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background-color:var(--bg);background-image:inherit;background-size:inherit}
+  .gt-in{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px;text-align:center;max-width:320px}
+  .gt-stage{position:relative;width:216px;height:168px}
+  .gt-stage img{position:absolute;image-rendering:pixelated}
+  .gt-bowl{left:0;bottom:0;width:216px;height:168px}
+  .gt-f{width:36px;height:36px;opacity:0;filter:drop-shadow(0 3px 0 rgba(59,42,64,.22));animation:gtDrop 3.2s infinite}
+  @keyframes gtDrop{0%{transform:translateY(-150px);opacity:0;animation-timing-function:steps(5,end)}6%{opacity:1}
+    18%{transform:translateY(0) scale(1.15,.82);opacity:1;animation-timing-function:steps(2,end)}24%{transform:none;opacity:1}
+    74%{transform:none;opacity:1;animation-timing-function:steps(3,end)}84%{transform:translateY(-14px) scale(.4);opacity:0}100%{opacity:0}}
+  .gt-name{font-family:var(--px-font);font-weight:700;font-size:34px;line-height:1;margin-top:4px}
+  .gt-bar{display:flex;gap:4px;padding:4px;background:#fff;--pw:2px;box-shadow:var(--pxs)}
+  .gt-bar i{width:14px;height:12px;background:var(--line)}
+  .gt-bar i.on{background:linear-gradient(#FFC3D2 0 35%,var(--pink) 35%)}
+  body.xmas .gt-bar i.on{background:linear-gradient(#FF9A9A 0 35%,#E8434F 35%)}
+  .gt-lbl{font-family:var(--arcade);font-size:11px;letter-spacing:2px;color:var(--pink-dark);animation:tw 1s steps(2,jump-none) infinite}
+  .gt-lbl.ready{color:var(--ok);animation:none}
+  .gt-sub{font-size:13px;color:var(--muted);min-height:18px}
+  .gt-act{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:240px}
+  .gt-act:empty{display:none}
+  /* leaving (classic 16-bit screen wipe): READY → the bowl hops → diamonds burst out of the bowl in a wave and cover the
+     screen → they shrink away in the same wave over the menu, which rises into place */
+  #gate.ready .gt-bowl.bob{animation:gtHop .42s steps(5,end)}
+  @keyframes gtHop{40%{transform:translateY(-14px) scale(1.06,.94)}70%{transform:translateY(2px) scale(1.04,.96)}}
+  .gt-tiles{position:absolute;inset:0;display:grid;pointer-events:none;overflow:hidden;z-index:2}
+  .gt-tiles i{position:relative}
+  .gt-tiles b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;background:var(--pink);transform:rotate(45deg) scale(0)}
+  .gt-tiles i.k b{background:#FFB3C6}
+  body.xmas .gt-tiles i.k b{background:#FF9494}
+  #gate.cover .gt-tiles b{animation:gtCover .17s steps(3,end) var(--d) forwards}
+  #gate.go .gt-tiles b{transform:rotate(45deg) scale(1);animation:gtUncover .17s steps(3,end) var(--d) forwards}
+  @keyframes gtCover{to{transform:rotate(45deg) scale(1)}}
+  @keyframes gtUncover{from{transform:rotate(45deg) scale(1)}to{transform:rotate(45deg) scale(0)}}
+  #gate.go{background:transparent}
+  #gate.go .gt-in{visibility:hidden}
+  #app.appear{animation:appIn .5s steps(6,end)}
+  @keyframes appIn{from{transform:translateY(16px);opacity:.35}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion: reduce){.gt-f{animation:none;opacity:1}.gt-lbl{animation:none}#gate.ready .gt-bowl.bob,#app.appear{animation:none}}
   .loading{text-align:center;color:var(--muted);padding:90px 0}
   .loading::before{content:"LOADING";display:block;font-family:var(--arcade);font-size:12px;color:var(--pink-dark);margin-bottom:12px;animation:tw 1s steps(2,jump-none) infinite}
   .spin{display:inline-block;width:6px;height:6px;margin:0 14px 0 2px;background:currentColor;box-shadow:8px 0 0 currentColor,16px 0 0 currentColor;animation:dots 1s steps(3,jump-none) infinite;border:0!important}
@@ -660,6 +699,15 @@
 </head>
 <body>
 
+<div id="gate" role="status" aria-live="polite"><div class="gt-in">
+  <div class="gt-stage" aria-hidden="true"></div>
+  <div class="gt-name">Bright Greek</div>
+  <div class="gt-bar" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="gt-lbl">LOADING</div>
+  <div class="gt-sub">กำลังโหลดเมนูล่าสุด…</div>
+  <div class="gt-act"></div>
+</div></div>
+
 <div class="wrap" id="app"><div class="loading">กำลังโหลดเมนู…</div></div>
 
 <div class="bar" id="bar" style="display:none"><div class="maxw"><button class="btn" id="barBtn" onclick="openCart()"></button></div></div>
@@ -722,6 +770,13 @@ let C = null, cart = [], draft = null, editIndex = -1;
 const info = load('greek_form') || {name:''};
 info.round = ''; info.note = ''; info.payLater = null;   // null = not chosen yet (no default, avoids mis-taps)
 
+// UAT only: the first config load waits a little (?load=2.2 by default, ?load=0, ?load=fail) so the loading screen shows
+let demoFirstLoad = true;
+function demoLoadDelay(){
+  if (!demoFirstLoad) return 0; demoFirstLoad = false;
+  const q = new URLSearchParams(location.search).get('load'); if (q === 'fail') return 'fail';
+  const s = q === null ? 2.2 : parseFloat(q); return Math.max(0, (isNaN(s) ? 2.2 : s) * 1000);
+}
 /* one way to talk to the backend, whether the page runs inside Apps Script, on GitHub Pages, or as a demo */
 function call(fn, arg){
   return new Promise((resolve, reject) => {
@@ -746,7 +801,9 @@ function call(fn, arg){
       return;
     }
     setTimeout(() => { // demo
-      if (fn === 'getConfig') resolve(DEMO_CONFIG);
+      if (fn === 'getConfig'){ const d = demoLoadDelay();
+        if (d === 'fail') { setTimeout(() => reject(new Error('เชื่อมต่อไม่ได้ (UAT จำลอง)')), 1500); return; }
+        setTimeout(() => resolve(DEMO_CONFIG), d); return; }
       else if (fn === 'submitOrder') { const oid = 'G' + (1000 + Math.floor(Math.random() * 9000)); resolve({ orderId: oid, token:'demo', payLater: !!arg.payLater, total: foodTotal(), cups: cupCount(),
         parts: [...new Set(cart.map(it => it.round))].map((rd,k,a) => { const its = cart.filter(it => it.round === rd);
           return { orderId: a.length > 1 ? oid + '-' + (k+1) : oid, round: rd, cups: its.reduce((s,it) => s + it.qty, 0), total: its.reduce((s,it) => s + linePrice(it), 0),
@@ -2459,11 +2516,76 @@ function boot(cfg, stale){
   const sheetOpen = $('itemSheet').classList.contains('show') || $('cartSheet').classList.contains('show');
   if (!sheetOpen && !document.querySelector('.done')) render();
 }
+/* ---------- loading screen: customers wait for the shop's latest info (never a stale "closed"), then a 16-bit dissolve ---------- */
+const Gate = (() => {
+  const el = document.getElementById('gate');
+  if (!el) return { start(){}, done(){}, fail(){}, close(){} };
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bar = el.querySelector('.gt-bar'), lbl = el.querySelector('.gt-lbl'), sub = el.querySelector('.gt-sub'), act = el.querySelector('.gt-act');
+  let t0 = Date.now(), fill = 1, timer = 0, hint = 0, escape = 0, finished = false, closed = false;
+  const setFill = n => { fill = n; [...bar.children].forEach((x, i) => x.classList.toggle('on', i < n)); };
+  // the bar creeps up while we wait (we can't know real progress), and only fills the last block when the data is in
+  const tick = () => { if (finished) return; if (fill < 8) setFill(fill + 1); else if (fill < 9 && Date.now() - t0 > 3500) setFill(9);
+    timer = setTimeout(tick, fill < 8 ? 220 : 900); };
+  const button = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; act.appendChild(b); };
+  function waiting(haveCopy){
+    finished = false; t0 = Date.now(); setFill(1); act.innerHTML = '';
+    lbl.textContent = 'LOADING'; lbl.classList.remove('ready'); sub.textContent = 'กำลังโหลดเมนูล่าสุด…';
+    clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); timer = setTimeout(tick, 220);
+    hint = setTimeout(() => { if (!finished) sub.textContent = 'ร้านกำลังเตรียมเมนู อีกแป๊บเดียวนะ…'; }, 6000);   // Apps Script waking up
+    if (haveCopy) escape = setTimeout(() => { if (!finished) button('เข้าไปดูเมนูก่อน', 'link', close); }, 12000);
+  }
+  function start(cached){
+    document.body.classList.add('gating');
+    try { applyTheme(); } catch (e) {}                  // Christmas colours + snow on the loading screen too (from the saved settings)
+    // the bowl, and the shop's fruits dropping into it one by one while we wait
+    const names = ((cached && cached.fruits) || []).filter(f => f && f.available !== false).map(f => f.name).slice(0, 4);
+    const fr = names.length ? names : ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง'];
+    const spots = [[50, 72], [88, 62], [128, 64], [166, 74]];
+    el.querySelector('.gt-stage').innerHTML = `<img class="gt-bowl bob" src="${Game16.bowlURL('ORI', [], true)}" alt="">` +
+      (xmas() ? `<img class="gt-bowl" src="${Game16.rimSnowURL()}" alt="">` : '') +
+      fr.map((n, i) => `<img class="gt-f" src="${Game16.fruitURL(fruitLook({ name: n }))}" style="left:${spots[i][0] - 18}px;top:${spots[i][1] - 30}px;animation-delay:${(i * .35).toFixed(2)}s" alt="">`).join('');
+    waiting(!!cached);
+  }
+  function close(){
+    if (closed) return; closed = finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape);
+    const end = () => { el.remove(); document.body.classList.remove('gating'); };
+    if (reduce) return end();
+    const S = 36, cols = Math.ceil(innerWidth / S) + 1, rows = Math.ceil(innerHeight / S) + 1, SPREAD = 280, DUR = 170;
+    const box = el.querySelector('.gt-stage').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height * .6;
+    const ds = []; let far = 1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const d = Math.hypot(c * S + S / 2 - cx, r * S + S / 2 - cy); ds.push([d, (r + c) & 1]); far = Math.max(far, d); }
+    const tiles = document.createElement('div'); tiles.className = 'gt-tiles';
+    tiles.style.gridTemplateColumns = `repeat(${cols},${S}px)`; tiles.style.gridAutoRows = S + 'px';
+    tiles.innerHTML = ds.map(([d, k]) => `<i${k ? ' class="k"' : ''} style="--d:${Math.round(d / far * SPREAD)}ms"><b></b></i>`).join('');   // two-tone checker of diamonds
+    el.appendChild(tiles); el.classList.add('cover');                            // diamonds burst out of the bowl until the screen is covered…
+    setTimeout(() => { el.classList.remove('cover'); el.classList.add('go');     // …then shrink away the same way, over the menu
+      const app = $('app'); app.classList.add('appear'); setTimeout(() => app.classList.remove('appear'), 600); }, SPREAD + DUR + 70);
+    setTimeout(end, 2 * (SPREAD + DUR) + 140);
+  }
+  function done(){
+    if (closed) return;
+    finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
+    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!'; el.classList.add('ready');
+    setTimeout(close, Math.max(380, 1100 - (Date.now() - t0)));      // a very quick answer still shows the screen for a moment, no flash
+  }
+  function fail(msg, retry, haveCopy){
+    if (closed) return;
+    finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
+    lbl.textContent = 'OOPS!'; lbl.classList.remove('ready'); sub.textContent = 'โหลดข้อมูลร้านไม่สำเร็จ · ' + msg;
+    button('ลองใหม่', 'btn center', () => { waiting(haveCopy); retry(); });
+    if (haveCopy) button('ดูเมนูจากครั้งก่อน', 'link', close);
+  }
+  return { start, done, fail, close };
+})();
 const cached = !IS_GAS && API_URL ? load('greek_cfg') : null;
-if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // open instantly with last menu…
-call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); })   // …then refresh from the sheet
-  .catch(e => { if (!cached) $('app').innerHTML = '<div class="loading">โหลดเมนูไม่สำเร็จ<br>' + esc(e.message) + '</div>';
-    else boot(cached); });                               // no answer: fall back to the saved copy as it is
+if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // ready behind the loading screen (and as a fallback)
+Gate.start(cached);
+function loadFresh(){
+  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); Gate.done(); })
+    .catch(e => { if (cached) boot(cached); Gate.fail(e.message || String(e), loadFresh, !!cached); });
+}
+loadFresh();
 if ('serviceWorker' in navigator && !IS_GAS && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // a phone keeps the app open in the background for days: when it comes back, look for a newer version
 // and reload only while the customer is not in the middle of something (the cart is saved anyway)
