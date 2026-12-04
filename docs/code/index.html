@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Code.gs ล่าสุด · Bright Greek</title>
+<style>
+  :root{--bg:#FFF4EF;--ink:#3B2A40;--muted:#7A6A7E;--pink:#FF8FAB;--pink-dark:#C93C63;--ok:#2E9E6A;--line:#EADCE0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:24px;margin:4px 0 2px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .copy{width:100%;border:0;padding:16px;font:inherit;font-size:19px;font-weight:700;background:var(--pink);color:var(--ink);cursor:pointer;
+        box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 8px 0 rgba(59,42,64,.2)}
+  .copy:active{transform:translateY(3px)}
+  .copy:disabled{background:var(--line);cursor:wait}
+  .copy.done{background:#BDEBD6}
+  .meta{font-size:13px;color:var(--muted);margin:10px 0 18px;text-align:center}
+  ol{padding-left:22px;margin:0 0 18px}
+  li{margin:4px 0}
+  pre{margin:0;max-height:55vh;overflow:auto;background:#fff;padding:12px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;
+      box-shadow:0 -2px 0 var(--line),0 2px 0 var(--line),-2px 0 0 var(--line),2px 0 0 var(--line)}
+  .err{color:var(--pink-dark);font-weight:600}
+  textarea{position:fixed;left:-9999px;top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Code.gs ล่าสุด</h1>
+  <p class="sub">ไฟล์หลังบ้านของร้าน (Apps Script) · ดึงเวอร์ชันล่าสุดให้ทุกครั้งที่เปิดหน้านี้</p>
+  <button class="copy" id="copyBtn" disabled>กำลังโหลดโค้ด…</button>
+  <div class="meta" id="meta"></div>
+  <ol>
+    <li>กดปุ่มด้านบน คัดลอกโค้ดทั้งหมด</li>
+    <li>เปิด Apps Script ของชีตร้าน → ไฟล์ <b>Code.gs</b> → ลบของเดิมทั้งหมด แล้ววาง</li>
+    <li>กด <b>Save</b> แล้ว <b>Deploy → Manage deployments → แก้ไข (รูปดินสอ) → Version: New version → Deploy</b></li>
+  </ol>
+  <pre id="code">…</pre>
+  <textarea id="buf" aria-hidden="true" tabindex="-1"></textarea>
+</div>
+<script>
+  // the repository is public: read Code.gs straight from it, so this page is always the latest version (?src= for local testing)
+  const RAW = 'https://raw.githubusercontent.com/bright08913-cmyk/Greek-Yogurt-N-Bright/main/Code.gs';
+  const SRC = new URLSearchParams(location.search).get('src') || RAW + '?t=' + Date.now();
+  const btn = document.getElementById('copyBtn'), meta = document.getElementById('meta'), pre = document.getElementById('code');
+  let text = '';
+  fetch(SRC, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => {
+    text = t; pre.textContent = t;
+    const lines = t.split('\n').length, kb = (new Blob([t]).size / 1024).toFixed(1);
+    meta.textContent = lines.toLocaleString() + ' บรรทัด · ' + kb + ' KB';
+    btn.disabled = false; btn.textContent = '📋 คัดลอกโค้ดทั้งหมด';
+  }).catch(e => { pre.innerHTML = '<span class="err">โหลดโค้ดไม่สำเร็จ (' + e.message + ') ลองรีเฟรชหน้านี้</span>'; btn.textContent = 'โหลดไม่สำเร็จ'; });
+  function copied(){ btn.classList.add('done'); btn.textContent = '✅ คัดลอกแล้ว ไปวางใน Apps Script ได้เลย'; setTimeout(() => { btn.classList.remove('done'); btn.textContent = '📋 คัดลอกโค้ดทั้งหมด'; }, 4000); }
+  function fallback(){ const b = document.getElementById('buf'); b.value = text; b.select(); b.setSelectionRange(0, text.length);
+    try { if (document.execCommand('copy')) return copied(); } catch (e) {}
+    btn.textContent = 'คัดลอกอัตโนมัติไม่ได้ · กดค้างที่โค้ดด้านล่างเพื่อเลือกทั้งหมด'; }
+  btn.addEventListener('click', () => {
+    if (!text) return;
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(copied, fallback); else fallback();
+  });
+</script>
+</body>
+</html>
