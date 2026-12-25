@@ -1,0 +1,118 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#444"><script src="engine.js"></script><script>
+/* Builds the pre-rendered backgrounds (one PNG per layer and time of day). Run by build_scenes.js — not shipped to customers. */
+const W = 288, H = 184, HZ = 92;                 // picture size, horizon row
+const {hex, noise, smooth, clamp} = R32, S = R32.SHAPES;
+const TIMES = {
+  day:    { sky: [[0,'#2E7FDB'],[.45,'#6DB4F2'],[.8,'#BFE3FA'],[1,'#EAF6FB']], sea: ['#7CC4EA','#2C86CF','#1A5FAE'], isl: ['#8FB6DC','#6E9CCB'], glint: '#E9FAFF', light: { L:[-.55,.8,.5], key:[1.12,1.04,.88], sky:[.42,.50,.66], bounce:[.36,.33,.33] }, win: 0 },
+  sunset: { sky: [[0,'#4A4FA8'],[.35,'#A067B8'],[.65,'#F08A8E'],[.85,'#FFC07A'],[1,'#FFE3A6']], sea: ['#F7B98C','#8A6CB4','#46478F'], isl: ['#B9789F','#8E5E99'], glint: '#FFE9B0', light: { L:[-.8,.5,.42], key:[1.35,.86,.54], sky:[.42,.36,.56], bounce:[.36,.26,.32] }, win: .35 },
+  night:  { sky: [[0,'#0C1440'],[.5,'#1C2C6E'],[.85,'#3A4F9C'],[1,'#6F7FC0']], sea: ['#4C63AE','#1E2F74','#101B4C'], isl: ['#33448A','#26346F'], glint: '#C9D6FF', light: { L:[-.5,.8,.5], key:[.44,.50,.72], sky:[.20,.25,.48], bounce:[.20,.17,.24] }, win: 1 },
+  xmas:   { sky: [[0,'#0A1238'],[.45,'#17305F'],[.8,'#2F5E86'],[1,'#6FA3B4']], sea: ['#47769B','#1C3F6C','#0F2348'], isl: ['#C3D4E8','#7F9CC2'], glint: '#D9F2FF', light: { L:[-.5,.8,.5], key:[.52,.58,.80], sky:[.26,.31,.54], bounce:[.24,.20,.26] }, win: 1, snow: 1 } };
+const DITH = [-4,0,-3,1,2,-2,3,-1,-3,1,-4,0,3,-1,2,-2];
+const lin = h => hex(h), mix = (a,b,t) => a.map((v,i) => v + (b[i]-v)*t);
+let T = null, tk = '';
+const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+function put(img, x, y, c, a){ const i = (y*W+x)*4, d = DITH[(y&3)*4+(x&3)], q = v => (clamp(Math.round(Math.sqrt(v)*255)+d,0,255)>>3)*255/31; img.data[i]=q(c[0]); img.data[i+1]=q(c[1]); img.data[i+2]=q(c[2]); img.data[i+3]=a===undefined?255:a; }
+/* ---- extra shapes ---- */
+const PLASTER = lin('#FFFFFF'), SHADEW = lin('#E9EEF8'), BLU = lin('#2F74D8'), BLUD = lin('#1D4C9C'), GLASS = lin('#33507F'), LIT = [3.2,1.9,.75], WOOD = lin('#2C68C4');
+// a house: L = {w,h,d, win:[[x,y,w,h,type]], arch}
+S.house = (c, L) => ({ r: Math.hypot(L.w, L.h, L.d) + .5, f: (x,y,z) => { const qx=Math.abs(x)-L.w+.4,qy=Math.abs(y)-L.h+.4,qz=Math.abs(z)-L.d+.4; let d=Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-.4;
+    if (L.para){ const in2 = Math.max(Math.abs(x)-L.w+1.1, Math.abs(z)-L.d+1.1); d = Math.max(d, -Math.max(in2, L.h-1.6-y)); } return d*.95; },
+  m: (x,y,z) => { const top = y > L.h-.12, front = z > L.d-.35, right = x > L.w-.35;
+    if (T.snow && (top || (L.para && y > L.h-1.75 && !front && !right))) return R32.mat(lin('#F4FAFF'),.1,10,.3);
+    if (front) for (const w of L.win||[]){ const dx=x-w[0], dy=y-w[1], round = w[5] ? Math.max(0, dy-(w[3]-w[2])) : 0;
+      const ins = round ? Math.hypot(dx, round) - w[2] : Math.max(Math.abs(dx)-w[2], Math.abs(dy)-w[3]);
+      if (ins < 0){ if (w[4]==='door') return R32.mat(ins > -.5 ? BLUD : WOOD,.1,10,0);
+        const on = T.win && noise(w[0]*3.7+L.w*9, w[1]*2.3, L.h*5) < T.win*.8+.1; const bar = Math.abs(dx)<.28 || Math.abs(dy)<.28;
+        return R32.mat(ins>-.55 ? WOOD : on ? (bar ? [1.2,.7,.25] : LIT) : bar ? SHADEW : GLASS,.2,20,0); }
+      if (w[4]==='sh' && Math.abs(dy)<w[3] && Math.abs(Math.abs(dx)-w[2]-.9)<.8) return R32.mat(BLU,.1,10,0); }
+    const n = noise(x*.6+L.w*7,y*.6,z*.6); R32.mat(mix(c, SHADEW, .6*n),.03,8,.15); } });
+S.vault = (c, L) => ({ r: Math.hypot(L.rad, L.d)+.5, f: (x,y,z) => Math.max(Math.hypot(x,y)-L.rad, -y, Math.abs(z)-L.d)*.95, m: (x,y,z) => { if (T.snow && y > L.rad*.45) return R32.mat(lin('#F4FAFF'),.1,10,.3);
+    if (z > L.d-.35 && L.win && Math.hypot(x,y-L.rad*.4)<L.rad*.28) return R32.mat(T.win ? LIT : GLASS,.2,20,0); R32.mat(c,.05,8,.15); } });
+S.sdome = (c, L) => ({ r: 1.45, f: (x,y,z) => { const d=Math.max(Math.hypot(x,y,z)-1,-y), cr = Math.min(Math.max(Math.abs(x)-.035,Math.abs(z)-.035,Math.abs(y-1.16)-.2), Math.max(Math.abs(x)-.13,Math.abs(z)-.035,Math.abs(y-1.2)-.035)); return Math.min(d,cr)*.95; },
+  m: (x,y,z) => { if (Math.hypot(x,y,z)>1.02) return R32.mat(PLASTER,.1,10,0); if (T.snow && y>.55+.12*noise(x*4,1,z*4)) return R32.mat(lin('#F4FAFF'),.1,10,.3); const a=Math.atan2(z,x)*8/Math.PI; R32.mat(Math.abs(a-Math.round(a))<.09?BLUD:c,.55,16,0); } });
+S.blob = (c, L) => ({ r: 1.5, f: (x,y,z) => (Math.hypot(x,y,z)-1-.45*(noise(x*2.6+L.s,y*2.6,z*2.6)-.3))*.6, m: (x,y,z) => { const n=noise(x*9+L.s,y*9,z*9); if (L.leaf && n<.3) return R32.mat(lin('#4E9A48'),.05,8,.2); if (T.snow && y>.5) return R32.mat(lin('#F4FAFF'),.1,10,.3); R32.mat(n>.7?mix(c,[1,1,1],.35):n<.42?c.map(v=>v*.6):c,.06,8,.35); } });
+S.rock = (c, L) => ({ r: Math.hypot(...L.dim)+1.5, f: (x,y,z) => { const [a,b,d]=L.dim; const n=1.6*noise(x*.22+3,y*.16,z*.22)+.7*noise(x*.6,y*.5,z*.6); return (Math.max(Math.abs(x)-a,Math.abs(y)-b,Math.abs(z)-d)+n-1)*.6; }, m: (x,y,z) => { const l=noise(1,y*.55+.4*noise(x*.2,y*.2,3),2); R32.mat(mix(lin('#B98D74'),lin('#7F5A58'),l),.03,8,0); } });
+S.arch = (c, L) => ({ r: 6, f: (x,y,z) => { let d=Math.max(Math.abs(x)-2.6,Math.abs(y)-3.6,Math.abs(z)-1.2); const cut=y<.6?Math.abs(x)-1.45:Math.hypot(x,y-.6)-1.45; d=Math.max(d,-Math.max(cut,-y-2.6)); return Math.min(d, Math.hypot(x,(y-.4)*.9,z)-.95 )*.9; }, m: (x,y,z) => { if (Math.hypot(x,(y-.4)*.9,z)<1.02) return R32.mat(lin('#D9A441'),.9,20,0); R32.mat(c,.05,8,.1); } });
+S.ledge = (c, L) => ({ r: 400, f: (x,y,z) => { const qy=Math.abs(y)-L.h+.8,qz=Math.abs(z)-L.d+.8; return Math.hypot(Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qy,qz),0)-.8; },
+  m: (x,y,z) => { const K=['#######.','#.....#.','#.###.#.','#.#.#.#.','#.#...#.','#.#####.'];
+    if (z > L.d-.5){ const v=(L.h-y); if (v>4&&v<5) return R32.mat(BLU,.4,20,0); if (v>=6&&v<12){ const u=((Math.floor(x+400))%8+8)%8, r=Math.floor(v-6); return R32.mat(K[r]&&K[r][u]==='#'?(T.snow?lin('#C93746'):BLU):lin('#F4F8FF'),.45,24,0); } if (v>=13&&v<14) return R32.mat(BLU,.4,20,0); }
+    const n=noise(x*.35,y,z*.35), g=Math.abs(((x+z*.2+400)%46)-23)<.35&&y>L.h-.6;
+    R32.mat(T.snow&&y>L.h-.6&&n>.38?lin('#F6FBFF'):g?lin('#C9D3E6'):mix(c,SHADEW,n*.7),.08,12,.15); } });
+S.pot = () => ({ r: 1.4, f: (x,y,z) => { const q=Math.hypot(x,z); return Math.min(Math.max(q-(.62+.22*(y+.8)/1.6),Math.abs(y)-.8), Math.max(q-.98,Math.abs(y-.72)-.17))*.85; }, m: (x,y,z) => R32.mat(lin('#D0714A'),.12,14,.05) });
+S.cat = () => { const b=lin('#F5A855'), d=lin('#D07C30'), w=lin('#FFF8EC'), k=lin('#4A3046'), p=lin('#FF8FA8');
+  const el=(x,y,z,a,b2,c)=>(Math.hypot(x/a,y/b2,z/c)-1)*Math.min(a,b2,c);
+  const HX=-.82, HY=.02, HZz=.55;                                                             // loaf body, big round head turned to us
+  const ear=(x,y,z,s)=>{ const X=x-HX-s*.36, Y=y-HY-.42, Z=z-HZz+.05; return Math.max(Math.abs(X-s*.03)*1.7+Y*.95-.36,-Y-.25,Math.abs(Z)-.1)*.8; };
+  const parts=(x,y,z)=>[el(x-.3,y+.08,z,1.12,.76,.74), el(x-HX,y-HY,z-HZz,.62,.52,.5), ear(x,y,z,1), ear(x,y,z,-1), Math.hypot(Math.hypot(Math.max(0,Math.abs(x-.55)-.7), z-.72), y+.66)-.17, el(x+.35,y+.66,z-.82,.24,.15,.2)];
+  return { r: 2, f: (x,y,z)=>Math.min(...parts(x,y,z))*.75, m:(x,y,z)=>{ const P=parts(x,y,z), i=P.indexOf(Math.min(...P));
+    if (i===1){ const X=x-HX, Y=y-HY; if (z>HZz+.12){ for (const s of [-1,1]) if (Math.abs(Math.hypot(X-s*.25,(Y-.1))-.12)<.05&&Y<.09) return R32.mat(k,0,8,0); if (Math.hypot(X,(Y+.07)*1.3)<.075) return R32.mat(p,.2,8,0); if (Math.hypot(X*.8,Y+.24)<.26) return R32.mat(w,.05,8,.3); }
+      return R32.mat(Y>.22&&(Math.abs(X)<.05||Math.abs(Math.abs(X)-.2)<.05)?d:b,.05,8,.3); }
+    if (i===5) return R32.mat(w,.05,8,.3); if (i===2||i===3) return R32.mat(z>HZz&&y>HY+.45?p:b,.05,8,.2); if (i===4) return R32.mat(x>.95?w:Math.sin(x*9)>.5?d:b,.05,8,.2);
+    R32.mat(Math.sin(x*8.5+z*1.2)>.5&&y>-.3?d:b,.05,8,.3); } }; };
+S.tree = () => ({ r: 1.7, f:(x,y,z)=>{ let d=9; for (let i=0;i<4;i++){ const y0=-.85+i*.5, h=.85, r=.85-i*.17, t=(y-y0)/h, q=Math.hypot(x,z); d=Math.min(d,Math.max(q-r*(1-t)-.05*Math.sin(Math.atan2(z,x)*9),-(y-y0),y-y0-h)*.7); } return Math.min(d, Math.max(Math.hypot(x,z)-.16,Math.abs(y+1.05)-.25)); },
+  m:(x,y,z)=>{ if (y<-.86) return R32.mat(lin('#7A4B2C'),.05,8,0); const n=noise(x*7,y*7,z*7), fr=((y+.85)%.5)/.5; R32.mat(T.snow&&fr<.3&&n>.35?lin('#F6FBFF'):n>.6?lin('#3FAE67'):lin('#1F7F49'),.05,8,.15); } });
+const sh = (k, c, L) => R32.shape(k, c, Object.assign({ key: tk + JSON.stringify(L||{}) }, L)), I = R32.rot(0,0,0);
+/* ---- the village ---- */
+function house(out, x, y, z, w, h, d, win, o){ o = o || {}; out.push({ s: sh('house', o.c || '#FFFFFF', { w, h, d, win, para: !o.flat }), p: [x, y + h, z], r: R32.rot(o.yaw || 0,0,0), own: true }); }
+function church(out, x, y, z, s, o){ o=o||{}; house(out, x, y, z, 9*s, 7*s, 8*s, [[0,-3.2*s,1.9*s,3.6*s,'door',1]], { flat: 1 });
+  out.push({ s: sh('tube','#FFFFFF',{rad:6.4*s,h:2*s,mat:(a,b,c2,m)=>{ const q=Math.atan2(c2,a)*8/Math.PI; m(Math.abs(q-Math.round(q))<.24&&Math.abs(b)<1.25*s?(T.win?LIT:GLASS):PLASTER,.05,8,.1); }}), p:[x,y+15*s,z], r:I, own:true });
+  out.push({ s: sh('sdome','#2F74D8',{}), z: 6.7*s, p:[x,y+17*s,z], r:I, own:true }); }
+function flowers(out, x, y, z, n, sp, sz, seed, cols){ let r=seed; const R=()=>(r=(r*9301+49297)%233280)/233280;
+  for (let k=0;k<n;k++){ const s=(k%4===3)?'#4F9E4A':cols[k%cols.length]; out.push({ s: sh('blob', s, { s: Math.floor(R()*9), leaf: k%4!==3 }), z: sz*(.7+R()*.6), p:[x+(R()-.5)*sp[0], y+(R()-.5)*sp[1], z+(R()-.5)*sp[2]], r:R32.rot(R()*6,R()*3,0), own:true }); } }
+const PK=['#F2468F','#E22E7C','#FF7DB4'];
+function village(){ const o=[];
+  // right hill
+  o.push({ s: sh('rock','#B98D74',{dim:[70,16,20]}), p:[108,-19,-4], r:I, own:true }, { s: sh('rock','#B98D74',{dim:[58,17,14]}), p:[116,-2,-24], r:I, own:true }, { s: sh('rock','#B98D74',{dim:[44,16,14]}), p:[122,16,-44], r:I, own:true });
+  house(o, 62,-6, 8, 11,7,7, [[-5,-1,1.6,2.2,'sh'],[4.5,-2.6,2,4,'door',1]]);
+  house(o, 88,-5, 10, 12,9,8, [[-6,2.5,1.5,2,'sh'],[1,2.5,1.5,2,'sh'],[7.5,-4,2,4.6,'door',1],[-5,-5,1.6,2,'w']]);
+  house(o, 117,-5, 9, 14,7.5,8, [[-8,0,1.6,2.1,'sh'],[0,0,1.6,2.1,'sh'],[8,0,1.6,2.1,'sh']]);
+  church(o, 76, 12,-14, 1.02);
+  house(o, 101,14,-14, 11,8,8, [[-5,1,1.5,2.1,'sh'],[4,1,1.5,2.1,'sh']]);
+  o.push({ s: sh('vault','#FFFFFF',{rad:8,d:8,win:1}), p:[126,26,-14], r:I, own:true }); house(o,126,13,-14, 8,6.5,8, [[0,-1.8,2,4.2,'door',1]], {flat:1});
+  o.push({ s: sh('arch','#FFFFFF',{}), z:1.25, p:[93,37,-16], r:I, own:true });
+  house(o, 96,32,-34, 10,6,7, [[-3,0,1.4,2,'sh'],[4,0,1.4,2,'sh']]);
+  church(o, 120,32,-36, 1.25); house(o, 142,28,-30, 9,9,8, [[-3,2,1.5,2.1,'sh']]);
+  flowers(o, 66,9,12, 13,[15,6,4],3, 5, PK); flowers(o,104,15,16, 12,[12,8,5],3,17,PK); flowers(o,86,30,-6, 9,[10,6,3],2.6,29,PK); flowers(o,120,12,16,8,[16,5,3],2.6,41,['#5FB257','#4F9E4A',PK[0]]);
+  // left cliff, lower and further away
+  o.push({ s: sh('rock','#B98D74',{dim:[44,14,16]}), p:[-128,-19,-14], r:I, own:true }, { s: sh('rock','#B98D74',{dim:[30,12,12]}), p:[-134,0,-34], r:I, own:true });
+  house(o,-92,-7,-6, 9,6,6, [[-3,0,1.4,2,'sh'],[4,-1.8,1.7,3.6,'door',1]]); house(o,-113,-7,-4, 11,8,7, [[-5,1.5,1.5,2,'sh'],[3,1.5,1.5,2,'sh']]); house(o,-138,-7,-4, 12,7,7, [[4,0,1.5,2,'sh']]);
+  church(o,-120,10,-28, .92); house(o,-140,10,-26, 9,8,7, [[2,1,1.5,2,'sh']]);
+  flowers(o,-100,7,2, 10,[12,6,4],2.8,63,PK); flowers(o,-128,9,4,8,[14,5,3],2.6,71,PK);
+  return o; }
+function cloudItems(cx, cy, s, seed){ const o=[]; let r=seed; const R=()=>(r=(r*9301+49297)%233280)/233280; for (let k=0;k<11;k++){ const t=k/10*2-1; o.push({ s: sh('cloud','#FFFFFF',{s:k}), z:s*(4.5+7*(1-t*t)*(.65+.5*R())), p:[cx+t*26*s, cy+(1-t*t)*5*s+R()*2, R()*6], r:I, own:true, }); } return o; }
+S.cloud = (c, L) => ({ r: 1.35, f:(x,y,z)=>Math.max((Math.hypot(x,y*1.15,z)-1-.35*(noise(x*2.2+L.s,y*2.2,z*2.2)-.35))*.7, 0-(y+.55)), m:()=>R32.mat(PLASTER,0,8,.9) });
+/* ---- layers ---- */
+function back(){ const c=canvas(), g=c.getContext('2d'), im=g.createImageData(W,H), st=T.sky.map(s=>[s[0],lin(s[1])]), sea=T.sea.map(lin), gl=lin(T.glint);
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){ let col;
+    if (y<HZ){ const t=y/HZ; let i=0; while(i<st.length-2&&t>st[i+1][0]) i++; const k=clamp((t-st[i][0])/(st[i+1][0]-st[i][0]),0,1); col=mix(st[i][1],st[i+1][1],k);
+      if (tk==='sunset'){ const d=Math.hypot(x-104,(y-HZ+7)); col=mix(col,lin('#FFF0B8'),.9*smooth(10.5,9,d)+.45*smooth(60,8,d)*(1-smooth(10.5,9,d))); }
+      if (tk==='day'){ const d=Math.hypot(x-70,y-16); col=mix(col,[1,1,.92],.95*smooth(8.5,7,d)+.38*smooth(46,6,d)); }
+      if (T.win===1){ let h=(x*73856093)^(y*19349663); h=Math.imul(h^(h>>>13),1274126177); h=((h^(h>>>16))>>>0)/4294967296; const lo=y/(HZ-16); if (lo<1&&h>.9925+.004*lo) col=mix(col,[1,1,1],(.3+.7*((h*7919)%1))*(1-lo*.6));
+        const d=Math.hypot(x-92,y-22), d2=Math.hypot(x-96.5,y-19.5); col=mix(col,lin('#FFF6D6'),.28*smooth(34,8,d)); if (tk==='night'&&d<8.6&&d2>7.4||tk==='xmas'&&d<8.4) col=mix(lin('#FFF6D6'),lin('#E2D4A8'),tk==='xmas'?.5*smooth(.55,.7,noise(x*.35,y*.35,2)):0);
+        if (tk==='xmas'){ const b=20+9*Math.sin(x*.028)+6*Math.sin(x*.07+1), a=smooth(26,0,Math.abs(y-b-14))*(.55+.45*noise(x*.35,1,3)); col=mix(col,mix(lin('#4FE0B0'),lin('#7A8BFF'),smooth(b,b+26,y)),.34*a); } }
+      // far islands
+      const r1=HZ-6-7*noise(x*.03+2,1,1)-4*noise(x*.11,2,1)-(x>150?6:0)*smooth(150,190,x), r2=HZ-1-6*noise(x*.05+9,3,1); if (y>r1&&(x<128||x>150)) col=mix(col,lin(T.isl[0]),.75*smooth(x<128?128:150,x<128?100:172,x)); if (y>r2&&x<96) col=lin(T.isl[1]);
+    } else { const t=(y-HZ)/(H-HZ); col=t<.35?mix(sea[0],sea[1],t/.35):mix(sea[1],sea[2],(t-.35)/.65);
+      const p=1/(t+.045), n=noise(x*.05*p*.35+3,(y-HZ)*.9,1)*.6+noise(x*.16+(y&1)*4,(y-HZ)*1.7,5)*.4; const sunx=tk==='sunset'?104:T.win===1?92:70, band=Math.exp(-Math.pow((x-sunx)/(9+t*46),2));
+      if (n>.66-.2*band) col=mix(col,gl,(.22+.62*band)*(1-t*.4)); else if (n<.3) col=col.map(v=>v*.86); }
+    put(im,x,y,col); }
+  g.putImageData(im,0,0);
+  return c; }
+function layer(items, o){ const c=canvas(), r=R32.render(Object.assign({ w:W, h:H, k:1, cx:W/2, cy:HZ+6, pitch:12, items, ss:3, light:T.light, outline:false, crease:2.5, far:1.5, shadowSteps:26, thick:60, aoR:2 }, o||{})); c.getContext('2d').putImageData(new ImageData(r.data,W,H),0,0); return c; }
+function clouds(){ return layer([].concat(cloudItems(-86,52,1.15,7),cloudItems(20,64,.8,23),cloudItems(96,50,.95,51)), { cy: HZ, pitch: 0, light: { L:T.light.L, key:T.light.key.map(v=>v*.62), sky:T.light.sky.map(v=>v*1.05), bounce:T.light.bounce.map((v,i)=>v*.9+[.06,.08,.14][i]) }, crease:0, far:.6, shadowSteps:10, thick:12 }); }
+function front(){ const o=[], LY=0; const Hh=20, D=26;
+  o.push({ s: sh('ledge','#FFFFFF',{h:Hh,d:D}), p:[0,-Hh,0], r:I, own:true });
+  if (T.snow){ o.push({ s: sh('tree','#1F7F49',{}), z:21, p:[-76,26,-4], r:R32.rot(.4,0,0), own:true }); const bc=['#E8434F','#F7C948','#5AA7E8','#FF7DB4']; let i=0;
+      for (let y=0;y<4;y++) for (let k=0;k<4;k++){ const a=.4+k*.72+y*.35, r=(.80-y*.17)*21; if (Math.sin(a)<.1) continue; o.push({ s: sh('ball2',bc[i++%4],{}), z:1.9, p:[-76+Math.cos(a)*r, 26+(-.72+y*.5)*21, -4+Math.sin(a)*r], r:I, own:true }); }
+      o.push({ s: sh('ball2','#FFD75A',{}), z:3, p:[-76,53,-4], r:I, own:true });
+      [[-52,5,6,5,'#E8434F'],[-62,4,12,4,'#3BAF6A']].forEach(b=>o.push({ s: sh('gift',b[4],{}), z:b[1], p:[b[0],b[1],b[2]], r:R32.rot(.4,0,0), own:true })); }
+  else { o.push({ s: sh('pot','#D0714A',{}), z:10, p:[-76,8.5,-2], r:I, own:true }); flowers(o,-76,25,-2,20,[23,17,14],4.6,13,PK); flowers(o,-64,14,8,5,[8,8,5],3.4,77,PK); }
+  o.push({ s: sh('cat','#F2A65A',{}), z:12, p:[76,10,0], r:R32.rot(.1,0,0), own:true });
+  return layer(o,{ cy:H-37, pitch:24, far:1.2, shadowSteps:22, thick:40, aoR:1.6, outline:false }); }
+S.ball2 = c => ({ r:1.05, f:(x,y,z)=>Math.hypot(x,y,z)-1, m:()=>R32.mat(c.map(v=>v*1.3+.05),.9,24,.4) });
+S.gift = c => ({ r:1.8, f:(x,y,z)=>Math.min(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))-1, Math.hypot(Math.hypot(Math.abs(x)-.3,y-1.15)-.25,z)-.12), m:(x,y,z)=>R32.mat(Math.abs(x)<.22||Math.abs(z)<.22||y>1.01?lin('#FFD75A'):c,.2,14,.05) });
+function build(name){ T = TIMES[name]; tk = name; return { back: back(), cloud: clouds(), mid: layer(village()), front: front() }; }
+function show(name){ const L=build(name), d=document.createElement('div'); d.style.cssText=`position:relative;width:${W*2}px;height:${H*2}px;display:inline-block;margin:4px`; for (const k of ['back','cloud','mid','front']){ L[k].style.cssText=`position:absolute;left:0;top:0;width:${W*2}px;image-rendering:pixelated`; d.appendChild(L[k]); } document.body.appendChild(d); }
+window.png = name => { const L=build(name), o={}; for (const k in L) o[k]=L[k].toDataURL('image/png'); return o; };
+const q=new URLSearchParams(location.search).get('show'); if (q) q.split(',').forEach(show);
+</script></body>

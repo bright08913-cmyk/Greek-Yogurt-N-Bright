@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="only light">
+<title>/*TITLE*/</title>
+/*HEAD*/
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+25&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*@style.css*/
+</style>
+</head>
+<body>
+
+<div id="gate" role="status" aria-live="polite"><div class="gt-in">
+  <canvas class="gt-bowl" width="124" height="118" aria-hidden="true"></canvas>
+  <div class="gt-name">/*SHOP*/</div>
+  <div class="gt-bar" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="gt-lbl">Now loading</div>
+  <div class="gt-sub">กำลังโหลดเมนูล่าสุด…</div>
+  <div class="gt-act"></div>
+</div></div>
+
+<div class="wrap" id="app"></div>
+
+<div class="bar" id="bar" style="display:none"><div class="maxw"><button class="btn" id="barBtn" onclick="openCart()"></button></div></div>
+
+<div class="overlay" id="overlay" onclick="closeSheets()"></div>
+<div class="sheet" id="itemSheet" role="dialog" aria-modal="true"><div class="inner" id="itemInner"></div></div>
+<div class="sheet" id="cartSheet" role="dialog" aria-modal="true"><div class="inner" id="cartInner"></div></div>
+<div class="sheet" id="histSheet" role="dialog" aria-modal="true"><div class="inner" id="histInner"></div></div>
+
+/*QRLIB*/
+<script>
+/*@engine.js*/
+/*@menus.js*/
+/*@art.js*/
+/*@app.js*/
+</script>
+</body>
+</html>
