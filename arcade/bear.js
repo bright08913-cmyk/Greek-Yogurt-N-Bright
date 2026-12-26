@@ -35,8 +35,10 @@ const Bear = (() => {
   function stamp(rows, x, y, pal, r, slim){ if (slim) rows = rows.map(l => l.slice(0, l.length - 3) + l.slice(l.length - 2));
     const w = rows[0].length, h = rows.length, X = R(x + OX - w / 2), Y = R(y + OY - h / 2), mx = (w - 1) / 2; mode = 2;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const c = pal[rows[j][i]]; if (c === undefined) continue; const v = j + R(r * (i - mx)); if (X + i >= 0 && Y + v >= 0 && X + i < W && Y + v < H){ flat = c; put(X + i, Y + v); } } mode = 0; }
+  // where a sleeve grows out of the shoulder: that stretch belongs to the body, so no line, shade or shadow there
+  const join = [], grown = (k, x, y) => { const J = join[k]; return !!J && (x + .5 - J.x) * J.c + (y + .5 - J.y) * J.s < 3.2; };
   // one hard light from the top left: the side turned away gets the shade, a step before it the base tone
-  function light(g, s, b, fur){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y * W + x; if (!id[i] || grp[id[i]] !== g || !mt[i]) continue; const off = d => { const X = x + d, Y = y + d; if (X >= W || Y >= H) return true; const k = id[Y * W + X]; return !k || grp[k] !== g; }; const j = fur ? fur(x, y) : 0; tn[i] = off(s + j) ? 2 : off(b + j) ? 1 : 0; } }
+  function light(g, s, b, fur, sl){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y * W + x; if (!id[i] || grp[id[i]] !== g || !mt[i]) continue; const off = d => { const X = x + d, Y = y + d; if (X >= W || Y >= H) return true; const k = id[Y * W + X]; return !k || grp[k] !== g && !(sl && grp[k] === 1 && grown(sl, x, y)); }; const j = fur ? fur(x, y) : 0; tn[i] = off(s + j) ? 2 : off(b + j) ? 1 : 0; } }
 
   /* --- the drawings (head: centre of the face = 0,0 · hat: middle of the band's lower edge = 0,0 · torso: origin) --- */
   const HEAD = curve([[0, -19], [8, -18.2], [14.4, -14.8], [18.8, -9], [21.4, -3], [22.6, 1.4, 1], [26.8, 3.4, 1], [24.4, 6, 1], [28, 10, 1], [24, 11.4, 1], [25, 15.6, 1], [19.8, 14.8, 1], [18.4, 18.8, 1], [13.6, 16.8, 1], [9.5, 18.8, 1], [6, 17.6, 1], [0, 18.4], [-6, 17.6, 1], [-9, 19, 1], [-13, 16.8, 1], [-17.8, 19.2, 1], [-19.4, 15, 1], [-25.2, 15.2, 1], [-23.8, 11, 1], [-28, 9, 1], [-24.4, 5.6, 1], [-26.6, 2.4, 1], [-22.4, .8, 1], [-21, -4], [-18.2, -10], [-13.6, -15.4], [-7, -18.4]]);
@@ -52,7 +54,7 @@ const Bear = (() => {
   const PUFF_SH = curve([[-13, -5, 1], [-14.6, -11, 1], [-10, -12.4, 1], [-6.6, -10.6, 1], [-4.6, -14, 1], [-1.4, -11.4, 1], [2, -14.4, 1], [4.4, -12, 1], [8, -17, 1], [12.6, -19, 1], [14.6, -24.6, 1], [22, -26, 1], [24, -10, 1], [13, -4, 1]]);
   const PUFF_MD = curve([[-13, -5, 1], [-17, -13, 1], [-12, -15.6, 1], [-8, -12.6, 1], [-5, -17.6, 1], [-1.6, -14, 1], [2.6, -20, 1], [6, -17, 1], [7.6, -23, 1], [12.6, -27, 1], [19, -28, 1], [24, -10, 1], [13, -4, 1]]);
   const PUFF_DP = curve([[-13, -4, 1], [-13.4, -9.4, 1], [-6, -11, 1], [4, -11, 1], [10.6, -11.4, 1], [16, -15.4, 1], [18, -19, 1], [24, -18, 1], [22, -8, 1], [13, -3, 1]]);
-  const TORSO = curve([[-8, -39, 1], [-13, -34], [-18.4, -30], [-21, -22], [-20.8, -14], [-22.4, -6], [-24.4, 3], [-25, 16, 1], [25, 16, 1], [24.4, 3], [22.4, -6], [20.8, -14], [21, -22], [18.4, -30], [13, -34], [8, -39, 1]]);
+  const TORSO = curve([[-8, -39, 1], [-13, -35.6], [-19.4, -32.6], [-24.6, -27.4], [-23.4, -20], [-20.8, -13], [-22.2, -6], [-24.4, 3], [-25, 16, 1], [25, 16, 1], [24.4, 3], [22.2, -6], [20.8, -13], [23.4, -20], [24.6, -27.4], [19.4, -32.6], [13, -35.6], [8, -39, 1]]);
 
   const X = ink, w = 0xFFFFFF, v = 0x7A4BA6, u = 0xC39BE8, r = 0x9C1244, t = 0xFF6E9E, d = 0x5C2F63, p = 0xFF8FB4, INKS = { X, w, v, u, r, t, d, p };
   const EYE = { open: ['..XXX..', '.XXXXX.', 'XwwXXXX', 'XwwXXXX', 'XXXXXXX', 'XXXXvvX', '.XvvwX.', '..XXX..'], wide: ['..XXXX..', '.XXXXXX.', 'XXwwXXXX', 'XwwwXXXX', 'XwwXXXXX', 'XXXXXXXX', 'XXXXXvvX', 'XXvvvwwX', '.XvvvwX.', '..XXXX..'], sparkle: ['..XXXXX..', '.XwwwXXX.', 'XwwwwXXXX', 'XwwwwXXwX', 'XXwwXXXXX', 'XXXXXXXXX', 'XvXXXXXvX', 'XvvvwwvvX', '.XvvwvvX.', '..XXXXX..'],
@@ -67,9 +69,9 @@ const Bear = (() => {
   const BUTTON = ['.ccc.', 'chabc', 'caabc', 'cabbc', '.ccc.'];
 
   /* --- arms: shoulder → elbow → wrist, solved in depth too, so a paw held close to the chest still has a full-length arm behind it --- */
-  const UP = 16, LOW = 17;
+  const UP = 16, LOW = 17, JX = 21, JY = -26;                         // bone lengths, and where the shoulder joint sits (end of the shoulder line)
   function solve(s, S, T, bend){ let dx = (T[0] - S[0]) * s, dy = T[1] - S[1], d2 = Math.hypot(dx, dy) || .01;
-    const go = clamp((d2 - 28) * .6, 0, 7); S = [S[0] + s * (dx / d2 * go * .7 + clamp((-dy - 22) * .25, 0, 5)), S[1] + dy / d2 * go]; dx = (T[0] - S[0]) * s; dy = T[1] - S[1]; d2 = Math.hypot(dx, dy) || .01;      // the shoulder goes along with a long reach
+    const go = clamp((d2 - 28) * .6, 0, 7); S = [S[0] + s * (dx / d2 * go * .7 - clamp((-dy - 8) * .05, 0, 1.4)), S[1] + dy / d2 * go * .8 - clamp((-dy - 6) * .17, 0, 5)]; dx = (T[0] - S[0]) * s; dy = T[1] - S[1]; d2 = Math.hypot(dx, dy) || .01;      // the shoulder goes along with a long reach
     const most = (UP + LOW) * 1.12; if (d2 > most){ dx *= most / d2; dy *= most / d2; d2 = most; } const k = Math.max(1, d2 / (UP + LOW - .3)), a = UP * k, b = LOW * k, z = 20 * Math.max(0, 1 - d2 * d2 / 676), L = Math.hypot(d2, z);
     const n = [dx / L, dy / L, z / L], q = 1 - bend, an = .62 - q * 1.35, h = [Math.cos(an), Math.sin(an), -.25], c = h[0] * n[0] + h[1] * n[1] + h[2] * n[2], e = [h[0] - c * n[0], h[1] - c * n[1], h[2] - c * n[2]], l = Math.hypot(e[0], e[1], e[2]) || 1;
     const m = (a * a - b * b + L * L) / (2 * L), H2 = Math.sqrt(Math.max(0, a * a - m * m)), E = [S[0] + s * (n[0] * m + e[0] / l * H2), S[1] + n[1] * m + e[1] / l * H2];
@@ -77,8 +79,8 @@ const Bear = (() => {
   const frame = (O, a, sg) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [O[0] + x * c - y * s * sg, O[1] + x * s + y * c * sg]; };
   function sleeve(A, g){ const { s, S, E } = A, ux = E[0] - S[0] + s * .8, uy = E[1] - S[1] + .8, len = Math.max(5, Math.hypot(ux, uy)), an = Math.atan2(uy, ux), f = frame(S, an, -s), c = len * .5; A.au = an; A.f = f; A.c = c; A.in = S[1] < -10;                          // while he is still below the counter only the paws lie on top of it
    
-    part(COAT, g, 1, 2, A.in); shape(curve([[-5, -6], [-7.6, -1], [-6.4, 4.6], [-1.4, 8], [c * .6, 8.2], [c + 1, 7.4, 1], [c + 1, -7, 1], [1, -7]]), f); A.sl = no;
-    part(COAT, g + 1, 2, 2, A.in); shape(curve([[c - .4, 7.4, 1], [c + 1.6, 8.8], [c + 4, 8.4], [c + 5.2, 5, 1], [c + 5.8, 0], [c + 5.2, -5, 1], [c + 4, -7.8], [c + 1.6, -8.2], [c - .4, -7, 1], [c + .4, 0]]), f); A.cf = no; light(g, 3, 6); light(g + 1, 2, 4); paintIn([c + 1.6, 9, c + 2.8, 9, c + 3.4, 0, c + 2.8, -9, c + 1.6, -9, c + 2.2, 0], f, 0xFF4F93); }
+    part(COAT, g, 1, 2, A.in); shape(curve([[-3.4, -6.2], [-7, -2.4], [-7.2, 3], [-3, 7.2], [2, 8.2], [c * .7, 8], [c + 1, 7.2, 1], [c + 1, -6.8, 1], [2, -6.8]]), f); A.sl = no; join[no] = { x: S[0] + OX, y: S[1] + OY, c: Math.cos(an), s: Math.sin(an) };
+    part(COAT, g + 1, 2, 2, A.in); shape(curve([[c - .4, 7.4, 1], [c + 1.6, 8.8], [c + 4, 8.4], [c + 5.2, 5, 1], [c + 5.8, 0], [c + 5.2, -5, 1], [c + 4, -7.8], [c + 1.6, -8.2], [c - .4, -7, 1], [c + .4, 0]]), f); A.cf = no; light(g, 3, 6, null, A.sl); light(g + 1, 2, 4); paintIn([c + 1.6, 9, c + 2.8, 9, c + 3.4, 0, c + 2.8, -9, c + 1.6, -9, c + 2.2, 0], f, 0xFF4F93); }
   function forearm(A, o, g){ const { s, S, E, T } = A, fx = T[0] - E[0], fy = T[1] - E[1], L = Math.max(4, Math.hypot(fx, fy)), an = Math.atan2(fy, fx), f = frame(E, an, -s), fu = A.f, lu = Math.hypot(E[0] - S[0], E[1] - S[1]);
     let ox = Math.cos(A.au) - Math.cos(an), oy = Math.sin(A.au) - Math.sin(an); const m = Math.hypot(ox, oy) || 1e-6, k = clamp(m / .9, 0, 1); ox /= m; oy /= m;
     part(FUR, g, 2, 2, A.in); const ca = Math.cos(an), sa = Math.sin(an), Ex = E[0] + OX, Ey = E[1] + OY, hide = 7.5 - 8 * clamp(-1.7 * (Math.cos(A.au) * ca + Math.sin(A.au) * sa), 0, 1);      // an open arm goes into the cuff, a folded one lies in front of it
@@ -110,21 +112,21 @@ const Bear = (() => {
 
   /* --- one frame --- */
   function paint(q){
-    id.fill(0); mt.fill(0); no = 0; q = q || {}; const at = {}, hd = q.head || {}, hat = q.hat || {}, bx = num(q.x, 0), by = num(q.y, 0), sq = num(q.sq, 0), br = num(q.breath, 0), tw = num(q.tw, .12); const lean = num(q.lean, .6);
+    id.fill(0); mt.fill(0); no = 0; join.length = 0; q = q || {}; const at = {}, hd = q.head || {}, hat = q.hat || {}, bx = num(q.x, 0), by = num(q.y, 0), sq = num(q.sq, 0), br = num(q.breath, 0), tw = num(q.tw, .12); const lean = num(q.lean, .6);
     const pL = Object.assign({ x: -25 + bx, y: -3 + by }, q.L), pR = Object.assign({ x: 24 + bx, y: -4 + by }, q.R);
     const tall = 1 - .12 * sq, wide = 1 + .1 * sq, up = y => clamp((14 - y) / 44, 0, 1.2);
     const body = (x, y) => { const h = up(y); return [bx + lean * Math.pow(h, 1.6) + x * wide * (1 + br * .025 * h), by + 14 + (y - 14) * tall - br * h]; };
-    const turn = 1 - Math.abs(tw) * .1, arms = [[-1, pL, num(q.shL, 0)], [1, pR, num(q.shR, 0)]].map(e => { const [s, o, sh] = e, S = body(s * 17 * turn + tw * 1.2, -27 + s * lean * .2 + s * tw * -.8); S[1] -= sh; const T = [R(o.x), R(o.y)]; const A = solve(s, S, T, num(o.bend, 1)); A.o = o; return A; });
+    const turn = 1 - Math.abs(tw) * .1, arms = [[-1, pL, num(q.shL, 0)], [1, pR, num(q.shR, 0)]].map(e => { const [s, o, sh] = e, S = body(s * JX * turn + tw * 1.2, JY + s * lean * .2 + s * tw * -.8); S[1] -= sh; const T = [R(o.x), R(o.y)]; const A = solve(s, S, T, num(o.bend, 1)); A.o = o; return A; });
     const back = A => A.o.layer === 'back', G = A => A.s < 0 ? 10 : 20, tools = A => { forearm(A, A.o, G(A) + 2); paw(A, A.o, G(A) + 2, A.s); at[A.s < 0 ? 'L' : 'R'] = { x: A.C[0], y: A.C[1] }; if (A.tool) at.tool = { x: A.tool[0], y: A.tool[1] }; };
     arms.filter(back).forEach(A => { sleeve(A, G(A)); tools(A); });
 
     // jacket: shoulders follow the arms, the flap and its buttons slide with the twist
-    const pull = (x, y) => { const z = body(x, y); if (y < -18 && Math.abs(x) > 9){ const A = arms[x < 0 ? 0 : 1], k = clamp((-18 - y) / 10, 0, 1) * .6, S = body((x < 0 ? -17 : 17) * turn, -27); z[0] += (A.S[0] - S[0]) * k; z[1] += (A.S[1] - S[1]) * k; } return z; };
+    const pull = (x, y) => { const z = body(x, y); if (y < -15 && Math.abs(x) > 9){ const A = arms[x < 0 ? 0 : 1], k = clamp((-15 - y) / 9, 0, 1) * clamp((Math.abs(x) - 9) / 9, 0, 1) * .95, S = body((x < 0 ? -JX : JX) * turn, JY); z[0] += (A.S[0] - S[0]) * k; z[1] += (A.S[1] - S[1]) * k; } return z; };
     part(COAT, 1, 2, 2); shape(TORSO, pull, 0); const on = x => x * (1 - Math.abs(tw) * .12) + tw * 5;
     tint(curve([[10, -36, 1], [13.6, -24, 1], [11.6, -14, 1], [14.6, -6, 1], [12.8, 2, 1], [15.4, 16, 1], [32, 16, 1], [32, -36, 1]]), (x, y) => body(x + tw * 3, y), 2); tint([-27, -13, -17.6, -12, -15, -8.6, -18, -4, -16.4, 3, -18.6, 16, -27, 16], body, 1);
     mode = 2; flat = RAMP[COAT][4]; for (let y = -34; y < 16; y++){ const z = body(on(-8 + Math.sin((y + 30) * .06) * 1.2), y); const x = R(z[0] + OX), yy = R(z[1] + OY); if (x >= 0 && yy >= 0 && x < W && yy < H) put(x, yy); } mode = 0;
     [-11, -3, 5].forEach(y => [-4.2, 7.6].forEach(x => { const z = body(on(x), y); stamp(BUTTON, R(z[0]), R(z[1]), GOLD, 0); }));
-    const high = A => A.E[1] < A.S[1] - 3; arms.filter(A => !back(A) && !high(A)).forEach(A => sleeve(A, G(A)));
+    arms.filter(A => !back(A)).forEach(A => sleeve(A, G(A)));                       // sleeves lie on the jacket but behind the scarf and the head
 
     // neckerchief
     const sw = num(q.scarf, 0), sc = (x, y) => body(on(x) * .9 + tw * .6, y), kn = sc(1, -24), tail = (x, y) => { const h = clamp((y + 25) / 10, 0, 1.4); return [kn[0] + x + sw * 5 * h * h, kn[1] + (y + 25) - Math.abs(sw) * h * h * 2]; };
@@ -155,7 +157,7 @@ const Bear = (() => {
     part(PINK, 31, 2, 3); shape(BAND, hf); tint([-16, -11, 16, -11, 16, -7, 0, -8, -16, -6], hf, 0); tint(curve([[16, -12, 1], [9, -11, 1], [7.6, -3.4, 1], [-15, -1.4, 1], [-15, 4, 1], [16, 4, 1]]), hf, 2);
     const st = hf(tu * 4 + .6, -5.4); stamp(STAR, st[0], st[1], GOLD, 0);
 
-    arms.filter(A => !back(A)).forEach(A => { if (high(A)) sleeve(A, G(A)); tools(A); });
+    arms.filter(A => !back(A)).forEach(tools);
     if (q.heart){ const s = q.heart > 1; part(PINK, 40, 3, 1, 1); stampPart(s ? ['..###....###..', '.##a##..#####.', '##a###########', '##############', '#############s', '.###########s.', '..#########s..', '...#######s...', '....#####s....', '.....###s.....', '......ss......'] : ['..##....##..', '.#a##..####.', '#a##########', '###########s', '##########ss', '.########ss.', '..######ss..', '...####ss...', '....##ss....', '.....ss.....'], num(q.hx, 0), num(q.hy, -30)); }
     return finish(at); }
   const stampPart = (rows, x, y) => { const C = { '#': 0xFF3F86, a: 0xFFC2DA, s: 0xD9226C }, wd = rows[0].length, X0 = R(x + OX - wd / 2), Y0 = R(y + OY - rows.length / 2); rows.forEach((l, j) => { for (let i = 0; i < wd; i++){ const c = C[l[i]], a = X0 + i, b = Y0 + j; if (c === undefined || a < 0 || b < 0 || a >= W || b >= H) continue; const k = b * W + a; id[k] = no; mt[k] = 0; dc[k] = c; } }); };
@@ -171,10 +173,10 @@ const Bear = (() => {
     let top = 0; const seen = mark; seen.fill(0); const flood = (i, on) => { top = 0; stack[top++] = i; seen[i] = on; for (let k = 0; k < top; k++){ const a = stack[k], x = a % W; if (x > 0 && !id[a - 1] && !seen[a - 1]){ seen[a - 1] = on; stack[top++] = a - 1; } if (x < W - 1 && !id[a + 1] && !seen[a + 1]){ seen[a + 1] = on; stack[top++] = a + 1; } if (a >= W && !id[a - W] && !seen[a - W]){ seen[a - W] = on; stack[top++] = a - W; } if (a < W * H - W && !id[a + W] && !seen[a + W]){ seen[a + W] = on; stack[top++] = a + W; } } return top; };
     flood(0, 1); for (let i = 0; i < W * H; i++) if (!id[i] && !seen[i]){ const n = flood(i, 2), m = id[i - 1]; if (n < 20 && m) for (let k = 0; k < n; k++){ id[stack[k]] = m; mt[stack[k]] = mt[i - 1] || FUR; tn[stack[k]] = 3; } }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y * W + x, a = id[i], g = grp[a]; let ln = 0, f = arm[a], out = 0;
-      for (let k = 0; k < 4; k++){ const X1 = x + (k === 0) - (k === 1), Y1 = y + (k === 2) - (k === 3); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const b = id[Y1 * W + X1]; if (b <= a) continue; if (!a){ out = 1; f |= arm[b]; } else if (y >= OY && arm[b] && !arm[a]){ ln = 3; f = 1; } else if (grp[b] !== g && edge[b]){ if (edge[b] > ln) ln = edge[b]; f |= arm[b]; } }
+      for (let k = 0; k < 4; k++){ const X1 = x + (k === 0) - (k === 1), Y1 = y + (k === 2) - (k === 3); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const b = id[Y1 * W + X1]; if (b <= a) continue; if (!a){ out = 1; f |= arm[b]; } else if (y >= OY && arm[b] && !arm[a]){ ln = 3; f = 1; } else if (grp[b] !== g && edge[b] && !(g === 1 && grown(b, X1, Y1))){ if (edge[b] > ln) ln = edge[b]; f |= arm[b]; } }
       front[i] = f; if (!a){ px[i] = out ? ink : -1; continue; }
       if (ln){ px[i] = !mt[i] || ln > 2 || f && y >= OY ? ink : RAMP[mt[i]][ln === 2 ? 5 : 4]; continue; } if (!mt[i]){ px[i] = dc[i]; continue; }
-      let s = tn[i]; if (x > 1 && y > 2) for (let k = 1; k < 4; k++){ const b = id[i - W * k - (k > 1 ? 1 : 0)]; if (b > a && grp[b] !== g && cast[b] >= k){ s = s < 2 ? 2 : 3; break; } } px[i] = RAMP[mt[i]][s]; }
+      let s = tn[i]; if (x > 1 && y > 2) for (let k = 1; k < 4; k++){ const b = id[i - W * k - (k > 1 ? 1 : 0)]; if (b > a && grp[b] !== g && cast[b] >= k && !(g === 1 && grown(b, x, y - k))){ s = s < 2 ? 2 : 3; break; } } px[i] = RAMP[mt[i]][s]; }
     return { px, front, w: W, h: H, ox: OX, oy: OY, at: { L: at.L, R: at.R, tool: at.tool || null, mouth: at.mouth, hat: at.hat } }; }
   // as a picture (for the logo)
   function canvas(p, cut){ const s = paint(p), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d'), d = g.createImageData(s.w, s.h); s.px.forEach((v, i) => { if (v < 0 || cut !== undefined && !s.front[i] && (i / s.w | 0) >= s.oy + cut) return; d.data[i * 4] = v >> 16; d.data[i * 4 + 1] = v >> 8 & 255; d.data[i * 4 + 2] = v & 255; d.data[i * 4 + 3] = 255; }); g.putImageData(d, 0, 0); return c; }
