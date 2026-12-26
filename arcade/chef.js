@@ -7,9 +7,17 @@ const Act = (() => {
   const isO = v => v && typeof v === 'object' && !Array.isArray(v);
   const over = (a, b) => { const o = Object.assign({}, a); for (const k in b) o[k] = isO(b[k]) && isO(a[k]) ? over(a[k], b[k]) : b[k]; return o; };
   const mix = (a, b, v) => { if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * v; if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => mix(x, b[i], v)); if (isO(a) && isO(b)){ const o = {}; for (const k in a) o[k] = k in b ? mix(a[k], b[k], v) : v < .5 ? a[k] : undefined; for (const k in b) if (!(k in a) && v >= .5) o[k] = b[k]; return o; } return v < .5 ? a : b; };
+  // a paw is either lying ON the table edge (drawn in front of it) or somewhere behind it; it may only change sides while it is lifted clear of the edge
+  const lies = a => a.on !== undefined ? a.on : (a.hand || 'rest') === 'rest' && a.y > -12 && a.y <= 4, sides = p => { p.L = Object.assign({}, p.L, { on: lies(p.L) }); p.R = Object.assign({}, p.R, { on: lies(p.R) }); return p; };
+  const clamp1 = v => Math.max(0, Math.min(1, v));
+  const blend = (a, b, v) => { const o = mix(a, b, v); for (const k of ['L', 'R']) if (!!lies(a[k]) !== !!lies(b[k])){ o[k].on = v < .5 ? lies(a[k]) : lies(b[k]); const w = Math.sin(clamp1(v) * Math.PI); o[k].y -= Math.max(0, (a[k].y + b[k].y) / 2 + 12) * w; o[k].x += (k === 'L' ? -1 : 1) * 6 * w; } return o; };
+  // move him down when there is no room above: raised paws come along, paws near the edge stay clear of it
+  const lower = (p, d) => { p.y += d; for (const k of ['L', 'R']) if (!lies(p[k])) p[k] = Object.assign({}, p[k], { y: p[k].y > -10 ? p[k].y : Math.min(-10, p[k].y + d) }); };
+  // may this sprite pixel be drawn below the edge?
+  const inFront = (f, p) => !!(f & 1 && lies(p.L) || f & 2 && lies(p.R));
   const EASE = { io: u => u * u * (3 - 2 * u), out: u => 1 - Math.pow(1 - u, 3), in: u => u * u * u, lin: u => u, back: u => { const c = 1.9, w = u - 1; return 1 + (c + 1) * w * w * w + c * w * w; }, hit: u => 1 - Math.pow(1 - u, 5) };
   // keys = [[time, pose, ease into it], …]
-  const track = keys => { const K = keys.map(k => [k[0], over(BASE, k[1]), EASE[k[2] || 'io']]); return u => { if (u <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (u < K[i][0]) return mix(K[i - 1][1], K[i][1], K[i][2]((u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; }; };
+  const track = keys => { const K = keys.map(k => [k[0], sides(over(BASE, k[1])), EASE[k[2] || 'io']]); return u => { if (u <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (u < K[i][0]) return blend(K[i - 1][1], K[i][1], K[i][2]((u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; }; };
   // things that hang or stick out arrive late: compare the pose now with the pose a moment ago
   function alive(at, t){
     const p = over(BASE, at(t)), a = over(BASE, at(t - .07)), b = over(BASE, at(t - .15)), cl = (v, m) => Math.max(-m, Math.min(m, v)), X = q => q.x + q.lean + q.head.x + q.head.rot * 40;
@@ -21,7 +29,7 @@ const Act = (() => {
     const n = Math.floor(t / 2.3), h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, k = t - n * 2.3 - h * 1.7; if (p.eye === 'open' && k > 0 && k < .15) p.eye = k < .04 || k > .11 ? 'half' : 'blink';
     if (h > .55 && k > .4 && k < .62) p.ear[h > .78 ? 'l' : 'r'] += Math.sin((k - .4) / .22 * Math.PI * 2) * .4;
     return p; }
-  return { BASE, over, mix, track, alive, EASE };
+  return { BASE, over, mix: blend, track, alive, EASE, lies, lower, inFront };
 })();
 const Chef = (() => {
   const hx = h => parseInt(h.slice(1), 16), clamp = v => Math.max(0, Math.min(1, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), io = u => u * u * (3 - 2 * u), out = u => 1 - (1 - u) * (1 - u), mix = (a, b, u) => a + (b - a) * u;
@@ -43,8 +51,8 @@ const Chef = (() => {
     const N = o.items.length, S = SIZE[N], me = cur = { dead: false }, W = Math.ceil((stage.clientWidth || 390) / 2), H = Math.ceil((stage.clientHeight || 344) / 2), B = H - 71, mid = Math.round(W / 2), half = W / 2;
     stage.innerHTML = Scene.html('chef') + `<div class="rs-title"></div><canvas class="ch-cv" width="${W}" height="${H}"></canvas><div class="ch-now"></div><div class="ch-tags"></div><div class="ch-say" hidden></div><div class="rs-hud">${o.hud}</div>`;
     const cv = stage.querySelector('.ch-cv'), g = cv.getContext('2d'), im = new ImageData(W, H), px = new Uint32Array(im.data.buffer), title = stage.querySelector('.rs-title'), now = stage.querySelector('.ch-now'), tags = stage.querySelector('.ch-tags'), say = stage.querySelector('.ch-say');
-    const T0 = .85, D = [0, 3, 2.25, 1.8, 1.5][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
-    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 52) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
+    const T0 = 1.15, D = [0, 3, 2.25, 1.8, 1.5][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
+    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 59) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
     o.items.forEach((it, i) => { for (let n = 0; n <= LAST; n++) bowlPic(it, n, WORK); }); o.items.forEach(it => bowlPic(it, LAST, S));
 
     /* --- pixels --- */
@@ -64,17 +72,19 @@ const Chef = (() => {
     const bulbs = []; for (let x = 5; x < W; x += 11) bulbs.push(x);
     const counter = () => { for (let y = B; y < H; y++) for (let x = 0; x < W; x++){ const j = y - B; px[y * W + x] = abgr(j === 0 || j === 17 || j === 26 ? 0x3A1F4E : j < 3 ? 0xFFFFFF : j < 17 ? 0xFFE0EC : j < 20 ? 0xFF93BE : j < 24 ? 0xF5357F : j < 26 ? 0xB0145A : ((x + 6 >> 3) + (j - 27 >> 3)) & 1 ? 0xFF6CA4 : 0xFF82B3); }
       bulbs.forEach((x, i) => { const on = (i + (f >> 1)) % 3 === 0, a = on ? 0xFFFFFF : 0xFFD23F, b = on ? 0xFFF6C2 : 0xF0860C; dot(x, B + 20, a); dot(x + 1, B + 20, a); dot(x, B + 21, b); dot(x + 1, B + 21, b); }); };
-    const bear = (p, x) => { const s = Bear.paint(p), x0 = Math.round(mid + x) - s.ox, y0 = B - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c >= 0 && (j < s.oy || s.front[k] && !p.hide)) dot(x0 + i, y0 + j, c); } return s; };
+    const over = s => { for (let j = 0; j < s.oy - B + 1; j++) for (let i = 0; i < s.w; i++) if (s.px[j * s.w + i] >= 0) return s.oy - B + 1 - j; return 0; };      // rows of him above the picture
+    const bear = (p, x) => { let s = Bear.paint(p), up = over(s); if (up){ Act.lower(p, up); s = Bear.paint(p); if (up = over(s)){ Act.lower(p, up); s = Bear.paint(p); } } const x0 = Math.round(mid + x) - s.ox, y0 = B - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c >= 0 && (j < s.oy || Act.inFront(s.front[k], p))) dot(x0 + i, y0 + j, c); } return s; };
 
     /* --- moments --- */
     // he peeks over the counter, looks both ways, then springs up
     const G = o => Object.assign({ hand: 'grip', hold: 'ladle' }, o), idleR = G({ x: 39, y: -31, a: .45 });
-    const EDGE = { L: { x: -29, y: -3 }, R: { x: 29, y: -3 } }, UNDER = { L: { x: -29, y: 16 }, R: { x: 29, y: 16 } };
-    const ENTER = Act.track([[0, Object.assign({ y: 112 }, UNDER)], [.17, Object.assign({ y: 41, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.1, turn: -.5 } }, EDGE), 'out'], [.25, Object.assign({ y: 40, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.1, turn: -.6 } }, EDGE)], [.36, Object.assign({ y: 40, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE), 'io'],
-      [.46, Object.assign({ y: 52, sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }, EDGE), 'io'], [.62, { y: -3, sq: -.55, shL: 4, shR: 4, eye: 'happy', browUp: 1, mouth: 'open', blush: 1, L: { x: -41, y: -53, wrist: -.1, hand: 'open' }, R: { x: 41, y: -46, hand: 'grip', hold: 'ladle', a: .3 } }, 'out'], [.73, { y: 3, sq: .5, eye: 'happy', mouth: 'open', blush: 1, L: { x: -41, y: -39, wrist: .2, hand: 'open' }, R: { x: 40, y: -36, hand: 'grip', hold: 'ladle', a: .5 } }, 'in'],
-      [.85, { L: { x: -26, y: -4 }, R: idleR, mouth: 'grin' }, 'io']]);
+    const EDGE = { L: { x: -29, y: -3 }, R: { x: 29, y: -3 } }, UNDER = { L: { x: -25, y: 24, wrist: 0, on: false }, R: { x: 25, y: 24, wrist: 0, on: false } };
+    const ENTER = Act.track([[0, Object.assign({ y: 114 }, UNDER)], [.18, Object.assign({ y: 47, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.06, turn: -.4 } }, UNDER), 'out'], [.3, Object.assign({ y: 46, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.06, turn: -.5 } }, UNDER)], [.44, Object.assign({ y: 42, eye: 'wide', browUp: 1, look: [-.4, 0] }, EDGE), 'io'],
+      [.56, Object.assign({ y: 39, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE), 'io'], [.66, Object.assign({ y: 39, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE)], [.76, Object.assign({ y: 47, sq: .7, eye: 'focus', brow: 1, mouth: 'effort' }, EDGE), 'io'],
+      [.92, { y: -3, sq: -.55, shL: 4, shR: 4, eye: 'happy', browUp: 1, mouth: 'open', blush: 1, L: { x: -41, y: -53, wrist: -.1, hand: 'open' }, R: { x: 41, y: -46, hand: 'grip', hold: 'ladle', a: .3 } }, 'out'], [1.03, { y: 3, sq: .5, eye: 'happy', mouth: 'open', blush: 1, L: { x: -41, y: -39, wrist: .2, hand: 'open' }, R: { x: 40, y: -36, hand: 'grip', hold: 'ladle', a: .5 } }, 'in'],
+      [1.15, { L: { x: -26, y: -4 }, R: idleR, mouth: 'grin' }, 'io']]);
     /* one bowl, 0 → 1: wind up, plunge the ladle, swing, pour, two throws from the crate, admire, push it away */
-    const HIPL = { x: -20, y: -8, wrist: -.6, hand: 'fist' }, HIPR = { x: 20, y: -8, wrist: .6, hand: 'fist' }, STEADY = { x: -26, y: -10, wrist: .5, hand: 'flat' };
+    const HIPL = { x: -20, y: -11, wrist: -.6, hand: 'fist' }, HIPR = { x: 20, y: -11, wrist: .6, hand: 'fist' }, STEADY = { x: -26, y: -14, wrist: .5, hand: 'flat' };
     const COOK = Act.track([[0, { R: idleR, look: [0, 1], mouth: 'grin', head: { nod: .3 } }],
       [.06, { lean: -5, tw: -.4, sq: -.35, y: -1, shR: 3, head: { x: -2, rot: -.12, turn: .5 }, look: [1, .4], brow: .6, R: G({ x: 37, y: -44, a: .7 }) }, 'out'],
       [.12, { lean: 6, tw: .7, sq: .5, y: 3, head: { x: 3, y: 1, rot: .14, turn: .8, nod: .6 }, look: [1, .8], eye: 'focus', brow: 1, mouth: 'effort', R: G({ x: 41, y: -26, a: 2.6 }) }, 'in'],
@@ -139,18 +149,20 @@ const Chef = (() => {
       burst(POUR, 0xFFFFFF, 9, 15);
       flying[i].forEach((s, e) => { const h = Math.ceil(K / 2), k = e >= h ? e - h : e, a = flight(e, K), w = seg(u, a, a + HIT); if (w > 0 && w < 1) sprite(s[0], s[1], mid + (e >= h ? -27 : -31) + ((e >= h ? 27 : 31) + (k - 1) * 9) * w, B - 62 + 42 * w - (e >= h ? 112 : 92) * w * (1 - w)); burst(a + HIT, 0xFFE032, 5, 11); });
       if (u > .8) [[-40, -36, 0], [31, -22, .035], [-33, -58, .07], [29, -8, .02], [-34, -18, .055]].forEach(q => { const w = seg(u, .8 + q[2], .88 + q[2]); if (w > 0 && w < 1) star(mid + q[0], B + q[1], Math.round(4 * Math.sin(w * Math.PI)), 0xFFFFFF); }); }
+    // tub and crate come up from behind the counter and hop onto it (and back): bottom, and where the counter hides them
+    const ride = v => v < .62 ? [B + 32 - 40 * out(v / .62), B] : [B - 8 + 14 * Math.pow((v - .62) / .38, 2)];
     function draw(){
       px.fill(0); f++;
       if (!fin){
         const i = Math.min(N - 1, Math.floor(Math.max(0, t - T0) / D)), u = (t - T0) / D - i; counter(); const S2 = him(0);
         // tub and crate pop up with him, give a little when he digs in
-        const up = seg(t, .46, .72), pr = B + 6 + 34 * (1 - Act.EASE.back(up)), dig = (a, b) => u > a && u < b ? 1 : 0;
-        image(tub, mid + 46 + dig(.115, .14) - dig(.14, .165), pr, 1 + .05 * dig(.115, .15), 1 - .06 * dig(.115, .15), B + 6); image(crate, mid - 46 - dig(.445, .47) + dig(.615, .64), pr, 1, 1 - .05 * (dig(.44, .47) + dig(.61, .64)), B + 6);
+        const [pr, cl] = ride(seg(t, .72, 1.08)), dig = (a, b) => u > a && u < b ? 1 : 0;
+        image(tub, mid + 46 + dig(.115, .14) - dig(.14, .165), pr, 1 + .05 * dig(.115, .15), 1 - .06 * dig(.115, .15), cl); image(crate, mid - 46 - dig(.445, .47) + dig(.615, .64), pr, 1, 1 - .05 * (dig(.44, .47) + dig(.61, .64)), cl);
         if (u >= 0) drawBowl(u, i, S2.at && S2.at.tool);
         const m = u < 0 ? '' : i + ''; if (m !== shown){ shown = m; const it = o.items[+m]; now.innerHTML = m === '' ? '' : `<b>${esc(it.label)}${it.qty > 1 ? ' ×' + it.qty : ''}</b>${N > 1 ? `<i>${+m + 1}/${N}</i>` : ''}`; }
       } else {
         const q = t - F; counter(); him(bx1 * io(seg(q, .14, .42)));
-        const sink = B + 6 + 34 * io(seg(q, 0, .22)); if (sink < B + 38){ image(tub, mid + 46, sink, 1, 1, B + 6); image(crate, mid - 46, sink, 1, 1, B + 6); }
+        if (q < .36){ const [y, cl] = ride(1 - seg(q, 0, .36)); image(tub, mid + 46, y, 1, 1, cl); image(crate, mid - 46, y, 1, 1, cl); }
         o.items.forEach((it, i) => { const own = i === N - 1, a = own ? .06 : .14 + i * .1, v = seg(q, a, a + .36), x1 = mid + slot(i), side = slot(i) < 0 || N > 2 && i < N / 2 - .6 ? -1 : 1, x0 = own ? mid : mid + side * (half + 40); if (!own && v <= 0) return;
           const x = mix(x0, x1, v), y = mix(B + 10, B + 14, v) - (own ? 9 : 20) * 4 * v * (1 - v), l = seg(q, a + .36, a + .5), s = l > 0 && l < 1 ? Math.sin(l * Math.PI) : 0, w = q > 2 && q % 6 < .9 ? Math.max(0, Math.sin((q % 6 - i * .12) / .3 * Math.PI)) * (q % 6 > i * .12 && q % 6 < i * .12 + .3 ? 4 : 0) : 0;
           if (v >= 1) shade(x1, B + 13, Math.round(S[0] * .4)); image(v < .35 && own ? bowlPic(it, LAST, WORK) : bowlPic(it, LAST, S) || bowlPic(it, LAST, WORK), x, y - w, 1 + .1 * s, 1 - .12 * s); });
@@ -158,7 +170,7 @@ const Chef = (() => {
       }
       g.putImageData(im, 0, 0); }
     // he stands behind the counter: only paws come in front of it, and not while he is still coming up
-    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; p.hide = p.y > 58; return bear(p, x); }
+    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; return bear(p, x); }
 
     /* --- running it --- */
     function finale(quiet){ if (fin) return; fin = true; t = Math.max(t, F); if (quiet) t = F + 9;

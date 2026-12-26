@@ -168,9 +168,12 @@
   .hero:active{cursor:grabbing}
   .hero *{touch-action:pan-y}
   .hero .sc-in{pointer-events:none}
-  #stage3{position:absolute;left:50%;bottom:6px;width:228px;height:234px;margin-left:-114px;z-index:2;pointer-events:none;transform-origin:50% 92%;transition:scale .24s steps(6)}
+  #stage3{position:absolute;left:50%;bottom:6px;width:228px;height:234px;margin-left:-114px;z-index:2;pointer-events:none;transform-origin:50% 92%;translate:var(--aside,0) 0;transition:scale .24s steps(6)}
   /* the bear sits between the backdrop and the bowl */
-  .peek{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;image-rendering:pixelated}
+  .peek{position:absolute;left:0;bottom:0;z-index:1;pointer-events:none;image-rendering:pixelated;transform-origin:50% calc(100% - 60px);transition:scale .24s steps(6),translate .24s steps(6)}
+  .peek.say{z-index:3}
+  .hero.slim .peek{scale:.68}
+  .hero.slim.bear-l .peek{translate:26px 0}
   #stage3.wob3{animation:wob3 .3s steps(1)}
   @keyframes wob3{0%{transform:scale(1.03,.95)}34%{transform:scale(.98,1.03)}67%{transform:scale(1.01,.99)}}
   #stage3.land{animation:land .6s cubic-bezier(.4,0,.8,.6) both}
@@ -183,7 +186,7 @@
   .hero .back-btn{position:absolute;left:12px;top:12px;z-index:4;touch-action:manipulation}
   .spin-tip{position:absolute;left:12px;bottom:12px;z-index:2;font-size:11.5px;font-weight:700;border:4px solid transparent;border-image:var(--f-tag);background:var(--b-tag) padding-box;padding:1px 4px 2px;pointer-events:none}
   .hero.spun .spin-tip{opacity:0}
-  .pop3{position:absolute;left:50%;top:46px;z-index:4;font-weight:700;font-size:20px;line-height:1.2;color:#fff;text-shadow:var(--edge);white-space:nowrap;pointer-events:none;animation:pop3 .95s steps(12) both}
+  .pop3{position:absolute;left:max(calc(50% + var(--aside,0px)),168px);top:46px;z-index:4;font-weight:700;font-size:20px;line-height:1.2;color:#fff;text-shadow:var(--edge);white-space:nowrap;pointer-events:none;animation:pop3 .95s steps(12) both}
   .pop3.word{font-family:var(--arc);font-weight:400;font-size:20px;color:#FFE032;text-shadow:var(--edge),4px 4px 0 var(--ink),0 6px 0 var(--ink)}
   @keyframes pop3{0%{transform:translate(-50%,22px) scale(.5) rotate(-5deg);opacity:0}16%{transform:translate(-50%,0) scale(1.22) rotate(-5deg);opacity:1}28%{transform:translate(-50%,0) rotate(-5deg)}78%{transform:translate(-50%,0) rotate(-5deg);opacity:1}100%{transform:translate(-50%,-22px) rotate(-5deg);opacity:0}}
   @media (max-height:640px){.hero{position:relative;top:0;height:228px}}
@@ -1075,8 +1078,8 @@ const Scene = (() => {
     stand((x0, y0, a, d, col) => { for (let y = Math.floor(y0 - d); y <= y0 + d; y++) for (let x = Math.floor(x0 - a); x <= x0 + a; x++){ const u = (x + .5 - x0) / a, v = (y + .5 - y0) / d; if (u * u + v * v <= 1) put(x, y, col); } }, put, b, cx, py, rx, 9, 14);
     b.forEach(q => { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(d => put(q[0] + d[0], q[1] + d[1], num(d[1] ? '#F0860C' : '#FFF6C2'))); }); c.getContext('2d').putImageData(im, 0, 0); return c; }
   function setup(cv){
-    const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return null; if (cv._s && cv._s.cw === cw && cv._s.ch === ch) return cv._s;
-    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : k === 'chef' ? 50 : 30, hz = h - fl, py = k === 'gate' || k === 'chef' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2, cy = k === 'gate' ? h * .40 : k === 'chef' ? hz - 46 : hz - 22, N = 14;
+    const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return null; const sx = +cv.dataset.x || 0; if (cv._s && cv._s.cw === cw && cv._s.ch === ch && cv._s.sx === sx) return cv._s;
+    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : k === 'chef' ? 50 : 30, hz = h - fl, py = k === 'gate' || k === 'chef' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2 + sx, cy = k === 'gate' ? h * .40 : k === 'chef' ? hz - 46 : hz - 22, N = 14;
     const base = new Uint32Array(w * h), ang = new Uint8Array(w * h), R0 = 26, R1 = 42, c = { r0: num(L.ray[0]), r1: num(L.ray[1]), c0: num(L.core[0]), c1: num(L.core[1]), f0: num(L.floor[0]), f1: num(L.floor[1]), ln: num(L.line), w: num(W3), ink: num(INK) };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y * w + x, dx = x + .5 - cx, dy = y + .5 - cy, q = Math.hypot(dx, dy);
       if (y >= hz){ const z = 60 / (y - hz + 5); base[i] = y === hz ? c.ln : y === hz + 1 ? c.w : (Math.floor(dx * z / 34 + 100) + Math.floor(z * 2.2)) & 1 ? c.f0 : c.f1; continue; }
@@ -1091,7 +1094,7 @@ const Scene = (() => {
     if (L.pine){ (k === 'home' ? [[.07, 1, 24], [.15, 3, 16], [.44, 1, 22], [.97, 3, 26]] : [[.09, 1, 30], [.19, 3, 20], [.92, 1, 32], [.82, 3, 19]]).forEach(p => pine(Math.round(w * p[0]), hz + p[1], p[2])); }
     const bulbs = []; if (py) stand(disc, put, bulbs, cx, py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : 54, k === 'done' ? 15 : 9, 12);
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, stars = Array.from({ length: k === 'gate' ? 12 : 8 }, (_, i) => { let x = rnd() * w, y = 6 + rnd() * (hz - 20); if (Math.abs(x - cx) < 36) x = x < cx ? x * .4 : w - (w - x) * .4; return [Math.round(x), Math.round(y), i * 5 % 16]; });
-    const im = new ImageData(w, h); return cv._s = { cw, ch, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
+    const im = new ImageData(w, h); return cv._s = { cw, ch, sx, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
   function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h, fixed } = s, p = f & 63;
     for (let i = 0; i < px.length; i++) px[i] = ang[i] ? ((ang[i] - 1 + p) & 63) < 32 ? c.r0 : c.r1 : base[i];
     for (let i = 0; i < fixed.length; i += 2) px[fixed[i]] = fixed[i + 1];
@@ -1107,7 +1110,7 @@ const Scene = (() => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const dx = x + .5 - w / 2, dy = y + .5 - hz + 9, q = Math.hypot(dx, dy); g.fillStyle = y === hz ? T.line : y > hz ? ((Math.floor(dx / (5 + (y - hz)) + 50) + ((y - hz - 1) / 3 | 0)) & 1 ? T.floor[0] : T.floor[1]) : q < 13 ? T.core[1] : q < 19 ? T.core[0] : ((Math.atan2(dy, dx) / 6.28318 + 1) * 13 + .25) % 1 < .5 ? T.ray[0] : T.ray[1]; g.fillRect(x, y, 1, 1); }
     return still[c] = cv.toDataURL(); }
   addEventListener('resize', () => tick(1));
-  return { html, tick, burst, standPic };
+  return { html, tick, paint, burst, standPic };
 })();
 
 /* ---- Stage: the big bowl on the item page.  Toppings drop in, slide over, flash and hop out; drag to spin it (in sprite-like steps) ---- */
@@ -1222,7 +1225,7 @@ const Bear = (() => {
   const edge = new Uint8Array(99), cast = new Uint8Array(99), grp = new Uint8Array(99), arm = new Uint8Array(99);
   let no = 0, mode = 0, tone = 1, mat = 1, flat = 0, guard = null;
   // a new part. group: parts of one body piece (no line between them) · line: 0 none, 1 fine, 2 strong · drop: length of the shadow it throws
-  const part = (m, group, line, drop, isArm) => { no++; mat = m; tone = 1; mode = 0; grp[no] = group; edge[no] = line; cast[no] = drop; arm[no] = isArm ? 1 : 0; return no; };
+  const part = (m, group, line, drop, isArm) => { no++; mat = m; tone = 1; mode = 0; grp[no] = group; edge[no] = line; cast[no] = drop; arm[no] = +isArm || 0; return no; };
   const put = (x, y) => { const i = y * W + x; if (mode === 0){ if (guard && !guard(x + .5, y + .5, i)) return; id[i] = no; mt[i] = mat; tn[i] = tone; } else if (id[i] === no){ if (mode === 1) tn[i] = tone; else { mt[i] = 0; dc[i] = flat; } } };
   const XS = new Float64Array(64), WD = new Int8Array(64);
   function fill(P){ let lo = 1e9, hi = -1e9; const n = P.length; for (let i = 1; i < n; i += 2){ if (P[i] < lo) lo = P[i]; if (P[i] > hi) hi = P[i]; } lo = Math.max(0, Math.ceil(lo - .5)); hi = Math.min(H - 1, Math.floor(hi - .5));
@@ -1280,9 +1283,10 @@ const Bear = (() => {
     const most = (UP + LOW) * 1.12; if (d2 > most){ dx *= most / d2; dy *= most / d2; d2 = most; } const k = Math.max(1, d2 / (UP + LOW - .3)), a = UP * k, b = LOW * k, z = 20 * Math.max(0, 1 - d2 * d2 / 676), L = Math.hypot(d2, z);
     const n = [dx / L, dy / L, z / L], q = 1 - bend, an = .62 - q * 1.35, h = [Math.cos(an), Math.sin(an), -.25], c = h[0] * n[0] + h[1] * n[1] + h[2] * n[2], e = [h[0] - c * n[0], h[1] - c * n[1], h[2] - c * n[2]], l = Math.hypot(e[0], e[1], e[2]) || 1;
     const m = (a * a - b * b + L * L) / (2 * L), H2 = Math.sqrt(Math.max(0, a * a - m * m)), E = [S[0] + s * (n[0] * m + e[0] / l * H2), S[1] + n[1] * m + e[1] / l * H2];
-    return { s, S, E, T: [S[0] + s * dx, S[1] + dy] }; }
+    const under = clamp((S[1] + 9) / 9, 0, 1) * clamp((T[1] + 34) / 12, 0, 1); if (under){ E[0] += (T[0] + s * 2.5 - E[0]) * under; E[1] += (T[1] + 15 - E[1]) * under; }      // shoulders below the table: the arm comes straight up behind it
+    return { s, S, E, under, T: [S[0] + s * dx, S[1] + dy] }; }
   const frame = (O, a, sg) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [O[0] + x * c - y * s * sg, O[1] + x * s + y * c * sg]; };
-  function sleeve(A, g){ const { s, S, E } = A, ux = E[0] - S[0] + s * .8, uy = E[1] - S[1] + .8, len = Math.max(5, Math.hypot(ux, uy)), an = Math.atan2(uy, ux), f = frame(S, an, -s), c = len * .5; A.au = an; A.f = f; A.c = c; A.in = S[1] < -10;                          // while he is still below the counter only the paws lie on top of it
+  function sleeve(A, g){ const { s, S, E } = A, ux = E[0] - S[0] + s * .8, uy = E[1] - S[1] + .8, len = Math.max(5, Math.hypot(ux, uy)), an = Math.atan2(uy, ux), f = frame(S, an, -s), c = len * .5; A.au = an; A.f = f; A.c = c; A.bit = s < 0 ? 1 : 2; A.in = S[1] < -10 ? A.bit : 0;                          // while he is still below the counter only the paws lie on top of it
    
     part(COAT, g, 1, 2, A.in); shape(curve([[-3.4, -6.2], [-7, -2.4], [-7.2, 3], [-3, 7.2], [2, 8.2], [c * .7, 8], [c + 1, 7.2, 1], [c + 1, -6.8, 1], [2, -6.8]]), f); A.sl = no; join[no] = { x: S[0] + OX, y: S[1] + OY, c: Math.cos(an), s: Math.sin(an) };
     part(COAT, g + 1, 2, 2, A.in); shape(curve([[c - .4, 7.4, 1], [c + 1.6, 8.8], [c + 4, 8.4], [c + 5.2, 5, 1], [c + 5.8, 0], [c + 5.2, -5, 1], [c + 4, -7.8], [c + 1.6, -8.2], [c - .4, -7, 1], [c + .4, 0]]), f); A.cf = no; light(g, 3, 6, null, A.sl); light(g + 1, 2, 4); paintIn([c + 1.6, 9, c + 2.8, 9, c + 3.4, 0, c + 2.8, -9, c + 1.6, -9, c + 2.2, 0], f, 0xFF4F93); }
@@ -1299,7 +1303,7 @@ const Bear = (() => {
     if (o.wrist === undefined && kind === 'grip'){ let q = num(o.a, 0) - an; q -= Math.PI * R(q / Math.PI); an += clamp(q, -.7, .7); }                      // the paw squares up to the handle
     if (kind === 'thumb') an = -Math.PI / 2 + num(o.wrist, 0); const f = frame(T, an, -s), C = f(5, 0); A.C = C;
     if (o.hold === 'ladle') ladle(A, o, C, g + 1);
-    part(FUR, g, 2, 2, 1); shape(curve([[-2, 5], [-2, -5], [2, -6], [5, -7], [8, -5.6], [8.6, 0], [8, 5.6], [5, 7], [2, 6]].map(q => kind === 'point' ? [q[0] * .86, q[1]] : q)), f); const lobes = (L, d) => L.forEach(q => { const c = f(q[0], q[1]); knob(c[0], c[1], d); });
+    part(FUR, g, 2, 2, A.bit); const bk = kind === 'rest' ? num(A.under, 0) : 0; shape(curve([...(bk > .3 ? [[-3, 4.4], [-5.4, 1.8], [-5.4, -1.8], [-3, -4.4]] : [[-2, 5], [-2, -5]]), [2, -6], [5, -7], [8, -5.6], [8.6, 0], [8, 5.6], [5, 7], [2, 6]].map(q => kind === 'point' ? [q[0] * .86, q[1]] : q)), f); const lobes = (L, d) => L.forEach(q => { const c = f(q[0], q[1]); knob(c[0], c[1], d); });
     const tick = (a, b, a2, b2) => { const q = f(a, b), z = f(a2, b2), n = Math.max(1, R(Math.max(Math.abs(z[0] - q[0]), Math.abs(z[1] - q[1])))); mode = 2; flat = RAMP[FUR][4]; for (let i = 0; i <= n; i++){ const x = Math.floor(q[0] + (z[0] - q[0]) * i / n + OX), y = Math.floor(q[1] + (z[1] - q[1]) * i / n + OY); if (x >= 0 && y >= 0 && x < W && y < H) put(x, y); } mode = 0; };
     if (kind === 'open'){ lobes([[8.6, -7.6], [12, -2.8], [12, 2.8], [8.6, 7.6]], 5); shape([4, -6, 9.4, -7, 11.6, -2, 11.6, 2, 9.4, 7, 4, 6], f); light(g, 2, 5, A.fur); paintIn(curve([[1, 0], [.6, -3], [2.4, -4.8], [5, -3.8], [7, 0], [5, 3.8], [2.4, 4.8], [.6, 3]]), f, 0xFF3F86); const q = f(5, 0); mode = 2; [[8.4, -7], [11.8, -2.7], [11.8, 2.7], [8.4, 7]].forEach(b => { const c = f(b[0], b[1]), x = R(c[0] + OX - 1), y = R(c[1] + OY - 1); flat = 0xFF3F86; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) put(x + i, y + j); }); flat = 0xFF8DB9; const hx0 = Math.floor(q[0] + OX) - 2, hy0 = Math.floor(q[1] + OY) - 1; put(hx0, hy0); put(hx0 + 1, hy0); mode = 0; }
     else if (kind === 'rest'){ lobes([[6.6, -5.4], [8, 0], [6.6, 5.4]], 6); light(g, 2, 5, A.fur); tick(5.4, -2.6, 9.4, -2.8); tick(5.4, 2.6, 9.4, 2.8); }
@@ -1310,10 +1314,10 @@ const Bear = (() => {
       if (kind === 'point') shape(curve([[3, 1.4, 1], [12, 1.6], [15.4, 3.2], [12.6, 5.6], [3, 6.4, 1]]), f);
       light(g, 2, 5, A.fur); if (kind === 'grip'){ const a = num(o.a, 0) - Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a); mode = 2; flat = RAMP[FUR][4]; [-2, 2].forEach(k => [0, 1, 2].forEach(m => { const x = Math.floor(C[0] + dx * k + Math.cos(an) * (2 + m) + OX), y = Math.floor(C[1] + dy * k + Math.sin(an) * (2 + m) + OY); put(x, y); })); mode = 0; } else { tick(5, -2, 8.6, -2); tick(5, 2, 8.6, 2); } } }
   function ladle(A, o, C, g){ const a = num(o.a, 0), dx = Math.sin(a), dy = -Math.cos(a), at = q => [C[0] + dx * q, C[1] + dy * q], hd = frame(C, a - Math.PI / 2, 1), t = at(20); A.tool = t;
-    part(GRIP, g, 3, 1, 1); shape([-11.5, -1.8, 3, -1.8, 3, 1.8, -11.5, 1.8], hd); part(STEEL, g, 3, 1, 1); shape([2, -1.1, 17, -1.1, 17, 1.1, 2, 1.1], hd);
+    part(GRIP, g, 3, 1, A.bit); shape([-11.5, -1.8, 3, -1.8, 3, 1.8, -11.5, 1.8], hd); part(STEEL, g, 3, 1, A.bit); shape([2, -1.1, 17, -1.1, 17, 1.1, 2, 1.1], hd);
     const tip = Math.sign(a) * clamp((Math.abs(a) - 1.35) * 1.5, 0, 1.7), c = frame(t, tip, 1);                 // the cup stays level until the handle dips, then it tips over
-    if (o.full){ part(MILK, g + 1, 3, 0, 1); shape(curve([[-6, 0, 1], [-5.6, -3.4], [-2, -5.6], [1, -7.6, 1], [2, -5], [5.6, -3], [6, 0, 1]]), c); const k = clamp(Math.abs(tip) * 1.6 - .5, 0, 1); if (k){ const z = c(Math.sign(tip) * 5, -2.4), y = 9 * k; shape(curve([[-2.8, -1, 1], [2.8, -1, 1], [2.2, y * .5], [2.4, y - 1], [0, y + 1.4], [-2.4, y - 1], [-2, y * .5]]), (x, y) => [z[0] + x, z[1] + y]); } light(g + 1, 1, 2); }
-    part(STEEL, g + 2, 3, 1, 1); shape(curve([[-7, -1.4, 1], [7, -1.4, 1], [6, 3], [2.4, 6], [-2.4, 6], [-6, 3]]), c); light(g + 2, 2, 5); }
+    if (o.full){ part(MILK, g + 1, 3, 0, A.bit); shape(curve([[-6, 0, 1], [-5.6, -3.4], [-2, -5.6], [1, -7.6, 1], [2, -5], [5.6, -3], [6, 0, 1]]), c); const k = clamp(Math.abs(tip) * 1.6 - .5, 0, 1); if (k){ const z = c(Math.sign(tip) * 5, -2.4), y = 9 * k; shape(curve([[-2.8, -1, 1], [2.8, -1, 1], [2.2, y * .5], [2.4, y - 1], [0, y + 1.4], [-2.4, y - 1], [-2, y * .5]]), (x, y) => [z[0] + x, z[1] + y]); } light(g + 1, 1, 2); }
+    part(STEEL, g + 2, 3, 1, A.bit); shape(curve([[-7, -1.4, 1], [7, -1.4, 1], [6, 3], [2.4, 6], [-2.4, 6], [-6, 3]]), c); light(g + 2, 2, 5); }
 
   /* --- one frame --- */
   function paint(q){
@@ -1363,7 +1367,7 @@ const Bear = (() => {
     const st = hf(tu * 4 + .6, -5.4); stamp(STAR, st[0], st[1], GOLD, 0);
 
     arms.filter(A => !back(A)).forEach(tools);
-    if (q.heart){ const s = q.heart > 1; part(PINK, 40, 3, 1, 1); stampPart(s ? ['..###....###..', '.##a##..#####.', '##a###########', '##############', '#############s', '.###########s.', '..#########s..', '...#######s...', '....#####s....', '.....###s.....', '......ss......'] : ['..##....##..', '.#a##..####.', '#a##########', '###########s', '##########ss', '.########ss.', '..######ss..', '...####ss...', '....##ss....', '.....ss.....'], num(q.hx, 0), num(q.hy, -30)); }
+    if (q.heart){ const s = q.heart > 1; part(PINK, 40, 3, 1, 4); stampPart(s ? ['..###....###..', '.##a##..#####.', '##a###########', '##############', '#############s', '.###########s.', '..#########s..', '...#######s...', '....#####s....', '.....###s.....', '......ss......'] : ['..##....##..', '.#a##..####.', '#a##########', '###########s', '##########ss', '.########ss.', '..######ss..', '...####ss...', '....##ss....', '.....ss.....'], num(q.hx, 0), num(q.hy, -30)); }
     return finish(at); }
   const stampPart = (rows, x, y) => { const C = { '#': 0xFF3F86, a: 0xFFC2DA, s: 0xD9226C }, wd = rows[0].length, X0 = R(x + OX - wd / 2), Y0 = R(y + OY - rows.length / 2); rows.forEach((l, j) => { for (let i = 0; i < wd; i++){ const c = C[l[i]], a = X0 + i, b = Y0 + j; if (c === undefined || a < 0 || b < 0 || a >= W || b >= H) continue; const k = b * W + a; id[k] = no; mt[k] = 0; dc[k] = c; } }); };
 
@@ -1378,7 +1382,7 @@ const Bear = (() => {
     let top = 0; const seen = mark; seen.fill(0); const flood = (i, on) => { top = 0; stack[top++] = i; seen[i] = on; for (let k = 0; k < top; k++){ const a = stack[k], x = a % W; if (x > 0 && !id[a - 1] && !seen[a - 1]){ seen[a - 1] = on; stack[top++] = a - 1; } if (x < W - 1 && !id[a + 1] && !seen[a + 1]){ seen[a + 1] = on; stack[top++] = a + 1; } if (a >= W && !id[a - W] && !seen[a - W]){ seen[a - W] = on; stack[top++] = a - W; } if (a < W * H - W && !id[a + W] && !seen[a + W]){ seen[a + W] = on; stack[top++] = a + W; } } return top; };
     flood(0, 1); for (let i = 0; i < W * H; i++) if (!id[i] && !seen[i]){ const n = flood(i, 2), m = id[i - 1]; if (n < 20 && m) for (let k = 0; k < n; k++){ id[stack[k]] = m; mt[stack[k]] = mt[i - 1] || FUR; tn[stack[k]] = 3; } }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y * W + x, a = id[i], g = grp[a]; let ln = 0, f = arm[a], out = 0;
-      for (let k = 0; k < 4; k++){ const X1 = x + (k === 0) - (k === 1), Y1 = y + (k === 2) - (k === 3); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const b = id[Y1 * W + X1]; if (b <= a) continue; if (!a){ out = 1; f |= arm[b]; } else if (y >= OY && arm[b] && !arm[a]){ ln = 3; f = 1; } else if (grp[b] !== g && edge[b] && !(g === 1 && grown(b, X1, Y1))){ if (edge[b] > ln) ln = edge[b]; f |= arm[b]; } }
+      for (let k = 0; k < 4; k++){ const X1 = x + (k === 0) - (k === 1), Y1 = y + (k === 2) - (k === 3); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const b = id[Y1 * W + X1]; if (b <= a) continue; if (!a){ out = 1; f |= arm[b]; } else if (y >= OY && arm[b] && !arm[a]){ ln = 3; f |= arm[b]; } else if (grp[b] !== g && edge[b] && !(g === 1 && grown(b, X1, Y1))){ if (edge[b] > ln) ln = edge[b]; f |= arm[b]; } }
       front[i] = f; if (!a){ px[i] = out ? ink : -1; continue; }
       if (ln){ px[i] = !mt[i] || ln > 2 || f && y >= OY ? ink : RAMP[mt[i]][ln === 2 ? 5 : 4]; continue; } if (!mt[i]){ px[i] = dc[i]; continue; }
       let s = tn[i]; if (x > 1 && y > 2) for (let k = 1; k < 4; k++){ const b = id[i - W * k - (k > 1 ? 1 : 0)]; if (b > a && grp[b] !== g && cast[b] >= k && !(g === 1 && grown(b, x, y - k))){ s = s < 2 ? 2 : 3; break; } } px[i] = RAMP[mt[i]][s]; }
@@ -1397,9 +1401,17 @@ const Act = (() => {
   const isO = v => v && typeof v === 'object' && !Array.isArray(v);
   const over = (a, b) => { const o = Object.assign({}, a); for (const k in b) o[k] = isO(b[k]) && isO(a[k]) ? over(a[k], b[k]) : b[k]; return o; };
   const mix = (a, b, v) => { if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * v; if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => mix(x, b[i], v)); if (isO(a) && isO(b)){ const o = {}; for (const k in a) o[k] = k in b ? mix(a[k], b[k], v) : v < .5 ? a[k] : undefined; for (const k in b) if (!(k in a) && v >= .5) o[k] = b[k]; return o; } return v < .5 ? a : b; };
+  // a paw is either lying ON the table edge (drawn in front of it) or somewhere behind it; it may only change sides while it is lifted clear of the edge
+  const lies = a => a.on !== undefined ? a.on : (a.hand || 'rest') === 'rest' && a.y > -12 && a.y <= 4, sides = p => { p.L = Object.assign({}, p.L, { on: lies(p.L) }); p.R = Object.assign({}, p.R, { on: lies(p.R) }); return p; };
+  const clamp1 = v => Math.max(0, Math.min(1, v));
+  const blend = (a, b, v) => { const o = mix(a, b, v); for (const k of ['L', 'R']) if (!!lies(a[k]) !== !!lies(b[k])){ o[k].on = v < .5 ? lies(a[k]) : lies(b[k]); const w = Math.sin(clamp1(v) * Math.PI); o[k].y -= Math.max(0, (a[k].y + b[k].y) / 2 + 12) * w; o[k].x += (k === 'L' ? -1 : 1) * 6 * w; } return o; };
+  // move him down when there is no room above: raised paws come along, paws near the edge stay clear of it
+  const lower = (p, d) => { p.y += d; for (const k of ['L', 'R']) if (!lies(p[k])) p[k] = Object.assign({}, p[k], { y: p[k].y > -10 ? p[k].y : Math.min(-10, p[k].y + d) }); };
+  // may this sprite pixel be drawn below the edge?
+  const inFront = (f, p) => !!(f & 1 && lies(p.L) || f & 2 && lies(p.R));
   const EASE = { io: u => u * u * (3 - 2 * u), out: u => 1 - Math.pow(1 - u, 3), in: u => u * u * u, lin: u => u, back: u => { const c = 1.9, w = u - 1; return 1 + (c + 1) * w * w * w + c * w * w; }, hit: u => 1 - Math.pow(1 - u, 5) };
   // keys = [[time, pose, ease into it], …]
-  const track = keys => { const K = keys.map(k => [k[0], over(BASE, k[1]), EASE[k[2] || 'io']]); return u => { if (u <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (u < K[i][0]) return mix(K[i - 1][1], K[i][1], K[i][2]((u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; }; };
+  const track = keys => { const K = keys.map(k => [k[0], sides(over(BASE, k[1])), EASE[k[2] || 'io']]); return u => { if (u <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (u < K[i][0]) return blend(K[i - 1][1], K[i][1], K[i][2]((u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; }; };
   // things that hang or stick out arrive late: compare the pose now with the pose a moment ago
   function alive(at, t){
     const p = over(BASE, at(t)), a = over(BASE, at(t - .07)), b = over(BASE, at(t - .15)), cl = (v, m) => Math.max(-m, Math.min(m, v)), X = q => q.x + q.lean + q.head.x + q.head.rot * 40;
@@ -1411,7 +1423,7 @@ const Act = (() => {
     const n = Math.floor(t / 2.3), h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, k = t - n * 2.3 - h * 1.7; if (p.eye === 'open' && k > 0 && k < .15) p.eye = k < .04 || k > .11 ? 'half' : 'blink';
     if (h > .55 && k > .4 && k < .62) p.ear[h > .78 ? 'l' : 'r'] += Math.sin((k - .4) / .22 * Math.PI * 2) * .4;
     return p; }
-  return { BASE, over, mix, track, alive, EASE };
+  return { BASE, over, mix: blend, track, alive, EASE, lies, lower, inFront };
 })();
 const Chef = (() => {
   const hx = h => parseInt(h.slice(1), 16), clamp = v => Math.max(0, Math.min(1, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), io = u => u * u * (3 - 2 * u), out = u => 1 - (1 - u) * (1 - u), mix = (a, b, u) => a + (b - a) * u;
@@ -1433,8 +1445,8 @@ const Chef = (() => {
     const N = o.items.length, S = SIZE[N], me = cur = { dead: false }, W = Math.ceil((stage.clientWidth || 390) / 2), H = Math.ceil((stage.clientHeight || 344) / 2), B = H - 71, mid = Math.round(W / 2), half = W / 2;
     stage.innerHTML = Scene.html('chef') + `<div class="rs-title"></div><canvas class="ch-cv" width="${W}" height="${H}"></canvas><div class="ch-now"></div><div class="ch-tags"></div><div class="ch-say" hidden></div><div class="rs-hud">${o.hud}</div>`;
     const cv = stage.querySelector('.ch-cv'), g = cv.getContext('2d'), im = new ImageData(W, H), px = new Uint32Array(im.data.buffer), title = stage.querySelector('.rs-title'), now = stage.querySelector('.ch-now'), tags = stage.querySelector('.ch-tags'), say = stage.querySelector('.ch-say');
-    const T0 = .85, D = [0, 3, 2.25, 1.8, 1.5][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
-    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 52) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
+    const T0 = 1.15, D = [0, 3, 2.25, 1.8, 1.5][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
+    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 59) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
     o.items.forEach((it, i) => { for (let n = 0; n <= LAST; n++) bowlPic(it, n, WORK); }); o.items.forEach(it => bowlPic(it, LAST, S));
 
     /* --- pixels --- */
@@ -1454,17 +1466,19 @@ const Chef = (() => {
     const bulbs = []; for (let x = 5; x < W; x += 11) bulbs.push(x);
     const counter = () => { for (let y = B; y < H; y++) for (let x = 0; x < W; x++){ const j = y - B; px[y * W + x] = abgr(j === 0 || j === 17 || j === 26 ? 0x3A1F4E : j < 3 ? 0xFFFFFF : j < 17 ? 0xFFE0EC : j < 20 ? 0xFF93BE : j < 24 ? 0xF5357F : j < 26 ? 0xB0145A : ((x + 6 >> 3) + (j - 27 >> 3)) & 1 ? 0xFF6CA4 : 0xFF82B3); }
       bulbs.forEach((x, i) => { const on = (i + (f >> 1)) % 3 === 0, a = on ? 0xFFFFFF : 0xFFD23F, b = on ? 0xFFF6C2 : 0xF0860C; dot(x, B + 20, a); dot(x + 1, B + 20, a); dot(x, B + 21, b); dot(x + 1, B + 21, b); }); };
-    const bear = (p, x) => { const s = Bear.paint(p), x0 = Math.round(mid + x) - s.ox, y0 = B - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c >= 0 && (j < s.oy || s.front[k] && !p.hide)) dot(x0 + i, y0 + j, c); } return s; };
+    const over = s => { for (let j = 0; j < s.oy - B + 1; j++) for (let i = 0; i < s.w; i++) if (s.px[j * s.w + i] >= 0) return s.oy - B + 1 - j; return 0; };      // rows of him above the picture
+    const bear = (p, x) => { let s = Bear.paint(p), up = over(s); if (up){ Act.lower(p, up); s = Bear.paint(p); if (up = over(s)){ Act.lower(p, up); s = Bear.paint(p); } } const x0 = Math.round(mid + x) - s.ox, y0 = B - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c >= 0 && (j < s.oy || Act.inFront(s.front[k], p))) dot(x0 + i, y0 + j, c); } return s; };
 
     /* --- moments --- */
     // he peeks over the counter, looks both ways, then springs up
     const G = o => Object.assign({ hand: 'grip', hold: 'ladle' }, o), idleR = G({ x: 39, y: -31, a: .45 });
-    const EDGE = { L: { x: -29, y: -3 }, R: { x: 29, y: -3 } }, UNDER = { L: { x: -29, y: 16 }, R: { x: 29, y: 16 } };
-    const ENTER = Act.track([[0, Object.assign({ y: 112 }, UNDER)], [.17, Object.assign({ y: 41, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.1, turn: -.5 } }, EDGE), 'out'], [.25, Object.assign({ y: 40, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.1, turn: -.6 } }, EDGE)], [.36, Object.assign({ y: 40, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE), 'io'],
-      [.46, Object.assign({ y: 52, sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }, EDGE), 'io'], [.62, { y: -3, sq: -.55, shL: 4, shR: 4, eye: 'happy', browUp: 1, mouth: 'open', blush: 1, L: { x: -41, y: -53, wrist: -.1, hand: 'open' }, R: { x: 41, y: -46, hand: 'grip', hold: 'ladle', a: .3 } }, 'out'], [.73, { y: 3, sq: .5, eye: 'happy', mouth: 'open', blush: 1, L: { x: -41, y: -39, wrist: .2, hand: 'open' }, R: { x: 40, y: -36, hand: 'grip', hold: 'ladle', a: .5 } }, 'in'],
-      [.85, { L: { x: -26, y: -4 }, R: idleR, mouth: 'grin' }, 'io']]);
+    const EDGE = { L: { x: -29, y: -3 }, R: { x: 29, y: -3 } }, UNDER = { L: { x: -25, y: 24, wrist: 0, on: false }, R: { x: 25, y: 24, wrist: 0, on: false } };
+    const ENTER = Act.track([[0, Object.assign({ y: 114 }, UNDER)], [.18, Object.assign({ y: 47, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.06, turn: -.4 } }, UNDER), 'out'], [.3, Object.assign({ y: 46, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.06, turn: -.5 } }, UNDER)], [.44, Object.assign({ y: 42, eye: 'wide', browUp: 1, look: [-.4, 0] }, EDGE), 'io'],
+      [.56, Object.assign({ y: 39, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE), 'io'], [.66, Object.assign({ y: 39, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE)], [.76, Object.assign({ y: 47, sq: .7, eye: 'focus', brow: 1, mouth: 'effort' }, EDGE), 'io'],
+      [.92, { y: -3, sq: -.55, shL: 4, shR: 4, eye: 'happy', browUp: 1, mouth: 'open', blush: 1, L: { x: -41, y: -53, wrist: -.1, hand: 'open' }, R: { x: 41, y: -46, hand: 'grip', hold: 'ladle', a: .3 } }, 'out'], [1.03, { y: 3, sq: .5, eye: 'happy', mouth: 'open', blush: 1, L: { x: -41, y: -39, wrist: .2, hand: 'open' }, R: { x: 40, y: -36, hand: 'grip', hold: 'ladle', a: .5 } }, 'in'],
+      [1.15, { L: { x: -26, y: -4 }, R: idleR, mouth: 'grin' }, 'io']]);
     /* one bowl, 0 → 1: wind up, plunge the ladle, swing, pour, two throws from the crate, admire, push it away */
-    const HIPL = { x: -20, y: -8, wrist: -.6, hand: 'fist' }, HIPR = { x: 20, y: -8, wrist: .6, hand: 'fist' }, STEADY = { x: -26, y: -10, wrist: .5, hand: 'flat' };
+    const HIPL = { x: -20, y: -11, wrist: -.6, hand: 'fist' }, HIPR = { x: 20, y: -11, wrist: .6, hand: 'fist' }, STEADY = { x: -26, y: -14, wrist: .5, hand: 'flat' };
     const COOK = Act.track([[0, { R: idleR, look: [0, 1], mouth: 'grin', head: { nod: .3 } }],
       [.06, { lean: -5, tw: -.4, sq: -.35, y: -1, shR: 3, head: { x: -2, rot: -.12, turn: .5 }, look: [1, .4], brow: .6, R: G({ x: 37, y: -44, a: .7 }) }, 'out'],
       [.12, { lean: 6, tw: .7, sq: .5, y: 3, head: { x: 3, y: 1, rot: .14, turn: .8, nod: .6 }, look: [1, .8], eye: 'focus', brow: 1, mouth: 'effort', R: G({ x: 41, y: -26, a: 2.6 }) }, 'in'],
@@ -1529,18 +1543,20 @@ const Chef = (() => {
       burst(POUR, 0xFFFFFF, 9, 15);
       flying[i].forEach((s, e) => { const h = Math.ceil(K / 2), k = e >= h ? e - h : e, a = flight(e, K), w = seg(u, a, a + HIT); if (w > 0 && w < 1) sprite(s[0], s[1], mid + (e >= h ? -27 : -31) + ((e >= h ? 27 : 31) + (k - 1) * 9) * w, B - 62 + 42 * w - (e >= h ? 112 : 92) * w * (1 - w)); burst(a + HIT, 0xFFE032, 5, 11); });
       if (u > .8) [[-40, -36, 0], [31, -22, .035], [-33, -58, .07], [29, -8, .02], [-34, -18, .055]].forEach(q => { const w = seg(u, .8 + q[2], .88 + q[2]); if (w > 0 && w < 1) star(mid + q[0], B + q[1], Math.round(4 * Math.sin(w * Math.PI)), 0xFFFFFF); }); }
+    // tub and crate come up from behind the counter and hop onto it (and back): bottom, and where the counter hides them
+    const ride = v => v < .62 ? [B + 32 - 40 * out(v / .62), B] : [B - 8 + 14 * Math.pow((v - .62) / .38, 2)];
     function draw(){
       px.fill(0); f++;
       if (!fin){
         const i = Math.min(N - 1, Math.floor(Math.max(0, t - T0) / D)), u = (t - T0) / D - i; counter(); const S2 = him(0);
         // tub and crate pop up with him, give a little when he digs in
-        const up = seg(t, .46, .72), pr = B + 6 + 34 * (1 - Act.EASE.back(up)), dig = (a, b) => u > a && u < b ? 1 : 0;
-        image(tub, mid + 46 + dig(.115, .14) - dig(.14, .165), pr, 1 + .05 * dig(.115, .15), 1 - .06 * dig(.115, .15), B + 6); image(crate, mid - 46 - dig(.445, .47) + dig(.615, .64), pr, 1, 1 - .05 * (dig(.44, .47) + dig(.61, .64)), B + 6);
+        const [pr, cl] = ride(seg(t, .72, 1.08)), dig = (a, b) => u > a && u < b ? 1 : 0;
+        image(tub, mid + 46 + dig(.115, .14) - dig(.14, .165), pr, 1 + .05 * dig(.115, .15), 1 - .06 * dig(.115, .15), cl); image(crate, mid - 46 - dig(.445, .47) + dig(.615, .64), pr, 1, 1 - .05 * (dig(.44, .47) + dig(.61, .64)), cl);
         if (u >= 0) drawBowl(u, i, S2.at && S2.at.tool);
         const m = u < 0 ? '' : i + ''; if (m !== shown){ shown = m; const it = o.items[+m]; now.innerHTML = m === '' ? '' : `<b>${esc(it.label)}${it.qty > 1 ? ' ×' + it.qty : ''}</b>${N > 1 ? `<i>${+m + 1}/${N}</i>` : ''}`; }
       } else {
         const q = t - F; counter(); him(bx1 * io(seg(q, .14, .42)));
-        const sink = B + 6 + 34 * io(seg(q, 0, .22)); if (sink < B + 38){ image(tub, mid + 46, sink, 1, 1, B + 6); image(crate, mid - 46, sink, 1, 1, B + 6); }
+        if (q < .36){ const [y, cl] = ride(1 - seg(q, 0, .36)); image(tub, mid + 46, y, 1, 1, cl); image(crate, mid - 46, y, 1, 1, cl); }
         o.items.forEach((it, i) => { const own = i === N - 1, a = own ? .06 : .14 + i * .1, v = seg(q, a, a + .36), x1 = mid + slot(i), side = slot(i) < 0 || N > 2 && i < N / 2 - .6 ? -1 : 1, x0 = own ? mid : mid + side * (half + 40); if (!own && v <= 0) return;
           const x = mix(x0, x1, v), y = mix(B + 10, B + 14, v) - (own ? 9 : 20) * 4 * v * (1 - v), l = seg(q, a + .36, a + .5), s = l > 0 && l < 1 ? Math.sin(l * Math.PI) : 0, w = q > 2 && q % 6 < .9 ? Math.max(0, Math.sin((q % 6 - i * .12) / .3 * Math.PI)) * (q % 6 > i * .12 && q % 6 < i * .12 + .3 ? 4 : 0) : 0;
           if (v >= 1) shade(x1, B + 13, Math.round(S[0] * .4)); image(v < .35 && own ? bowlPic(it, LAST, WORK) : bowlPic(it, LAST, S) || bowlPic(it, LAST, WORK), x, y - w, 1 + .1 * s, 1 - .12 * s); });
@@ -1548,7 +1564,7 @@ const Chef = (() => {
       }
       g.putImageData(im, 0, 0); }
     // he stands behind the counter: only paws come in front of it, and not while he is still coming up
-    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; p.hide = p.y > 58; return bear(p, x); }
+    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; return bear(p, x); }
 
     /* --- running it --- */
     function finale(quiet){ if (fin) return; fin = true; t = Math.max(t, F); if (quiet) t = F + 9;
@@ -1573,29 +1589,31 @@ const Chef = (() => {
    He stands behind the table, so only what is above its edge shows; the bowl is drawn in front of him.
    Peek.open(hero) · Peek.react(what, info) · Peek.close().  Tracks are written for his place on the right (the bowl is to his left) and mirrored on the left. */
 const Peek = (() => {
-  const EDGE = 60, SLIM = 9, hx = h => parseInt(h.slice(1), 16), clamp = v => Math.max(0, Math.min(1, v)), O = Object.assign;            // EDGE = table edge, css px from the bottom of the picture
-  let cv = null, g = null, hero = null, W = 0, H = 0, im = null, px = null, side = 1, t = 0, last = 0, gen = 0, act = null, emote = null, busy = 0, spin = 0, turnWas = 0, slim = 0, turnN = 0;
+  const EDGE = 60, NEED = 34, hx = h => parseInt(h.slice(1), 16), clamp = v => Math.max(0, Math.min(1, v)), O = Object.assign;            // EDGE = table edge, css px from the bottom of the picture
+  let cv = null, g = null, hero = null, W = 0, H = 0, im = null, px = null, side = 1, t = 0, last = 0, gen = 0, act = null, emote = null, busy = 0, spin = 0, turnWas = 0, turnN = 0, g2 = null, say = null, roof = 0, stir = 0, cur = 0, calm = false;
   const now = () => performance.now() / 1000;
   // paws on the table edge; y = how far he is down (34: chin on the table, 18: up to the scarf)
-  const PAWS = { L: { x: -21, y: -2 }, R: { x: 22, y: -2 } }, AT = { look: [-1, .6], head: { turn: -.5, nod: .2 } };
-  const K = (time, y, p, ease) => [time, Act.over(Act.over({ y }, PAWS), p || {}), ease], tr = (len, keys) => ({ len, f: Act.track(keys) });
-  const CLAP = a => ({ L: { x: -a, y: -5, wrist: -.2, hand: 'flat' }, R: { x: a, y: -5, wrist: .2, hand: 'flat' } }), GLAD = { eye: 'happy', mouth: 'grin', blush: 1 };
-  const DROOP = { ear: { l: -.5, r: .5 }, brow: -1, mouth: 'sad' }, PUMP = d => ({ L: { x: -38, y: -56 + d, hand: 'open' }, R: { x: 17, y: -20 + d, hand: 'fist' } }), SQUISH = { L: { x: -24, y: -19, wrist: .5 }, R: { x: 24, y: -19, wrist: -.5 } };
+  const PAWS = { L: { x: -20, y: -2 }, R: { x: 19, y: -2 } }, AT = { look: [-1, .6], head: { turn: -.5, nod: .2 } };
+  // on the left the "back" button hangs over him: there he stays low and keeps his paws on the table (calm)
+  const K = (time, y, p, ease) => [time, Act.over(Act.over({ y }, PAWS), calm && p && p.L && p.L.on === undefined ? O({}, p, { L: PAWS.L, R: PAWS.R }) : calm && p && p.R && !p.L ? O({}, p, { R: PAWS.R }) : p || {}), ease], tr = (len, keys) => ({ len, f: Act.track(keys) });
+  const CLAP = a => ({ L: { x: -a, y: -11, wrist: -.2, hand: 'flat' }, R: { x: a, y: -11, wrist: .2, hand: 'flat' } }), GLAD = { eye: 'happy', mouth: 'grin', blush: 1 };
+  const DROOP = { ear: { l: -.5, r: .5 }, brow: -1, mouth: 'sad' }, PUMP = d => ({ L: { x: -38, y: -56 + d, hand: 'open' }, R: { x: 17, y: -20 + d, hand: 'fist' } }), SQUISH = { L: { x: -22, y: -19, wrist: .5, bend: 1.6 }, R: { x: 22, y: -19, wrist: -.5, bend: 1.6 } };
 
   /* resting, by mood: 0 nothing picked yet (hungry, hopeful) · 1 something in the bowl · 2 full bowl */
   const REST = [
     tr(7.2, [K(0, 34, AT), K(1.7, 35, O({ mouth: 'yum' }, AT)), K(2.4, 34, O({ mouth: 'yum' }, AT)), K(2.8, 32, { look: [0, .1], head: { rot: .1 }, browUp: .8, mouth: 'smile' }, 'back'), K(4.6, 33, { look: [0, .1], head: { rot: .13 }, browUp: .8, mouth: 'smile' }), K(5.1, 36, { look: [-1, .7], head: { turn: -.7, rot: -.06, nod: .5 } }), K(7.2, 34, AT)]),
     tr(6, [K(0, 33, AT), K(1.5, 32, { look: [-1, .6], head: { turn: -.5, rot: -.09 }, mouth: 'smile' }), K(2.1, 30, { look: [0, 0], head: { rot: .09 }, eye: 'wink', mouth: 'grin' }, 'back'), K(3, 31, { look: [0, 0], head: { rot: .09 }, eye: 'wink', mouth: 'grin' }), K(3.6, 33, { look: [-1, .7], head: { turn: -.6, nod: .4 }, mouth: 'yum' }), K(4.6, 34, { look: [-1, .7], head: { turn: -.6, nod: .4 }, mouth: 'yum' }), K(6, 33, AT)]),
     tr(3.6, [K(0, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD)), K(.9, 27, O({ head: { rot: 0 } }, GLAD)), K(1.8, 30, O({ head: { rot: .13, x: 2 }, lean: 2 }, GLAD)), K(2.7, 27, O({ head: { rot: 0 } }, GLAD)), K(3.6, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD))])];
-  const UNDER = { L: { x: -21, y: 20 }, R: { x: 22, y: 20 } };
+  const UNDER = { L: { x: -19, y: 24, wrist: 0, on: false }, R: { x: 19, y: 24, wrist: 0, on: false } }, LEFT = { L: { x: -20, y: -2 }, R: { x: 19, y: 24, wrist: 0, on: false } };
   /* what he does when … ([emote, when] is the little bubble) */
   const ACTS = {
-    sneak: () => tr(2.1, [[0, O({ y: 116 }, UNDER)], [.3, O({ y: 74 }, UNDER), 'out'], [.62, O({ y: 76 }, UNDER)], [.85, O({ y: 57, eye: 'wide', browUp: 1, look: [-1, .2] }, UNDER), 'out'], K(1.12, 50, { eye: 'wide', browUp: 1, look: [-1, .3], head: { turn: -.5 } }), K(1.45, 49, { eye: 'wide', browUp: 1, look: [.2, 0], head: { rot: .07 } }), K(1.75, 30, O({ mouth: 'open', browUp: .6 }, AT), 'back'), K(2.1, 34, AT)]),
+    // hat, pause, eyes; one paw reaches over the edge, then the other; then he pulls himself up
+    sneak: () => tr(2.7, [[0, O({ y: 116 }, UNDER)], [.32, O({ y: 76 }, UNDER), 'out'], [.68, O({ y: 78 }, UNDER)], [.92, O({ y: 47, eye: 'wide', browUp: 1, look: [-1, .2], head: { turn: -.3 } }, UNDER), 'out'], [1.2, O({ y: 46, eye: 'wide', browUp: 1, look: [-1, .3], head: { turn: -.5 } }, UNDER)], [1.42, O({ y: 45, eye: 'wide', browUp: 1, look: [-1, .3], head: { turn: -.5 } }, LEFT)], K(1.64, 43, { eye: 'wide', browUp: 1, look: [-.4, .2], head: { rot: .04 } }), K(1.95, 42, { eye: 'wide', browUp: 1, look: [.2, 0], head: { rot: .08 } }), K(2.25, 31, O({ mouth: 'open', browUp: .6 }, AT), 'back'), K(2.7, 34, AT)]),
     // three ways to be happy about fruit, so it is never the same twice in a row
-    fruit0: () => [tr(1.75, [K(0, 33, AT), K(.12, 36, { sq: .4, look: [-.8, -1], eye: 'wide', browUp: 1, mouth: 'o', head: { nod: -.4 } }), K(.42, 25, { look: [-1, .3], eye: 'wide', browUp: 1, mouth: 'o', head: { turn: -.4 } }, 'out'), K(.62, 18, { sq: -.4, look: [-1, .7], eye: 'sparkle', browUp: .6, mouth: 'open', blush: 1, head: { turn: -.4 } }, 'back'), K(1.1, 22, O({ head: { nod: .7, rot: -.05 } }, GLAD)), K(1.4, 21, O({ head: { nod: -.1, rot: -.05 } }, GLAD)), K(1.75, 32, AT)]), 'star', .6],
-    fruit1: () => [tr(1.8, [K(0, 33, AT), K(.12, 35, { look: [-.8, -1], eye: 'wide', browUp: 1, mouth: 'o', head: { nod: -.4 } }), K(.5, 17, O({}, GLAD, CLAP(17)), 'out'), K(.62, 14, O({}, GLAD, CLAP(7)), 'in'), K(.76, 17, O({}, GLAD, CLAP(16))), K(.88, 14, O({}, GLAD, CLAP(7)), 'in'), K(1.02, 17, O({}, GLAD, CLAP(16))), K(1.14, 14, O({}, GLAD, CLAP(7)), 'in'), K(1.4, 18, O({}, GLAD, CLAP(14))), K(1.8, 32, AT)]), 'note', .6],
+    fruit0: () => [tr(1.75, [K(0, 33, AT), K(.12, 36, { sq: .4, look: [-.8, -1], eye: 'wide', browUp: 1, mouth: 'o', head: { nod: -.4 } }), K(.42, 25, { look: [-1, .3], eye: 'wide', browUp: 1, mouth: 'o', head: { turn: -.4 } }, 'out'), K(.62, 21, { sq: -.4, look: [-1, .7], eye: 'sparkle', browUp: .6, mouth: 'open', blush: 1, head: { turn: -.4 } }, 'back'), K(1.1, 22, O({ head: { nod: .7, rot: -.05 } }, GLAD)), K(1.4, 21, O({ head: { nod: -.1, rot: -.05 } }, GLAD)), K(1.75, 32, AT)]), 'star', .6],
+    fruit1: () => [tr(1.8, [K(0, 33, AT), K(.12, 35, { look: [-.8, -1], eye: 'wide', browUp: 1, mouth: 'o', head: { nod: -.4 } }), K(.5, 17, O({}, GLAD, CLAP(13)), 'out'), K(.62, 14, O({}, GLAD, CLAP(6)), 'in'), K(.76, 17, O({}, GLAD, CLAP(13))), K(.88, 14, O({}, GLAD, CLAP(6)), 'in'), K(1.02, 17, O({}, GLAD, CLAP(13))), K(1.14, 14, O({}, GLAD, CLAP(6)), 'in'), K(1.4, 18, O({}, GLAD, CLAP(12))), K(1.8, 32, AT)]), 'note', .6],
     fruit2: () => [tr(1.8, [K(0, 33, AT), K(.14, 34, { look: [-.8, -1], browUp: 1, mouth: 'open', head: { nod: -.5 } }), K(.46, 28, { look: [-1, .8], browUp: .5, mouth: 'yum', head: { turn: -.7, nod: .5 } }), K(.8, 24, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: -.14 } }, 'back'), K(1.1, 24, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: .1 } }), K(1.4, 24, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: -.1 } }), K(1.8, 32, AT)]), 'heart', .7],
-    full: () => [tr(2.6, [K(0, 33, AT), K(.14, 40, { sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }), K(.4, 13, O({ sq: -.4, shL: 3 }, GLAD, PUMP(-4)), 'out'), K(.6, 20, O({ sq: .4 }, GLAD, { mouth: 'open' }, PUMP(5)), 'in'), K(.82, 13, O({ sq: -.3, head: { rot: -.08 } }, GLAD, PUMP(-3)), 'out'), K(1.05, 19, O({ sq: .3 }, GLAD, SQUISH), 'in'), K(1.35, 17, O({ head: { rot: .13 }, lean: 2 }, GLAD, { mouth: 'smile' }, SQUISH)), K(1.75, 17, O({ head: { rot: -.13 }, lean: -2 }, GLAD, { mouth: 'smile' }, SQUISH)), K(2.1, 18, O({ head: { rot: .1 } }, GLAD, { mouth: 'smile' }, SQUISH)), K(2.6, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD))]), 'heart', .5],
+    full: () => [tr(2.6, [K(0, 33, AT), K(.14, 40, { sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }), K(.4, 13, O({ sq: -.4, shL: 3 }, GLAD, PUMP(-4)), 'out'), K(.6, 20, O({ sq: .4 }, GLAD, { mouth: 'open' }, PUMP(5)), 'in'), K(.82, 13, O({ sq: -.3, head: { rot: -.08 } }, GLAD, PUMP(-3)), 'out'), K(1.05, 19, O({ sq: .3 }, GLAD, SQUISH), 'in'), K(1.35, 17, O({ head: { rot: .13 }, lean: 2 }, GLAD, { mouth: 'smile' }, SQUISH)), K(1.75, 17, O({ head: { rot: -.13 }, lean: -2 }, GLAD, { mouth: 'smile' }, SQUISH)), K(2.1, 18, O({ head: { rot: .1 } }, GLAD, { mouth: 'smile' }, SQUISH)), K(2.6, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD))]), 'heart', 1.05],
     remove: () => [tr(2.5, [K(0, 32, AT), K(.1, 29, { eye: 'wide', browUp: 1, brow: -.6, mouth: 'o', look: [-1, .2], hat: { y: -3 } }, 'hit'), K(.42, 30, { eye: 'wide', browUp: 1, brow: -.6, mouth: 'o', look: [-1, -.4] }), K(.85, 37, O({ look: [-1, .8], eye: 'half', head: { rot: -.12, nod: .8 } }, DROOP)), K(1.7, 38, O({ look: [-1, .8], eye: 'half', head: { rot: -.12, nod: .9 } }, DROOP)), K(2, 40, { look: [.1, 0], brow: -.7, mouth: 'smile', head: { rot: .06 } }), K(2.5, 34, AT)]), 'drop', .8],
     empty: () => [tr(3.4, [K(0, 32, AT), K(.1, 29, { eye: 'wide', browUp: 1, brow: -.8, mouth: 'o', look: [-1, .2] }, 'hit'), K(.4, 30, { eye: 'wide', browUp: 1, brow: -.8, mouth: 'o', look: [-1, .5] }), K(.8, 38, O({ look: [-1, .8], eye: 'half', head: { nod: .8, rot: -.1 } }, DROOP)), K(1.3, 32, O({ look: [0, -.2], eye: 'sparkle', head: { rot: .12 } }, DROOP), 'back'), K(2.8, 33, O({ look: [0, -.2], eye: 'sparkle', head: { rot: .15 } }, DROOP)), K(3.4, 34, AT)]), 'dots', 1.4],
     scoop: n => [n > 3 ? tr(1.9, [K(0, 33, AT), K(.12, 37, { sq: .5, eye: 'focus' }), K(.36, 21, { sq: -.6, eye: 'wide', browUp: 1, mouth: 'open', look: [-1, -.2], hat: { y: -10, rot: .12 } }, 'out'), K(1, 22, { eye: 'wide', browUp: 1, mouth: 'open', look: [-1, 0], hat: { y: -8, rot: .1 } }), K(1.2, 27, { sq: .4, eye: 'blink', mouth: 'grin', hat: { y: 1 } }, 'in'), K(1.9, 32, AT)]) : tr(1.6, [K(0, 33, AT), K(.12, 35, { look: [-.8, -.8], browUp: 1, mouth: 'o' }), K(.45, 20, { eye: 'sparkle', mouth: 'yum', blush: 1, look: [-1, .4], browUp: .6, head: { turn: -.3 } }, 'back'), K(1.1, 22, { eye: 'sparkle', mouth: 'yum', blush: 1, look: [-1, .4], head: { rot: -.1, turn: -.3 } }), K(1.6, 32, AT)]), n > 3 ? 'bang' : 'star', .4],
@@ -1603,8 +1621,8 @@ const Peek = (() => {
     extra: () => ACTS.fruit1(), more: () => [tr(1.8, [K(0, 33, AT), K(.12, 36, { sq: .5, eye: 'focus' }), K(.36, 19, { sq: -.5, eye: 'wide', browUp: 1, mouth: 'open', look: [-1, .3] }, 'out'), K(.8, 20, { eye: 'wide', browUp: 1, mouth: 'open', look: [-1, .3], head: { rot: -.08 } }), K(1.2, 23, GLAD), K(1.8, 32, AT)]), 'bang', .35],
     less: () => [tr(1.5, [K(0, 33, AT), K(.2, 30, { look: [-1, .5], browUp: 1, brow: -.4, mouth: 'o', head: { rot: -.08 } }), K(.7, 34, { look: [0, 0], browUp: .5, brow: -.4, mouth: 'smile', head: { rot: .14 }, shL: 3, shR: 3 }), K(1.5, 34, AT)]), 'dots', .3],
     no: () => [tr(1.7, [K(0, 33, AT), ...[.12, .3, .48, .66, .84].map((q, i) => K(q, 28, { look: [0, .1], brow: -.4, browUp: .5, mouth: i % 2 ? 'o' : 'talk', head: { rot: (i % 2 ? 1 : -1) * .13, turn: (i % 2 ? 1 : -1) * .7 } })), K(1.15, 30, { look: [-.2, 1], mouth: 'smile', head: { nod: .8 } }), K(1.7, 33, AT)]), 'bang', .1],
-    ok: () => [tr(1.7, [K(0, 33, AT), K(.12, 36, { sq: .4 }), K(.38, 22, { eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.12 }, R: { x: 36, y: -24, hand: 'thumb' } }, 'back'), K(1.15, 23, { eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.09 }, R: { x: 36, y: -23, hand: 'thumb' } }), K(1.7, 33, AT)]), 'note', .4],
-    duck: () => tr(.5, [K(0, 33, { eye: 'wide', browUp: 1, mouth: 'o' }), K(.14, 30, { eye: 'wide', browUp: 1, mouth: 'o', look: [0, 0], hat: { y: -5 } }, 'hit'), [.5, O({ y: 116 }, UNDER), 'in']]),
+    ok: () => [tr(1.7, [K(0, 33, AT), K(.12, 36, { sq: .4 }), K(.38, 22, { eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.12 }, R: { x: 24, y: -21, hand: 'thumb', bend: 1.6 } }, 'back'), K(1.15, 23, { eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.09 }, R: { x: 24, y: -20, hand: 'thumb', bend: 1.6 } }), K(1.7, 33, AT)]), 'note', .4],
+    duck: () => tr(.72, [K(0, 33, { eye: 'wide', browUp: 1, mouth: 'o' }), K(.16, 31, { eye: 'wide', browUp: 1, mouth: 'o', look: [0, 0], hat: { y: -5 } }, 'hit'), [.4, O({ y: 40, eye: 'wide', browUp: 1, mouth: 'o' }, { L: { x: -19, y: 14, wrist: 0, on: false }, R: { x: 19, y: 14, wrist: 0, on: false } }), 'io'], [.72, O({ y: 118 }, UNDER), 'in']]),
     dizzy: () => [tr(1.9, [K(0, 30, AT), ...[.2, .5, .8, 1.1].map((q, i) => K(q, 30, { eye: 'half', brow: -.5, mouth: 'o', look: [i % 2 ? 1 : -1, i > 1 ? .6 : -.6], head: { x: i % 2 ? 4 : -4, rot: (i % 2 ? 1 : -1) * .16 } })), K(1.35, 32, { eye: 'blink', mouth: 'effort' }), K(1.9, 33, AT)]), 'dots', .3] };
 
   const mood = () => { if (!draft) return 0; const m = menuOf(draft.menuId), n = draft.fruits.length, k = Object.keys(draft.addons || {}).length; return m.fruitPick ? n >= m.fruitPick ? 2 : n || k ? 1 : 0 : 1; };
@@ -1613,44 +1631,55 @@ const Peek = (() => {
   // the pose at a moment: what he is doing, blended in from where he was; then back to resting
   function at(T){ const rest = () => { const r = REST[mood()]; return r.f(Math.max(0, T - (act ? act.t0 + act.len : 0)) % r.len); }; if (!act) return Act.over(Act.BASE, rest());
     if (T < act.t0) return act.from; const u = T - act.t0; let p = u < act.len ? act.f(u) : rest(); if (u >= act.len && u < act.len + .3) p = Act.mix(act.f(act.len), p, Act.EASE.io((u - act.len) / .3)); return u < .11 ? Act.mix(act.from, p, u / .11) : p; }
+  const make = (k, n) => { calm = side < 0; try { return ACTS[k](n); } finally { calm = false; } };
   function play(a, e, when){ const from = act || t ? at(t) : Act.over(Act.BASE, O({ y: 116 }, UNDER)); act = { f: a.f, len: a.len, t0: t, from }; emote = e ? { k: e, t0: t + (when || 0) } : null; wake(); }
 
   /* small speech-bubble signs, like in old role-playing games */
   const SIGN = { heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], note: ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'], bang: ['..##..', '..##..', '..##..', '......', '..##..'], drop: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '..###..'], dots: ['.......', '.......', '#..#..#', '.......', '.......'] };
   const TINT = { heart: 0xFF3F86, star: 0xF5A81C, note: 0x8A5CF0, bang: 0xF0304C, drop: 0x38A8F2, dots: 0x3A1F4E }, abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16;
-  function sign(x, y){ const u = t - emote.t0, up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up), dot = (i, j, c) => { if (i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = abgr(c); };
+  function sign(x, y){ const u = t - emote.t0, up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up), bub = new ImageData(W, 40), bp = new Uint32Array(bub.data.buffer), Y0 = Math.max(0, Y - 4), dot = (i, j, c) => { j -= Y0; if (i >= 0 && j >= 0 && i < W && j < 40) bp[j * W + i] = abgr(c); };
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const e = Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j); if (e < 2) continue; dot(X + i, Y + j, e === 2 || !i || !j || i === w - 1 || j === h - 1 ? 0x3A1F4E : 0xFFFFFF); }
     const s = side, tx = X + (s > 0 ? w - 5 : 4); [[0, 0], [0, 1], [s, 1], [s, 2]].forEach(q => dot(tx + q[0], Y + h - 1 + q[1], q[1] ? 0x3A1F4E : 0xFFFFFF)); dot(tx + s, Y + h - 1, 0xFFFFFF); dot(tx + 2 * s, Y + h, 0x3A1F4E); dot(tx + 2 * s, Y + h + 1, 0x3A1F4E);
-    const R = SIGN[emote.k], c = TINT[emote.k], n = emote.k === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (emote.k !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); }
+    const R = SIGN[emote.k], c = TINT[emote.k], n = emote.k === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (emote.k !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); g2.putImageData(bub, 0, Y0); }
 
-  const place = () => Math.round(W / 2 + side * Math.min(74, W / 2 - 22));
+  // he needs NEED pixels to the edge of the picture; on narrow screens the bowl steps aside for him
+  const place = () => Math.round(W / 2 + side * Math.min(74, W / 2 - NEED)), aside = () => Math.max(0, Math.min(14, Math.ceil(74 + NEED - W / 2)));
+  // bowl, plate and backdrop move together, a few pixels at a time
+  function settle(all){ const narrow = hero.classList.contains('slim'), d = Math.round(-side * aside() * (narrow ? .68 : 1)) + (narrow && side < 0 ? 13 : 0) - cur; hero.classList.toggle('bear-l', side < 0); if (!d) return false;
+    cur += all ? d : Math.sign(d) * Math.min(3, Math.abs(d)); hero.style.setProperty('--aside', 2 * cur + 'px'); const sc = hero.querySelector('.sc-cv'); if (sc){ sc.dataset.x = cur; Scene.paint(sc); } return true; }
+  /* nothing of him may be cut off: not by the top of what can be seen of the picture, not by its sides, not by the "back" button */
+  function limits(){ const r = cv.getBoundingClientRect(), k = r.width / W || 2, b = side < 0 && hero.querySelector('.back-btn').getBoundingClientRect(), v = Math.max(0, ($('itemSheet').getBoundingClientRect().top - r.top) / k) + 2; stir = Math.abs(v - roof); roof = v;
+    return { top: Math.ceil(v), bx: b ? Math.ceil((b.right - r.left) / k) + 1 : 0, by: b ? Math.ceil((b.bottom - r.top) / k) + 2 : 0 }; }
+  function spill(s, x0, y0, L, p){ const on = (i, j) => s.px[j * s.w + i] >= 0 && (j < s.oy || Act.inFront(s.front[j * s.w + i], p)); let up = 0, l = 0, r = 0; const jm = Math.min(s.h, Math.max(L.top, L.by) - y0); for (let j = 0; j < jm; j++) for (let i = 0; i < s.w; i++) if (s.px[j * s.w + i] >= 0){ const lim = x0 + i < L.bx ? Math.max(L.top, L.by) : L.top; if (lim - y0 - j > up) up = lim - y0 - j; }
+    for (let j = Math.max(0, -y0); j < s.h; j++){ for (let i = s.w - 1; i > W - 2 - x0 + r; i--) if (on(i, j)) r = i - (W - 2 - x0); for (let i = 0; i < 1 - x0 - l; i++) if (on(i, j)) l = 1 - x0 - i; }
+    return { up, x: r ? -r : l }; }
   function draw(){
-    px.fill(0); const hz = H - EDGE / 2, p = flip(Act.alive(at, t)); slim += ((hero.classList.contains('slim') ? SLIM : 0) - slim) * .35; p.y += slim; if (REDUCE && /blink|half/.test(p.eye) && p.mouth !== 'sad') p.eye = 'open';
+    px.fill(0); const hz = H - EDGE / 2, p = flip(Act.alive(at, t)), L = limits(); if (REDUCE && /blink|half/.test(p.eye) && p.mouth !== 'sad') p.eye = 'open';
     // his eyes follow the bowl when it is being turned
     if (Math.abs(spin) > .6 && (!act || t > act.t0 + act.len)) p.look = [Math.max(-1, Math.min(1, spin * .5)), p.look[1]];
-    const s = Bear.paint(p), cx = place(), x0 = cx - s.ox, y0 = hz - s.oy, hide = p.y > 56;
-    for (let j = 0; j < s.h; j++){ const Y = y0 + j; if (Y < 0 || Y >= H) continue; for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k], X = x0 + i; if (c < 0 || X < 0 || X >= W || j >= s.oy && (hide || !s.front[k])) continue; px[Y * W + X] = abgr(c); } }
-    if (emote){ const u = t - emote.t0; if (u > 1.7) emote = null; else if (u > 0) sign(cx - side * 31, Math.max(17, hz + p.y - 83)); }
+    let s = Bear.paint(p), cx = place(); const y0 = hz - s.oy; for (let k = 0; k < 4; k++){ const o = spill(s, cx - s.ox, y0, L, p); if (o.up && k < 3){ Act.lower(p, o.up); s = Bear.paint(p); } else { cx += o.x; break; } } const x0 = cx - s.ox;
+    for (let j = 0; j < s.h; j++){ const Y = y0 + j; if (Y < 0 || Y >= H) continue; for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k], X = x0 + i; if (c < 0 || X < 0 || X >= W || j >= s.oy && !Act.inFront(s.front[k], p)) continue; px[Y * W + X] = abgr(c); } }
+    g2.clearRect(0, 0, W, H); if (emote){ const u = t - emote.t0; if (u > 1.7) emote = null; else if (u > 0) sign(cx - side * 31, Math.max(L.top + 16, hz + p.y - 83)); }
     g.putImageData(im, 0, 0); }
-  function fit(){ const w = Math.ceil(hero.clientWidth / 2), h = Math.ceil(hero.clientHeight / 2); if (!w || !h) return false; if (w !== W || h !== H || !im){ W = cv.width = w; H = cv.height = h; im = new ImageData(W, H); px = new Uint32Array(im.data.buffer); } return true; }
+  function fit(){ const w = Math.ceil(hero.clientWidth / 2), h = Math.ceil(hero.clientHeight / 2); if (!w || !h) return false; if (w !== W || h !== H || !im){ W = cv.width = say.width = w; H = cv.height = say.height = h; [cv, say].forEach(c => { c.style.width = 2 * w + 'px'; c.style.height = 2 * h + 'px'; }); im = new ImageData(W, H); px = new Uint32Array(im.data.buffer); settle(true); } return true; }
   const alive = () => cv && cv.isConnected && sheetOpen === 'itemSheet';
   function step(me){ if (me !== gen || !cv || !cv.isConnected) return; if (sheetOpen && sheetOpen !== 'itemSheet' || !sheetOpen) return close(); const n = now(), dt = Math.min(.13, n - last); last = n;
-    if (!document.hidden && fit()){ t += dt; const q = Stage.state().turn, v = (q - turnWas) / Math.max(.03, dt); turnWas = q; spin = spin * .6 + Math.max(-9, Math.min(9, v)) * .4; turnN = Math.abs(v) > 5 ? turnN + dt : Math.max(0, turnN - dt); if (turnN > .55 && t > busy){ turnN = 0; busy = t + 4; play(...ACTS.dizzy()); } draw(); }
-    const on = act && t < act.t0 + act.len + .3 || emote || Math.abs(spin) > .6 || Math.abs((hero.classList.contains('slim') ? SLIM : 0) - slim) > .4; setTimeout(() => step(me), document.hidden ? 400 : on ? 48 : 95); }
+    let mv = false; if (!document.hidden && fit()){ t += dt; mv = settle(); const q = Stage.state().turn, v = (q - turnWas) / Math.max(.03, dt); turnWas = q; spin = spin * .6 + Math.max(-9, Math.min(9, v)) * .4; turnN = Math.abs(v) > 5 ? turnN + dt : Math.max(0, turnN - dt); if (turnN > .55 && t > busy){ turnN = 0; busy = t + 4; play(...ACTS.dizzy()); } draw(); }
+    const on = act && t < act.t0 + act.len + .3 || emote || Math.abs(spin) > .6 || stir > .5 || mv; setTimeout(() => step(me), document.hidden ? 400 : on ? 48 : 95); }
   function wake(){ if (REDUCE && cv && fit()){ const keep = t; t = act.t0 + act.len * .5; draw(); const me = gen; setTimeout(() => { if (me === gen && alive()){ t = keep + act.len + 5; emote = null; draw(); } }, 1600); } }
 
   function open(h){
-    close(); hero = h; cv = document.createElement('canvas'); cv.className = 'peek'; cv.setAttribute('aria-hidden', 'true'); hero.insertBefore(cv, hero.querySelector('#stage3')); g = cv.getContext('2d'); W = H = 0; im = null; side = 1; t = 0; act = null; emote = null; busy = 0; spin = turnN = slim = 0; turnWas = 0;
+    close(); hero = h; const mk = c => { const v = document.createElement('canvas'); v.className = c; v.setAttribute('aria-hidden', 'true'); hero.insertBefore(v, hero.querySelector('#stage3')); return v; }; cv = mk('peek'); say = mk('peek say'); g = cv.getContext('2d'); g2 = say.getContext('2d'); W = H = 0; im = null; side = 1; t = 0; act = null; emote = null; busy = 0; spin = turnN = roof = stir = cur = 0; turnWas = 0;
     const me = ++gen, start = () => { if (me !== gen || !cv || !cv.isConnected) return; if (!fit()) return setTimeout(start, 120); last = now(); if (REDUCE){ t = 9; act = null; draw(); return; } play(ACTS.sneak()); step(me); };
     setTimeout(start, REDUCE ? 0 : 750);
     // a tap on him: he ducks and comes up on the other side
     let dx = 0, dy = 0; hero.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; });
-    hero.addEventListener('click', e => { if (!alive() || e.target.closest('button') || Math.hypot(e.clientX - dx, e.clientY - dy) > 8 || !im || t < busy) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / 2 - place(), y = (e.clientY - r.top) / 2, hz = H - EDGE / 2; if (Math.abs(x) > 28 || y > hz + 4 || y < hz - 72 || x * side < -14 && y > hz - 45) return;
-      if (REDUCE) return react('ok'); busy = t + 3; play(ACTS.duck()); const k = gen; setTimeout(() => { if (k !== gen || !alive()) return; side = -side; act = null; t += .01; act = { f: ACTS.sneak().f, len: 2.1, t0: t, from: Act.over(Act.BASE, O({ y: 116 }, UNDER)) }; emote = { k: 'heart', t0: t + 1.7 }; }, 620); }); }
-  function close(){ gen++; if (cv && cv.parentElement) cv.remove(); cv = null; act = null; emote = null; }
+    hero.addEventListener('click', e => { if (!alive() || e.target.closest('button') || Math.hypot(e.clientX - dx, e.clientY - dy) > 8 || !im || t < busy) return; const r = cv.getBoundingClientRect(), q = r.width / W, x = (e.clientX - r.left) / q - place(), y = (e.clientY - r.top) / q, hz = H - EDGE / 2; if (Math.abs(x) > 28 || y > hz + 4 || y < hz - 72 || x * side < -14 && y > hz - 45) return;
+      if (REDUCE) return react('ok'); busy = t + 3; play(ACTS.duck()); const k = gen; setTimeout(() => { if (k !== gen || !alive()) return; side = -side; act = null; t += .01; act = { f: ACTS.sneak().f, len: 2.7, t0: t, from: Act.over(Act.BASE, O({ y: 116 }, UNDER)) }; emote = { k: 'heart', t0: t + 2.2 }; }, 760); }); }
+  function close(){ gen++; [cv, say].forEach(c => c && c.remove()); if (hero){ hero.style.removeProperty('--aside'); cur = 0; hero.classList.remove('bear-l'); } cv = say = null; act = null; emote = null; }
   let variety = 0;
   function react(what, info){ if (!cv || !cv.isConnected || !im) return; info = info || {};
-    const a = what === 'fruit' ? (info.full ? ACTS.full() : ACTS['fruit' + variety++ % 3]()) : ACTS[what] ? ACTS[what](info.n) : null; if (a) play(...(Array.isArray(a) ? a : [a])); }
+    const a = what === 'fruit' ? make(info.full ? 'full' : 'fruit' + variety++ % 3) : ACTS[what] ? make(what, info.n) : null; if (a) play(...(Array.isArray(a) ? a : [a])); }
   return { open, close, react, state: () => ({ on: !!cv, side, y: cv && im ? Math.round(at(t).y) : null, eye: cv && im ? at(t).eye : null, mouth: cv && im ? at(t).mouth : null, emote: emote && emote.k, t: +t.toFixed(2) }) };
 })();
 // the mascot must never get in the way of ordering

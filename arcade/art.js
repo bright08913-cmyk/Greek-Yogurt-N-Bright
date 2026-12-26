@@ -177,8 +177,8 @@ const Scene = (() => {
     stand((x0, y0, a, d, col) => { for (let y = Math.floor(y0 - d); y <= y0 + d; y++) for (let x = Math.floor(x0 - a); x <= x0 + a; x++){ const u = (x + .5 - x0) / a, v = (y + .5 - y0) / d; if (u * u + v * v <= 1) put(x, y, col); } }, put, b, cx, py, rx, 9, 14);
     b.forEach(q => { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(d => put(q[0] + d[0], q[1] + d[1], num(d[1] ? '#F0860C' : '#FFF6C2'))); }); c.getContext('2d').putImageData(im, 0, 0); return c; }
   function setup(cv){
-    const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return null; if (cv._s && cv._s.cw === cw && cv._s.ch === ch) return cv._s;
-    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : k === 'chef' ? 50 : 30, hz = h - fl, py = k === 'gate' || k === 'chef' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2, cy = k === 'gate' ? h * .40 : k === 'chef' ? hz - 46 : hz - 22, N = 14;
+    const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return null; const sx = +cv.dataset.x || 0; if (cv._s && cv._s.cw === cw && cv._s.ch === ch && cv._s.sx === sx) return cv._s;
+    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : k === 'chef' ? 50 : 30, hz = h - fl, py = k === 'gate' || k === 'chef' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2 + sx, cy = k === 'gate' ? h * .40 : k === 'chef' ? hz - 46 : hz - 22, N = 14;
     const base = new Uint32Array(w * h), ang = new Uint8Array(w * h), R0 = 26, R1 = 42, c = { r0: num(L.ray[0]), r1: num(L.ray[1]), c0: num(L.core[0]), c1: num(L.core[1]), f0: num(L.floor[0]), f1: num(L.floor[1]), ln: num(L.line), w: num(W3), ink: num(INK) };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y * w + x, dx = x + .5 - cx, dy = y + .5 - cy, q = Math.hypot(dx, dy);
       if (y >= hz){ const z = 60 / (y - hz + 5); base[i] = y === hz ? c.ln : y === hz + 1 ? c.w : (Math.floor(dx * z / 34 + 100) + Math.floor(z * 2.2)) & 1 ? c.f0 : c.f1; continue; }
@@ -193,7 +193,7 @@ const Scene = (() => {
     if (L.pine){ (k === 'home' ? [[.07, 1, 24], [.15, 3, 16], [.44, 1, 22], [.97, 3, 26]] : [[.09, 1, 30], [.19, 3, 20], [.92, 1, 32], [.82, 3, 19]]).forEach(p => pine(Math.round(w * p[0]), hz + p[1], p[2])); }
     const bulbs = []; if (py) stand(disc, put, bulbs, cx, py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : 54, k === 'done' ? 15 : 9, 12);
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, stars = Array.from({ length: k === 'gate' ? 12 : 8 }, (_, i) => { let x = rnd() * w, y = 6 + rnd() * (hz - 20); if (Math.abs(x - cx) < 36) x = x < cx ? x * .4 : w - (w - x) * .4; return [Math.round(x), Math.round(y), i * 5 % 16]; });
-    const im = new ImageData(w, h); return cv._s = { cw, ch, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
+    const im = new ImageData(w, h); return cv._s = { cw, ch, sx, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
   function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h, fixed } = s, p = f & 63;
     for (let i = 0; i < px.length; i++) px[i] = ang[i] ? ((ang[i] - 1 + p) & 63) < 32 ? c.r0 : c.r1 : base[i];
     for (let i = 0; i < fixed.length; i += 2) px[fixed[i]] = fixed[i + 1];
@@ -209,7 +209,7 @@ const Scene = (() => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const dx = x + .5 - w / 2, dy = y + .5 - hz + 9, q = Math.hypot(dx, dy); g.fillStyle = y === hz ? T.line : y > hz ? ((Math.floor(dx / (5 + (y - hz)) + 50) + ((y - hz - 1) / 3 | 0)) & 1 ? T.floor[0] : T.floor[1]) : q < 13 ? T.core[1] : q < 19 ? T.core[0] : ((Math.atan2(dy, dx) / 6.28318 + 1) * 13 + .25) % 1 < .5 ? T.ray[0] : T.ray[1]; g.fillRect(x, y, 1, 1); }
     return still[c] = cv.toDataURL(); }
   addEventListener('resize', () => tick(1));
-  return { html, tick, burst, standPic };
+  return { html, tick, paint, burst, standPic };
 })();
 
 /* ---- Stage: the big bowl on the item page.  Toppings drop in, slide over, flash and hop out; drag to spin it (in sprite-like steps) ---- */

@@ -17,7 +17,7 @@ const Bear = (() => {
   const edge = new Uint8Array(99), cast = new Uint8Array(99), grp = new Uint8Array(99), arm = new Uint8Array(99);
   let no = 0, mode = 0, tone = 1, mat = 1, flat = 0, guard = null;
   // a new part. group: parts of one body piece (no line between them) · line: 0 none, 1 fine, 2 strong · drop: length of the shadow it throws
-  const part = (m, group, line, drop, isArm) => { no++; mat = m; tone = 1; mode = 0; grp[no] = group; edge[no] = line; cast[no] = drop; arm[no] = isArm ? 1 : 0; return no; };
+  const part = (m, group, line, drop, isArm) => { no++; mat = m; tone = 1; mode = 0; grp[no] = group; edge[no] = line; cast[no] = drop; arm[no] = +isArm || 0; return no; };
   const put = (x, y) => { const i = y * W + x; if (mode === 0){ if (guard && !guard(x + .5, y + .5, i)) return; id[i] = no; mt[i] = mat; tn[i] = tone; } else if (id[i] === no){ if (mode === 1) tn[i] = tone; else { mt[i] = 0; dc[i] = flat; } } };
   const XS = new Float64Array(64), WD = new Int8Array(64);
   function fill(P){ let lo = 1e9, hi = -1e9; const n = P.length; for (let i = 1; i < n; i += 2){ if (P[i] < lo) lo = P[i]; if (P[i] > hi) hi = P[i]; } lo = Math.max(0, Math.ceil(lo - .5)); hi = Math.min(H - 1, Math.floor(hi - .5));
@@ -75,9 +75,10 @@ const Bear = (() => {
     const most = (UP + LOW) * 1.12; if (d2 > most){ dx *= most / d2; dy *= most / d2; d2 = most; } const k = Math.max(1, d2 / (UP + LOW - .3)), a = UP * k, b = LOW * k, z = 20 * Math.max(0, 1 - d2 * d2 / 676), L = Math.hypot(d2, z);
     const n = [dx / L, dy / L, z / L], q = 1 - bend, an = .62 - q * 1.35, h = [Math.cos(an), Math.sin(an), -.25], c = h[0] * n[0] + h[1] * n[1] + h[2] * n[2], e = [h[0] - c * n[0], h[1] - c * n[1], h[2] - c * n[2]], l = Math.hypot(e[0], e[1], e[2]) || 1;
     const m = (a * a - b * b + L * L) / (2 * L), H2 = Math.sqrt(Math.max(0, a * a - m * m)), E = [S[0] + s * (n[0] * m + e[0] / l * H2), S[1] + n[1] * m + e[1] / l * H2];
-    return { s, S, E, T: [S[0] + s * dx, S[1] + dy] }; }
+    const under = clamp((S[1] + 9) / 9, 0, 1) * clamp((T[1] + 34) / 12, 0, 1); if (under){ E[0] += (T[0] + s * 2.5 - E[0]) * under; E[1] += (T[1] + 15 - E[1]) * under; }      // shoulders below the table: the arm comes straight up behind it
+    return { s, S, E, under, T: [S[0] + s * dx, S[1] + dy] }; }
   const frame = (O, a, sg) => { const c = Math.cos(a), s = Math.sin(a); return (x, y) => [O[0] + x * c - y * s * sg, O[1] + x * s + y * c * sg]; };
-  function sleeve(A, g){ const { s, S, E } = A, ux = E[0] - S[0] + s * .8, uy = E[1] - S[1] + .8, len = Math.max(5, Math.hypot(ux, uy)), an = Math.atan2(uy, ux), f = frame(S, an, -s), c = len * .5; A.au = an; A.f = f; A.c = c; A.in = S[1] < -10;                          // while he is still below the counter only the paws lie on top of it
+  function sleeve(A, g){ const { s, S, E } = A, ux = E[0] - S[0] + s * .8, uy = E[1] - S[1] + .8, len = Math.max(5, Math.hypot(ux, uy)), an = Math.atan2(uy, ux), f = frame(S, an, -s), c = len * .5; A.au = an; A.f = f; A.c = c; A.bit = s < 0 ? 1 : 2; A.in = S[1] < -10 ? A.bit : 0;                          // while he is still below the counter only the paws lie on top of it
    
     part(COAT, g, 1, 2, A.in); shape(curve([[-3.4, -6.2], [-7, -2.4], [-7.2, 3], [-3, 7.2], [2, 8.2], [c * .7, 8], [c + 1, 7.2, 1], [c + 1, -6.8, 1], [2, -6.8]]), f); A.sl = no; join[no] = { x: S[0] + OX, y: S[1] + OY, c: Math.cos(an), s: Math.sin(an) };
     part(COAT, g + 1, 2, 2, A.in); shape(curve([[c - .4, 7.4, 1], [c + 1.6, 8.8], [c + 4, 8.4], [c + 5.2, 5, 1], [c + 5.8, 0], [c + 5.2, -5, 1], [c + 4, -7.8], [c + 1.6, -8.2], [c - .4, -7, 1], [c + .4, 0]]), f); A.cf = no; light(g, 3, 6, null, A.sl); light(g + 1, 2, 4); paintIn([c + 1.6, 9, c + 2.8, 9, c + 3.4, 0, c + 2.8, -9, c + 1.6, -9, c + 2.2, 0], f, 0xFF4F93); }
@@ -94,7 +95,7 @@ const Bear = (() => {
     if (o.wrist === undefined && kind === 'grip'){ let q = num(o.a, 0) - an; q -= Math.PI * R(q / Math.PI); an += clamp(q, -.7, .7); }                      // the paw squares up to the handle
     if (kind === 'thumb') an = -Math.PI / 2 + num(o.wrist, 0); const f = frame(T, an, -s), C = f(5, 0); A.C = C;
     if (o.hold === 'ladle') ladle(A, o, C, g + 1);
-    part(FUR, g, 2, 2, 1); shape(curve([[-2, 5], [-2, -5], [2, -6], [5, -7], [8, -5.6], [8.6, 0], [8, 5.6], [5, 7], [2, 6]].map(q => kind === 'point' ? [q[0] * .86, q[1]] : q)), f); const lobes = (L, d) => L.forEach(q => { const c = f(q[0], q[1]); knob(c[0], c[1], d); });
+    part(FUR, g, 2, 2, A.bit); const bk = kind === 'rest' ? num(A.under, 0) : 0; shape(curve([...(bk > .3 ? [[-3, 4.4], [-5.4, 1.8], [-5.4, -1.8], [-3, -4.4]] : [[-2, 5], [-2, -5]]), [2, -6], [5, -7], [8, -5.6], [8.6, 0], [8, 5.6], [5, 7], [2, 6]].map(q => kind === 'point' ? [q[0] * .86, q[1]] : q)), f); const lobes = (L, d) => L.forEach(q => { const c = f(q[0], q[1]); knob(c[0], c[1], d); });
     const tick = (a, b, a2, b2) => { const q = f(a, b), z = f(a2, b2), n = Math.max(1, R(Math.max(Math.abs(z[0] - q[0]), Math.abs(z[1] - q[1])))); mode = 2; flat = RAMP[FUR][4]; for (let i = 0; i <= n; i++){ const x = Math.floor(q[0] + (z[0] - q[0]) * i / n + OX), y = Math.floor(q[1] + (z[1] - q[1]) * i / n + OY); if (x >= 0 && y >= 0 && x < W && y < H) put(x, y); } mode = 0; };
     if (kind === 'open'){ lobes([[8.6, -7.6], [12, -2.8], [12, 2.8], [8.6, 7.6]], 5); shape([4, -6, 9.4, -7, 11.6, -2, 11.6, 2, 9.4, 7, 4, 6], f); light(g, 2, 5, A.fur); paintIn(curve([[1, 0], [.6, -3], [2.4, -4.8], [5, -3.8], [7, 0], [5, 3.8], [2.4, 4.8], [.6, 3]]), f, 0xFF3F86); const q = f(5, 0); mode = 2; [[8.4, -7], [11.8, -2.7], [11.8, 2.7], [8.4, 7]].forEach(b => { const c = f(b[0], b[1]), x = R(c[0] + OX - 1), y = R(c[1] + OY - 1); flat = 0xFF3F86; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) put(x + i, y + j); }); flat = 0xFF8DB9; const hx0 = Math.floor(q[0] + OX) - 2, hy0 = Math.floor(q[1] + OY) - 1; put(hx0, hy0); put(hx0 + 1, hy0); mode = 0; }
     else if (kind === 'rest'){ lobes([[6.6, -5.4], [8, 0], [6.6, 5.4]], 6); light(g, 2, 5, A.fur); tick(5.4, -2.6, 9.4, -2.8); tick(5.4, 2.6, 9.4, 2.8); }
@@ -105,10 +106,10 @@ const Bear = (() => {
       if (kind === 'point') shape(curve([[3, 1.4, 1], [12, 1.6], [15.4, 3.2], [12.6, 5.6], [3, 6.4, 1]]), f);
       light(g, 2, 5, A.fur); if (kind === 'grip'){ const a = num(o.a, 0) - Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a); mode = 2; flat = RAMP[FUR][4]; [-2, 2].forEach(k => [0, 1, 2].forEach(m => { const x = Math.floor(C[0] + dx * k + Math.cos(an) * (2 + m) + OX), y = Math.floor(C[1] + dy * k + Math.sin(an) * (2 + m) + OY); put(x, y); })); mode = 0; } else { tick(5, -2, 8.6, -2); tick(5, 2, 8.6, 2); } } }
   function ladle(A, o, C, g){ const a = num(o.a, 0), dx = Math.sin(a), dy = -Math.cos(a), at = q => [C[0] + dx * q, C[1] + dy * q], hd = frame(C, a - Math.PI / 2, 1), t = at(20); A.tool = t;
-    part(GRIP, g, 3, 1, 1); shape([-11.5, -1.8, 3, -1.8, 3, 1.8, -11.5, 1.8], hd); part(STEEL, g, 3, 1, 1); shape([2, -1.1, 17, -1.1, 17, 1.1, 2, 1.1], hd);
+    part(GRIP, g, 3, 1, A.bit); shape([-11.5, -1.8, 3, -1.8, 3, 1.8, -11.5, 1.8], hd); part(STEEL, g, 3, 1, A.bit); shape([2, -1.1, 17, -1.1, 17, 1.1, 2, 1.1], hd);
     const tip = Math.sign(a) * clamp((Math.abs(a) - 1.35) * 1.5, 0, 1.7), c = frame(t, tip, 1);                 // the cup stays level until the handle dips, then it tips over
-    if (o.full){ part(MILK, g + 1, 3, 0, 1); shape(curve([[-6, 0, 1], [-5.6, -3.4], [-2, -5.6], [1, -7.6, 1], [2, -5], [5.6, -3], [6, 0, 1]]), c); const k = clamp(Math.abs(tip) * 1.6 - .5, 0, 1); if (k){ const z = c(Math.sign(tip) * 5, -2.4), y = 9 * k; shape(curve([[-2.8, -1, 1], [2.8, -1, 1], [2.2, y * .5], [2.4, y - 1], [0, y + 1.4], [-2.4, y - 1], [-2, y * .5]]), (x, y) => [z[0] + x, z[1] + y]); } light(g + 1, 1, 2); }
-    part(STEEL, g + 2, 3, 1, 1); shape(curve([[-7, -1.4, 1], [7, -1.4, 1], [6, 3], [2.4, 6], [-2.4, 6], [-6, 3]]), c); light(g + 2, 2, 5); }
+    if (o.full){ part(MILK, g + 1, 3, 0, A.bit); shape(curve([[-6, 0, 1], [-5.6, -3.4], [-2, -5.6], [1, -7.6, 1], [2, -5], [5.6, -3], [6, 0, 1]]), c); const k = clamp(Math.abs(tip) * 1.6 - .5, 0, 1); if (k){ const z = c(Math.sign(tip) * 5, -2.4), y = 9 * k; shape(curve([[-2.8, -1, 1], [2.8, -1, 1], [2.2, y * .5], [2.4, y - 1], [0, y + 1.4], [-2.4, y - 1], [-2, y * .5]]), (x, y) => [z[0] + x, z[1] + y]); } light(g + 1, 1, 2); }
+    part(STEEL, g + 2, 3, 1, A.bit); shape(curve([[-7, -1.4, 1], [7, -1.4, 1], [6, 3], [2.4, 6], [-2.4, 6], [-6, 3]]), c); light(g + 2, 2, 5); }
 
   /* --- one frame --- */
   function paint(q){
@@ -158,7 +159,7 @@ const Bear = (() => {
     const st = hf(tu * 4 + .6, -5.4); stamp(STAR, st[0], st[1], GOLD, 0);
 
     arms.filter(A => !back(A)).forEach(tools);
-    if (q.heart){ const s = q.heart > 1; part(PINK, 40, 3, 1, 1); stampPart(s ? ['..###....###..', '.##a##..#####.', '##a###########', '##############', '#############s', '.###########s.', '..#########s..', '...#######s...', '....#####s....', '.....###s.....', '......ss......'] : ['..##....##..', '.#a##..####.', '#a##########', '###########s', '##########ss', '.########ss.', '..######ss..', '...####ss...', '....##ss....', '.....ss.....'], num(q.hx, 0), num(q.hy, -30)); }
+    if (q.heart){ const s = q.heart > 1; part(PINK, 40, 3, 1, 4); stampPart(s ? ['..###....###..', '.##a##..#####.', '##a###########', '##############', '#############s', '.###########s.', '..#########s..', '...#######s...', '....#####s....', '.....###s.....', '......ss......'] : ['..##....##..', '.#a##..####.', '#a##########', '###########s', '##########ss', '.########ss.', '..######ss..', '...####ss...', '....##ss....', '.....ss.....'], num(q.hx, 0), num(q.hy, -30)); }
     return finish(at); }
   const stampPart = (rows, x, y) => { const C = { '#': 0xFF3F86, a: 0xFFC2DA, s: 0xD9226C }, wd = rows[0].length, X0 = R(x + OX - wd / 2), Y0 = R(y + OY - rows.length / 2); rows.forEach((l, j) => { for (let i = 0; i < wd; i++){ const c = C[l[i]], a = X0 + i, b = Y0 + j; if (c === undefined || a < 0 || b < 0 || a >= W || b >= H) continue; const k = b * W + a; id[k] = no; mt[k] = 0; dc[k] = c; } }); };
 
@@ -173,7 +174,7 @@ const Bear = (() => {
     let top = 0; const seen = mark; seen.fill(0); const flood = (i, on) => { top = 0; stack[top++] = i; seen[i] = on; for (let k = 0; k < top; k++){ const a = stack[k], x = a % W; if (x > 0 && !id[a - 1] && !seen[a - 1]){ seen[a - 1] = on; stack[top++] = a - 1; } if (x < W - 1 && !id[a + 1] && !seen[a + 1]){ seen[a + 1] = on; stack[top++] = a + 1; } if (a >= W && !id[a - W] && !seen[a - W]){ seen[a - W] = on; stack[top++] = a - W; } if (a < W * H - W && !id[a + W] && !seen[a + W]){ seen[a + W] = on; stack[top++] = a + W; } } return top; };
     flood(0, 1); for (let i = 0; i < W * H; i++) if (!id[i] && !seen[i]){ const n = flood(i, 2), m = id[i - 1]; if (n < 20 && m) for (let k = 0; k < n; k++){ id[stack[k]] = m; mt[stack[k]] = mt[i - 1] || FUR; tn[stack[k]] = 3; } }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y * W + x, a = id[i], g = grp[a]; let ln = 0, f = arm[a], out = 0;
-      for (let k = 0; k < 4; k++){ const X1 = x + (k === 0) - (k === 1), Y1 = y + (k === 2) - (k === 3); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const b = id[Y1 * W + X1]; if (b <= a) continue; if (!a){ out = 1; f |= arm[b]; } else if (y >= OY && arm[b] && !arm[a]){ ln = 3; f = 1; } else if (grp[b] !== g && edge[b] && !(g === 1 && grown(b, X1, Y1))){ if (edge[b] > ln) ln = edge[b]; f |= arm[b]; } }
+      for (let k = 0; k < 4; k++){ const X1 = x + (k === 0) - (k === 1), Y1 = y + (k === 2) - (k === 3); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const b = id[Y1 * W + X1]; if (b <= a) continue; if (!a){ out = 1; f |= arm[b]; } else if (y >= OY && arm[b] && !arm[a]){ ln = 3; f |= arm[b]; } else if (grp[b] !== g && edge[b] && !(g === 1 && grown(b, X1, Y1))){ if (edge[b] > ln) ln = edge[b]; f |= arm[b]; } }
       front[i] = f; if (!a){ px[i] = out ? ink : -1; continue; }
       if (ln){ px[i] = !mt[i] || ln > 2 || f && y >= OY ? ink : RAMP[mt[i]][ln === 2 ? 5 : 4]; continue; } if (!mt[i]){ px[i] = dc[i]; continue; }
       let s = tn[i]; if (x > 1 && y > 2) for (let k = 1; k < 4; k++){ const b = id[i - W * k - (k > 1 ? 1 : 0)]; if (b > a && grp[b] !== g && cast[b] >= k && !(g === 1 && grown(b, x, y - k))){ s = s < 2 ? 2 : 3; break; } } px[i] = RAMP[mt[i]][s]; }
