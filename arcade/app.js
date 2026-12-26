@@ -263,8 +263,8 @@ function fruitLook(f){
 }
 const xBowl = (m, o) => m.id + (o.pcs ? '#' + o.pcs : '');
 // a picture of a menu's bowl (menu cards, cart, popups)
-function cup(m, o){ o = o || {}; return Art.bowlImg(xBowl(m, o), o.fruits || [], o.size || 144, 'bowl', { syrup: o.syrup }); }
-const chipIcon = f => `<img class="pxi" src="${Art.fruitURL(fruitLook(f))}" width="44" height="44" alt="" aria-hidden="true">`;
+function cup(m, o){ o = o || {}; return Art.bowlImg(xBowl(m, o), o.fruits || [], o.size || 132, 'bowl', { syrup: o.syrup }); }
+const chipIcon = f => `<img class="pxi" src="${Art.fruitURL(fruitLook(f))}" width="36" height="36" alt="" aria-hidden="true">`;
 // the little bowl used as the logo
 const oriFruits = () => { const m = C && menuOf('ORI'); return availFruits().slice(0, m ? m.fruitPick : 4).map(f => f.name); };
 const happyCup = (size, cls) => Art.bowlImg('ORI', C ? oriFruits() : [], size, cls || 'logo-bowl');
@@ -367,11 +367,11 @@ function render(){
 /* the bowl on the stand: the new menu when Settings "hidden_menu" names one, a "?" box when it's only a teaser, otherwise the first menu */
 function featured(){
   const h = String(C.hidden || '').trim(), pm = h && menuOf(h), m = pm || C.menu[0], go = '<i class="pl-go"></i>';
-  if (h && !pm) return { html: `<button class="is-bowl is-q" onclick="openHidden()" aria-label="เมนูใหม่ เร็วๆ นี้"><img class="pxi" src="${Art.qURL()}" width="168" height="168" alt=""></button>
+  if (h && !pm) return { html: `<button class="is-bowl is-q" onclick="openHidden()" aria-label="เมนูใหม่ เร็วๆ นี้"><img class="pxi" src="${Art.qURL()}" width="112" height="112" alt=""></button>
     <button class="plate" onclick="openHidden()"><em class="newtag">NEW</em><span class="pl-t"><b>???</b><small>${esc(C.hidden)}</small></span>${go}</button>` };
   if (!m) return { html: '' };
   const price = m.sizes && m.sizes.length ? m.sizes.map(z => `<span class="ppz">${esc(z.name)} <em>${baht(z.price)}</em></span>`).join('') : `<span class="ppz">${esc(m.desc || '')} <em>${baht(basePrice(m))}</em></span>`;
-  return { html: `<button class="is-bowl" onclick="openItem('${m.id}')" aria-label="${esc(m.name)}">${Art.bowlImg(xBowl(m, {}), availFruits().slice(0, m.fruitPick).map(f => f.name), 224, 'idle', { big: 1 })}</button>
+  return { html: `<button class="is-bowl" onclick="openItem('${m.id}')" aria-label="${esc(m.name)}">${Art.bowlImg(xBowl(m, {}), availFruits().slice(0, m.fruitPick).map(f => f.name), 168, 'idle', { big: 1 })}</button>
     <button class="plate" onclick="openItem('${m.id}')" aria-label="${pm ? 'เมนูใหม่ ' : ''}${esc(m.name)} กดสั่งได้เลย">${pm ? '<em class="newtag">NEW</em>' : ''}<span class="pl-t"><b>${esc(m.name)}</b><small>${price}</small></span>${go}</button>` };
 }
 
@@ -651,7 +651,7 @@ const Results = (() => {
     if (!stage || !items || !items.length) return;
     const gift = !!(opts && opts.gift) && !REDUCE, cups = items.reduce((t, x) => t + x.qty, 0);
     const shown = items.length > 4 ? items.slice(0, 3) : items, more = items.length - shown.length, n = shown.length, room = (stage.clientWidth || 340) - 20;
-    const cols = n === 4 ? 2 : n, w = Math.min(n === 1 ? 228 : 152, Math.floor((room - (more ? 46 : 0) - (cols - 1) * 4) / cols));
+    const cols = n === 4 ? 2 : n, w = n < 4 && (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 132 ? 132 : (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 99 ? 99 : 82;      // whole steps of the 66 px picture stay crisp
     stage.classList.toggle('tall', n === 4);
     stage.innerHTML = Scene.html('done') + `<div class="rs-title">${Logo.img('big', 'ORDER COMPLETE!')}</div><div class="rs-items${n === 4 ? ' grid2' : ''}">
       ${shown.map((it, i) => { const k = String(it.id).split('#'), nm = NAMES[k[0]] ? NAMES[k[0]] + (k[1] ? ' ' + k[1] + 'p' : '') : String(it.name || it.id).slice(0, 12);
@@ -1299,7 +1299,7 @@ const Gate = (() => {
   }
   // the fruit falls into the bowl one by one, then the bowl empties and it starts again
   function fillBowl(cv, looks){
-    const O = { w: 124, h: 116, k: 1.42, cx: 62, cy: 52 }, stand = Scene.standPic(124, 116, 62, 88, 54), g = cv.getContext('2d'), base = Bowls.base('ORI', true), cup = Art.cupOf('ORI'), t1 = performance.now(), spots = [], LOOP = 4800;
+    const O = { w: 96, h: 90, k: 1.1, cx: 48, cy: 40.5 }, stand = Scene.standPic(96, 90, 48, 67, 42), g = cv.getContext('2d'), base = Bowls.base('ORI', true), cup = Art.cupOf('ORI'), t1 = performance.now(), spots = [], LOOP = 4800;
     cv.width = O.w; cv.height = O.h; looks.forEach((L, i) => [0, 1, 2].forEach(k => spots.push({ L, a: i / looks.length * 6.283 + k * .42 + .3, r: k === 1 ? 17.5 : 22, up: k === 1 ? 1.5 : 0, t: 200 + (k * looks.length + i) * 190 })));
     const paint = t => { const u = REDUCE ? 4000 : t % LOOP, out = Math.max(0, (u - LOOP + 300) / 300), items = base.items.slice();
       spots.forEach(p => { const v = (u - p.t) / 340; if (v < 0) return; const it = Bowls.lie(p.L, p.a, p.r, { up: p.up }); it.p[1] += v < 1 ? 58 * (1 - v * v) : Math.max(0, 3 * Math.sin(Math.min(1, (v - 1) * 2) * Math.PI)) + out * 8; it.z *= 1 - out; items.push(it); });
@@ -1427,4 +1427,4 @@ function freshen(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
-$('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (h) h.classList.toggle('slim', innerHeight > 640 && e.target.scrollTop > (h.classList.contains('slim') ? 40 : 84)); }, { passive: true });
+$('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (h) h.classList.toggle('slim', innerHeight > 640 && e.target.scrollTop > (h.classList.contains('slim') ? 26 : 58)); }, { passive: true });

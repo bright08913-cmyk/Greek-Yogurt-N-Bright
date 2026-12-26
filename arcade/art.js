@@ -77,7 +77,7 @@ function makeRenderer(build){
 
 /* ---- Art: sprites.  Small ones are drawn at once; bowls are painted in a background worker and remembered on the phone ---- */
 const Art = (() => {
-  const VER = 'arcade-3', urls = {}, waiting = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const VER = 'arcade-4', urls = {}, waiting = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   const toCanvas = im => { const c = document.createElement('canvas'); c.width = im.w; c.height = im.h; c.getContext('2d').putImageData(new ImageData(im.data, im.w, im.h), 0, 0); return c; };
   // spec → picture; runs in the worker (or here if workers are blocked)
   const build = (R32, Bowls, s) => { const b = Bowls.full(s.id, s.looks || []); return R32.render(Object.assign({ bowl: s.bowl, ss: 3, pitch: 24 }, b, s.syrup ? { syrup: { t: 1, c: b.syrup ? b.syrup.c : undefined } } : {}, s.o)); };
@@ -95,7 +95,7 @@ const Art = (() => {
   const looksOf = names => (names || []).map(n => fruitLook((typeof C !== 'undefined' && C && C.fruits || []).find(f => f.name === n) || { name: n })).map(L => ({ shape: L.shape, color: L.color, skin: L.skin, inner: L.inner, seeds: L.seeds }));
   const lk = looks => looks.map(L => L.shape + L.color).join(',');
   const cupOf = id => xmas() ? 'xmas' : { a: mainOf({ id: String(id).split('#')[0] }) };         // every menu has its own cup colour
-  const FRAME = { w: 76, h: 67, k: 1.03, cx: 38, cy: 34 }, BIG = { w: 112, h: 98, k: 1.5, cx: 56, cy: 50 };
+  const FRAME = { w: 66, h: 58, k: .89, cx: 33, cy: 29.5 }, BIG = { w: 84, h: 74, k: 1.13, cx: 42, cy: 37.5 };
   // a full bowl <img>, w css px wide
   function bowlImg(id, names, w, cls, extra){ const looks = looksOf(names), o = extra || {}, F = o.big ? BIG : FRAME, key = ['b', id, lk(looks), o.syrup ? 's' : '', o.big ? 'big' : '', xmas() ? 'x' : ''].join('|');
     return `<img class="pxi ${cls || ''}" data-art="${esc(key)}" src="${want(key, { id, looks, syrup: !!o.syrup, bowl: cupOf(id), o: F })}" width="${w}" height="${Math.round(w * F.h / F.w)}" alt="" aria-hidden="true" draggable="false">`; }
@@ -103,7 +103,7 @@ const Art = (() => {
   const one = (key, w, h, make) => urls[key] || (urls[key] = toCanvas(R32.render(Object.assign({ w, h, ss: 4, pitch: 26 }, make()))).toDataURL());
   const TILT = { whole: [-.2, .12, .1], apple: [-.35, -.62, .16], berry: [-.3, .05, .3], banana: [-.3, .7, .2], coin: [-.2, -.3, 0], bauble: [0, -.1, .12] };
   const solo = (kind, color, L, w, h) => { const s = R32.shape(kind, color, L), t = TILT[kind] || [-.35, .4, .16], fit = { apple: 1.12, berry: 1.12, coin: 1 }[kind] || 1; return { k: (Math.min(w, h || w) / 2 - 1.2) / s.r * fit, cy: (h || w) / 2 + (kind === 'berry' ? 1 : 0), items: [{ s, p: [0, 0, 0], r: R32.rot(t[0], t[1], t[2]), own: true }] }; };
-  const fruitURL = L => one('f|' + L.shape + L.color, 24, 24, () => { const o = solo(L.shape === 'apple' ? 'whole' : Bowls.kindOf(L), L.color, L, 24); if (L.shape === 'apple') o.cy = 13.4; return o; });
+  const fruitURL = L => one('f|' + L.shape + L.color, 18, 18, () => { const o = solo(L.shape === 'apple' ? 'whole' : Bowls.kindOf(L), L.color, L, 18); if (L.shape === 'apple') o.cy = 10.2; return o; });
   const coinURL = () => one('coin', 16, 16, () => solo('coin', '#FFC61F', null, 16));
   const baubleURL = c => one('bau|' + c, 14, 18, () => { const o = solo('bauble', c, null, 18); o.cy = 10.4; o.k = 5.6; return o; });
   const pearlURL = () => one('pearl', 14, 14, () => ({ k: 5.8, pitch: 20, items: [{ s: R32.shape('ball', '#FFFFFF'), p: [0, 0, 0], r: R32.rot(0, 0, 0), own: true }] }));
@@ -145,18 +145,18 @@ const Logo = (() => {
     if (!L) fonts().then(() => { made[key] = made[key] || draw(...SPEC[kind](text)); document.querySelectorAll('img[data-logo]').forEach(x => { const q = made[x.dataset.logo]; if (q && !x.dataset.on){ x.dataset.on = 1; x.src = q.u; x.style.setProperty('--lw', q.w * 2 + 'px'); } }); });
     return `<img class="pxi logo ${cls || ''}" id="${id}" data-logo="${esc(key)}"${L ? ` data-on="1" style="--lw:${L.w * 2}px"` : ''} src="${L ? L.u : Art.BLANK}" alt="${esc(text)}">`; }
   const cut = t => { const w = String(t).trim().split(/\s+/); return w.length > 1 ? [w.slice(0, -1).join(' '), w[w.length - 1]] : ['', w[0] || '']; };
-  const fit = (t, max) => { const a = [24, 16, 8]; for (const s of a) if (t.length * s <= max) return s; return 8; };
+  const fit = (t, max) => { const a = [16, 8]; for (const s of a) if (t.length * s <= max) return s; return 8; };
   const SPEC = {
     // the shop's name: small first words, the last word big and arched
-    shop: t => { const [a, b] = cut(t), l = [{ t: b, s: fit(b, 144), c: SUN, arch: b.length > 3 ? 5 : 0 }]; if (a) l.unshift({ t: a, s: a.length > 18 ? 8 : a.length * 12 <= 144 ? 12 : 8, c: CREAM, arch: b.length > 3 ? 5 : 0 }); return [l, { gap: b.length > 3 ? 1 : 6 }]; },
-    big: t => { const w = String(t).split(' '); return [w.map((x, i) => ({ t: x, s: 16, c: i ? SUN : CREAM })), { gap: 8 }]; } };
+    shop: t => { const [a, b] = cut(t), l = [{ t: b, s: fit(b, 112), c: SUN, arch: b.length > 3 ? 4 : 0 }]; if (a) l.unshift({ t: a, s: 8, c: CREAM, arch: b.length > 3 ? 4 : 0 }); return [l, { gap: b.length > 3 ? 2 : 6 }]; },
+    big: t => { const w = String(t).split(' '); return [w.map((x, i) => ({ t: x, s: 12, c: i ? SUN : CREAM })), { gap: 7 }]; } };
   return { img, ready: fonts };
 })();
 
 /* ---- Scene: the bright attract-mode backdrop.  Turning rays, pop-art dots, clouds, a checker floor and a stand with chasing bulbs.
-   One small canvas per place (3 css px per pixel), redrawn 8 times a second while it is on screen ---- */
+   One small canvas per place (2 css px per pixel, 3 on the full-screen loading page), redrawn 8 times a second while it is on screen ---- */
 const Scene = (() => {
-  const PX = 3, num = h => { const n = parseInt(h.slice(1), 16); return 0xFF000000 | (n & 255) << 16 | (n & 0xFF00) | n >> 16; }, W3 = '#FFFFFF';
+  const num = h => { const n = parseInt(h.slice(1), 16); return 0xFF000000 | (n & 255) << 16 | (n & 0xFF00) | n >> 16; }, W3 = '#FFFFFF';
   const tint = c => ({ ray: [mixHex(c, W3, .42), mixHex(c, W3, .56)], core: [mixHex(c, W3, .74), mixHex(c, W3, .9)], floor: [mixHex(c, W3, .12), mixHex(c, W3, .46)], line: mixHex(c, INK, .3) });
   const LOOK = {
     home: () => xmas() ? { ray: ['#7FDDF2', '#A3E9F7'], core: ['#CFF5FB', '#F2FDFF'], floor: ['#EE4458', '#FFFFFF'], line: '#A3122C', cloud: 1, pine: 1 } : { ray: ['#4CCBFF', '#74D9FF'], core: ['#A9EAFF', '#DDF8FF'], floor: ['#FF6FA8', '#FFC2DA'], line: '#C22D72', cloud: 1 },
@@ -176,7 +176,7 @@ const Scene = (() => {
     b.forEach(q => { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(d => put(q[0] + d[0], q[1] + d[1], num(d[1] ? '#F0860C' : '#FFF6C2'))); }); c.getContext('2d').putImageData(im, 0, 0); return c; }
   function setup(cv){
     const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return null; if (cv._s && cv._s.cw === cw && cv._s.ch === ch) return cv._s;
-    const w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), k = cv.dataset.k, L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 40 : k === 'done' ? 38 : 27, hz = h - fl, py = k === 'gate' ? 0 : k === 'home' ? h - 34 : k === 'done' ? h - 32 : h - 21, cx = w / 2, cy = k === 'gate' ? h * .40 : hz - 22, N = 14;
+    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : 30, hz = h - fl, py = k === 'gate' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2, cy = k === 'gate' ? h * .40 : hz - 22, N = 14;
     const base = new Uint32Array(w * h), ang = new Uint8Array(w * h), R0 = 26, R1 = 42, c = { r0: num(L.ray[0]), r1: num(L.ray[1]), c0: num(L.core[0]), c1: num(L.core[1]), f0: num(L.floor[0]), f1: num(L.floor[1]), ln: num(L.line), w: num(W3), ink: num(INK) };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y * w + x, dx = x + .5 - cx, dy = y + .5 - cy, q = Math.hypot(dx, dy);
       if (y >= hz){ const z = 60 / (y - hz + 5); base[i] = y === hz ? c.ln : y === hz + 1 ? c.w : (Math.floor(dx * z / 34 + 100) + Math.floor(z * 2.2)) & 1 ? c.f0 : c.f1; continue; }
@@ -187,9 +187,9 @@ const Scene = (() => {
     const disc = (x0, y0, rx, ry, col) => { for (let y = Math.floor(y0 - ry); y <= y0 + ry; y++) for (let x = Math.floor(x0 - rx); x <= x0 + rx; x++){ const a = (x + .5 - x0) / rx, b = (y + .5 - y0) / ry; if (a * a + b * b <= 1) put(x, y, col); } };
     const cloud = (x, y, s) => { const B = [[-9, 0, 5], [-2, -3, 7], [6, -1, 6], [12, 1, 4]].map(p => [x + p[0] * s, y + p[1] * s, p[2] * s]), sh = num(mixHex(L.ray[0], W3, .62)); B.forEach(b => disc(b[0], b[1] + 1, b[2], b[2] * .8, sh)); for (const b of B) disc(b[0], b[1] - .5, b[2] - .4, b[2] * .72, c.w); for (let x2 = x - 13 * s; x2 < x + 15 * s; x2++) put(x2, y + 4 * s, sh); };
     const pine = (x, y, n) => { const g1 = num('#1E9E5E'), g2 = num('#157A48'); for (let r = 0; r < n; r++){ const band = r % 6, hw = 1 + r * .32 + band * .55; for (let d = -Math.round(hw) - 1; d <= Math.round(hw) + 1; d++) put(x + d, y - n + r, Math.abs(d) > hw ? c.ink : band < 2 && r > 1 ? c.w : d > hw * .3 ? g2 : g1); } for (let d = -1; d < 2; d++) for (let e = 0; e < 3; e++) put(x + d, y + e, num('#8A5230')); put(x, y - n - 1, num('#FFD23F')); put(x - 1, y - n - 1, num('#FFD23F')); put(x + 1, y - n - 1, num('#FFD23F')); put(x, y - n - 2, num('#FFD23F')); };
-    if (L.cloud){ const o = k === 'gate' ? [[.13, .17, 1.1], [.9, .28, 1], [.1, .62, .8]] : [[.1, .5, 1], [.93, .36, .9], [.88, .68, .7]]; o.forEach(p => cloud(p[0] * w, p[1] * h, p[2])); }
-    if (L.pine){ pine(Math.round(w * .09), hz + 1, 26); pine(Math.round(w * .2), hz + 3, 18); pine(Math.round(w * .92), hz + 1, 28); pine(Math.round(w * .81), hz + 3, 17); }
-    const bulbs = []; if (py) stand(disc, put, bulbs, cx, py, k === 'done' ? Math.min(w * .46, 62) : 45, k === 'done' ? 13 : 9, k === 'done' ? 9 : 12);
+    if (L.cloud){ const o = k === 'gate' ? [[.13, .17, 1.1], [.9, .28, 1], [.1, .62, .8]] : [[.09, .56, 1.1], [.95, .3, 1], [.42, .57, .8]]; o.forEach(p => cloud(p[0] * w, p[1] * h, p[2])); }
+    if (L.pine){ (k === 'home' ? [[.07, 1, 24], [.15, 3, 16], [.44, 1, 22], [.97, 3, 26]] : [[.09, 1, 30], [.19, 3, 20], [.92, 1, 32], [.82, 3, 19]]).forEach(p => pine(Math.round(w * p[0]), hz + p[1], p[2])); }
+    const bulbs = []; if (py) stand(disc, put, bulbs, cx, py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : 54, k === 'done' ? 15 : 9, 12);
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, stars = Array.from({ length: k === 'gate' ? 12 : 8 }, (_, i) => { let x = rnd() * w, y = 6 + rnd() * (hz - 20); if (Math.abs(x - cx) < 36) x = x < cx ? x * .4 : w - (w - x) * .4; return [Math.round(x), Math.round(y), i * 5 % 16]; });
     const im = new ImageData(w, h); return cv._s = { cw, ch, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
   function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h, fixed } = s, p = f & 63;
@@ -212,7 +212,7 @@ const Scene = (() => {
 
 /* ---- Stage: the big bowl on the item page.  Toppings drop in, slide over, flash and hop out; drag to spin it (in sprite-like steps) ---- */
 const Stage = (() => {
-  const TAU = Math.PI * 2, FR = Math.PI / 2, STEP = Math.PI / 12, O = { w: 150, h: 154, k: 2, cx: 75, cy: 82 };
+  const TAU = Math.PI * 2, FR = Math.PI / 2, STEP = Math.PI / 12, O = { w: 114, h: 117, k: 1.52, cx: 57, cy: 62.5 };
   let cv = null, g = null, pieces = [], parts = [], turn = 0, vel = 0, homing = false, syT = 0, syOn = false, syC = '', raf = 0, last = 0, cost = 16, hq = 0, inflight = 0, again = null, gen = 0, drag = null, menuId = '';
   const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
   const now = () => performance.now();
