@@ -1,84 +1,28 @@
-/* ---------- Chef: the shop's mascot, a polar bear cook ----------
-   Drawn in flat pixels from simple parts (no picture files), so every frame can be a new pose.
-   Bear.paint(pose) → one sprite.  Chef.mount(stage, bowls, …) → the "order complete" show. */
-const Bear = (() => {
-  const hx = h => parseInt(h.slice(1), 16), Lx = -.48, Ly = -.68, Lz = .56;
-  // four tones per material: deep shade, shade, face, light
-  const FUR = ['#A9B4EC', '#D5E0FF', '#FFFFFF', '#FFFFFF'], COAT = ['#B7A9E0', '#E4DBFA', '#FFFFFF', '#FFFFFF'], PINK = ['#A8124F', '#D8206A', '#FF4F93', '#FF93BE'], EAR = ['#F07FA8', '#FF9CBF', '#FFB9D3', '#FFD3E3'],
-    GOLD = ['#C4660A', '#F0A01A', '#FFD23F', '#FFF3A6'], CREAM = ['#E9CFE0', '#F8E6EC', '#FFF6EE', '#FFFFFF'], STEEL = ['#7F86B8', '#AEB9E4', '#DDE6FF', '#FFFFFF'], DARK = ['#2A1440', '#3A1F4E', '#3A1F4E', '#6B4A86'], RED = ['#8E1038', '#C21D4E', '#E8305E', '#FF7F9C'];
-  const LINE = [0, hx(INK), 0xA7A3DA, 0xE39AB8];                       // none · ink · soft blue · soft pink
-  const OX = 64, OY = 118, W = 128, H = 130;                           // where the bear's middle at counter height sits in the sprite
-  const col = new Int32Array(W * H), id = new Uint8Array(W * H), ln = new Uint8Array(256), arm = new Uint8Array(256); let no = 0;
-  const tone = (R, v) => hx(R[v > .93 ? 3 : v > .2 ? 2 : v > -.2 ? 1 : 0]);
-  const begin = (line, isArm) => { no++; ln[no] = line === undefined ? 1 : line; arm[no] = isArm ? 1 : 0; return no; };
-  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H){ const i = y * W + x; col[i] = c; id[i] = no; } };
-  // rounded blob; p = how square, flat = one tone
-  function blob(cx, cy, rx, ry, R, o){ o = o || {}; const p = o.p || 2; cx += OX; cy += OY;
-    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++){ const u = (x + .5 - cx) / rx, v = (y + .5 - cy) / ry, q = Math.pow(Math.abs(u), p) + Math.pow(Math.abs(v), p); if (q > 1 || o.cut && !o.cut(x + .5 - OX, y + .5 - OY)) continue;
-      set(x, y, o.flat ? hx(R[2]) : tone(R, u * Lx + v * Ly + Math.sqrt(Math.max(0, 1 - q)) * Lz)); } }
-  // tube along points, r = half thickness
-  function tube(pts, r, R, from, to){ const seg = pts.slice(1).map((b, i) => { const a = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01; return { a, b, l }; }), all = seg.reduce((t, s) => t + s.l, 0); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    pts.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
-    for (let y = Math.floor(y0 - r); y <= y1 + r; y++) for (let x = Math.floor(x0 - r); x <= x1 + r; x++){ let best = 1e9, at = 0, nx = 0, ny = 0, run = 0;
-      for (const s of seg){ const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], t = Math.max(0, Math.min(1, ((x + .5 - s.a[0]) * dx + (y + .5 - s.a[1]) * dy) / (s.l * s.l))), ex = x + .5 - s.a[0] - dx * t, ey = y + .5 - s.a[1] - dy * t, d = Math.hypot(ex, ey); if (d < best){ best = d; at = (run + s.l * t) / all; nx = ex / r; ny = ey / r; } run += s.l; }
-      if (best > r || at < (from || 0) || at > (to === undefined ? 1 : to)) continue; set(x + OX, y + OY, tone(R, nx * Lx + ny * Ly + Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * Lz)); } }
-  const dots = (x, y, rows, pal) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (pal[c]) set(Math.round(x + OX) + i, Math.round(y + OY) + j, hx(pal[c])); }));
-  const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
-  function hand(p, side, o){                                            // sleeve, cuff, paw; o.hold = 'ladle' | 'spoon'
-    const S = [side * 16 + p.lean * .7, -25 + p.y], E = [(S[0] + o.x) / 2 + side * (o.bend === undefined ? 7 : o.bend), (S[1] + o.y) / 2 + 4], T = [o.x, o.y];
-    if (o.hold === 'ladle'){ const a = o.a || 0, dx = Math.sin(a), dy = -Math.cos(a); begin(1, 1); tube([[T[0] - dx * 3, T[1] - dy * 3], [T[0] + dx * 15, T[1] + dy * 15]], 1.3, STEEL); begin(1, 1); blob(T[0] + dx * 18, T[1] + dy * 18, 6, 5, STEEL); if (o.full){ begin(2, 1); blob(T[0] + dx * 18, T[1] + dy * 18 - 3, 5.5, 4.5, CREAM); } }
-    begin(1, 1); tube([S, E, T], 5.6, COAT, 0, .78); begin(1, 1); tube([S, E, T], 6, PINK, .7, .84); begin(1, 1); blob(T[0], T[1], 6.4, 6, FUR);
-    if (o.pads){ begin(0, 1); blob(T[0], T[1] + 1.4, 2.6, 2, EAR, { flat: 1 }); [[-3, -2], [0, -3.4], [3, -2]].forEach(q => blob(T[0] + q[0], T[1] + q[1], 1.1, 1.1, EAR, { flat: 1 })); }
-    else { begin(0, 1); [-2, 1].forEach(q => dots(T[0] + q - .5, T[1] + 2.5, ['a', 'a'], { a: '#A9B4EC' })); } }
-  /* pose: y (up = minus), sq (squash), lean, head [dx, dy], hat (lift), look [dx, dy], eye open|blink|happy|wink|wide, mouth smile|open|o|yum, L / R = {x, y, …} paws, front */
-  function paint(p){
-    col.fill(0); id.fill(0); no = 0; p = Object.assign({ y: 0, sq: 0, lean: 0, head: [0, 0], hat: 0, tilt: 0, look: [0, 0], eye: 'open', mouth: 'smile', L: { x: -20, y: -4 }, R: { x: 20, y: -4 } }, p);
-    const y = p.y, X = p.lean, hX = X + p.head[0], hY = y + p.head[1] + p.sq * 5, wide = 1 + p.sq * .1, tall = 1 - p.sq * .1;
-    if (p.L.back) hand(p, -1, p.L); if (p.R.back) hand(p, 1, p.R);
-    // jacket
-    begin(); blob(X * .5, -4 + y, 21 * wide, 31, COAT, { p: 2.5 });
-    begin(0); for (let j = -26; j < 6; j++) set(Math.round(OX + X * .5), Math.round(OY + j + y), 0xC9BCEB);
-    [-22, -14, -6].forEach(j => [-6, 6].forEach(i => { begin(2); blob(X * .5 + i, j + y, 1.9, 1.9, GOLD, { flat: 1 }); }));
-    // neckerchief
-    begin(); blob(X * .7 - 3.6, -25 + y, 3, 4.6, PINK); begin(); blob(X * .7 + 3.6, -25 + y, 3, 4.6, PINK); begin(); blob(X * .7, -32 + hY * .5 + y * .5, 15, 5, PINK); begin(); blob(X * .7, -28.6 + y, 3, 2.7, PINK);
-    // ears, head
-    [-1, 1].forEach(s => { begin(); blob(hX + s * 17.5, -64 + hY, 7, 7, FUR); begin(0); blob(hX + s * 17.5, -63.5 + hY, 3.7, 3.9, EAR, { flat: 1 }); });
-    begin(); blob(hX, -50 + hY, 24 * wide, 18 * tall, FUR, { p: 2.35 });
-    const fx = hX + p.look[0] * 2, fy = hY + p.look[1] * 1.5;
-    begin(0); [-1, 1].forEach(s => blob(fx + s * 16, -44 + fy, 3.6, 2.2, ['', '', '#FFB0CB'], { flat: 1 }));
-    begin(0); blob(fx, -43.2 + fy, 9.6, 6.6, CREAM, { flat: 1 });
-    // eyes
-    const ey = -54 + fy, E = p.eye; begin(0);
-    [-1, 1].forEach(s => { const x = fx + s * 10, k = E === 'wink' ? (s > 0 ? 'happy' : 'open') : E;
-      if (k === 'happy') dots(x - 3, ey, ['..###..', '.#####.', '##...##', '#.....#'], { '#': INK });
-      else if (k === 'blink') dots(x - 3, ey + 3, ['#.....#', '.#####.'], { '#': INK });
-      else { const t = k === 'wide' ? 1 : 0; dots(x - 2 + Math.round(p.look[0]), ey - t + Math.round(p.look[1] * .6), t ? ['.###.', '#####', '#####', '#####', '#####', '#####', '#####', '.###.'] : ['.###.', '#####', '#####', '#####', '#####', '#####', '.###.'], { '#': INK }); dots(x - 1 + Math.round(p.look[0]), ey + 1 - t + Math.round(p.look[1] * .6), ['aa', 'a.', '..', '..'], { a: '#FFFFFF' }); } });
-    // nose, mouth
-    begin(0); blob(fx, -46.6 + fy, 4.2, 2.7, DARK, { flat: 1 }); dots(fx - 2, -48.4 + fy, ['aa'], { a: '#B9A6D4' });
-    const my = -43.6 + fy; begin(0);
-    if (p.mouth === 'open') dots(fx - 4, my, ['########', '#rrrrrr#', '.#rppr#.', '..####..'], { '#': INK, r: '#B4123F', p: '#FF8FB0' });
-    else if (p.mouth === 'o') dots(fx - 2, my + .6, ['.##.', '#rr#', '#rr#', '.##.'], { '#': INK, r: '#B4123F' });
-    else if (p.mouth === 'yum') dots(fx - 4, my, ['#..##..#', '.##.pp##', '....pp..'], { '#': INK, p: '#FF6F9C' });
-    else dots(fx - 4, my, ['#..##..#', '.##..##.'], { '#': INK });
-    // the tall hat
-    const hy = hY - p.hat, tx = p.tilt; begin(); blob(hX - 9.5 + tx, -79 + hy, 10, 9, COAT); begin(2); blob(hX + 9.5 + tx, -79 + hy, 10, 9, COAT); begin(2); blob(hX + tx, -83 + hy, 12.5, 10.5, COAT);
-    begin(1); blob(hX + tx * .4, -69 + hy, 14.5, 5.4, PINK, { p: 4 }); begin(0); dots(hX + tx * .4 - 3.5, -72.4 + hy, ['...a...', '..aaa..', 'aaaaaaa', '.aaaaa.', '.aa.aa.'], { a: '#FFD23F' });
-    if (!p.L.back) hand(p, -1, p.L); if (!p.R.back) hand(p, 1, p.R);
-    if (p.heart){ const s = p.heart > 1 ? 1 : 0; begin(1, 1); const bx = fx + (p.hx || 0), by = (p.hy || -30); dots(bx - 6 - s, by - 5 - s, s ? ['..###....###..', '.##a##..#####.', '##a###########', '##############', '##############', '.############.', '..##########..', '...########...', '....######....', '.....####.....', '......##......'] : ['..##....##..', '.#a##..####.', '#a##########', '############', '############', '.##########.', '..########..', '...######...', '....####....', '.....##.....'], { '#': '#FF3F86', a: '#FFC2DA' }); }
-    return out(p); }
-  // ink round the outside, lines where one part lies on another
-  function out(){ const im = new Int32Array(W * H).fill(-1), front = new Uint8Array(W * H), ink = hx(INK);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y * W + x, a = id[i]; let c = a ? col[i] : -1, f = arm[a];
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const b = id[Y * W + X]; if (!b || b === a) continue; if (!a){ c = ink; f = f || arm[b]; } else if (b > a && ln[b]){ if (ln[b] === 1){ c = ink; f = f || arm[b]; break; } c = LINE[ln[b]]; } }
-      im[i] = c; front[i] = f; }
-    return { px: im, front, w: W, h: H, ox: OX, oy: OY }; }
-  // as a picture (for the logo)
-  function canvas(p, cut){ const s = paint(p), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d'), d = g.createImageData(s.w, s.h); s.px.forEach((v, i) => { if (v < 0 || cut !== undefined && !s.front[i] && (i / s.w | 0) >= s.oy + cut) return; d.data[i * 4] = v >> 16; d.data[i * 4 + 1] = v >> 8 & 255; d.data[i * 4 + 2] = v & 255; d.data[i * 4 + 3] = 255; }); g.putImageData(d, 0, 0); return c; }
-  return { paint, canvas, HEART };
-})();
-
 /* ---- the show: he makes every bowl of the order, serves them, and greets people who come back ----
    Everything is a function of one clock, so a tap can jump straight to the end. */
+const Act = (() => {
+  // a pose is numbers + a few words; every key names only what differs from standing still
+  const BASE = { x: 0, y: 0, lean: 0, tw: 0, sq: 0, shL: 0, shR: 0, head: { x: 0, y: 0, rot: 0, turn: 0, nod: 0 }, look: [0, 0], eye: 'open', brow: 0, browUp: 0, mouth: 'smile', blush: .4, hat: { x: 0, y: 0, rot: 0, sq: 0 }, ear: { l: 0, r: 0 }, scarf: 0,
+    L: { x: -25, y: -3, hand: 'rest' }, R: { x: 25, y: -3, hand: 'rest', a: .5 } };
+  const isO = v => v && typeof v === 'object' && !Array.isArray(v);
+  const over = (a, b) => { const o = Object.assign({}, a); for (const k in b) o[k] = isO(b[k]) && isO(a[k]) ? over(a[k], b[k]) : b[k]; return o; };
+  const mix = (a, b, v) => { if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * v; if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => mix(x, b[i], v)); if (isO(a) && isO(b)){ const o = {}; for (const k in a) o[k] = k in b ? mix(a[k], b[k], v) : v < .5 ? a[k] : undefined; for (const k in b) if (!(k in a) && v >= .5) o[k] = b[k]; return o; } return v < .5 ? a : b; };
+  const EASE = { io: u => u * u * (3 - 2 * u), out: u => 1 - Math.pow(1 - u, 3), in: u => u * u * u, lin: u => u, back: u => { const c = 1.9, w = u - 1; return 1 + (c + 1) * w * w * w + c * w * w; }, hit: u => 1 - Math.pow(1 - u, 5) };
+  // keys = [[time, pose, ease into it], …]
+  const track = keys => { const K = keys.map(k => [k[0], over(BASE, k[1]), EASE[k[2] || 'io']]); return u => { if (u <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (u < K[i][0]) return mix(K[i - 1][1], K[i][1], K[i][2]((u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; }; };
+  // things that hang or stick out arrive late: compare the pose now with the pose a moment ago
+  function alive(at, t){
+    const p = over(BASE, at(t)), a = over(BASE, at(t - .07)), b = over(BASE, at(t - .15)), cl = (v, m) => Math.max(-m, Math.min(m, v)), X = q => q.x + q.lean + q.head.x + q.head.rot * 40;
+    const vx = X(p) - X(a), vy = p.y - a.y, wx = X(p) - X(b);
+    p.hat = { x: p.hat.x - cl(vx * .16, 2.5), y: p.hat.y - Math.max(0, cl(vy * .4, 4)), rot: p.hat.rot - cl(wx * .016, .2), sq: p.hat.sq + cl(-vy * .06, .5) };
+    p.ear = { l: p.ear.l - cl(vx * .035 + vy * .03, .5), r: p.ear.r - cl(vx * .035 - vy * .03, .5) }; p.scarf = cl(p.scarf - wx * .11, 1);
+    p.breath = .5 + .5 * Math.sin(t * 2.7); p.head = Object.assign({}, p.head, { rot: p.head.rot + Math.sin(t * 1.25) * .018 });
+    // blinks at uneven moments, an ear flick now and then
+    const n = Math.floor(t / 2.3), h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, k = t - n * 2.3 - h * 1.7; if (p.eye === 'open' && k > 0 && k < .15) p.eye = k < .04 || k > .11 ? 'half' : 'blink';
+    if (h > .55 && k > .4 && k < .62) p.ear[h > .78 ? 'l' : 'r'] += Math.sin((k - .4) / .22 * Math.PI * 2) * .4;
+    return p; }
+  return { BASE, over, mix, track, alive, EASE };
+})();
 const Chef = (() => {
   const hx = h => parseInt(h.slice(1), 16), clamp = v => Math.max(0, Math.min(1, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), io = u => u * u * (3 - 2 * u), out = u => 1 - (1 - u) * (1 - u), mix = (a, b, u) => a + (b - a) * u;
   const SIZE = { 1: [66, 58, .89], 2: [58, 51, .78], 3: [52, 46, .7], 4: [46, 41, .62] }, WORK = [50, 44, .67], LAST = 4;      // bowl pictures: empty cup, yogurt, two steps of toppings, finished
@@ -99,8 +43,8 @@ const Chef = (() => {
     const N = o.items.length, S = SIZE[N], me = cur = { dead: false }, W = Math.ceil((stage.clientWidth || 390) / 2), H = Math.ceil((stage.clientHeight || 344) / 2), B = H - 71, mid = Math.round(W / 2), half = W / 2;
     stage.innerHTML = Scene.html('chef') + `<div class="rs-title"></div><canvas class="ch-cv" width="${W}" height="${H}"></canvas><div class="ch-now"></div><div class="ch-tags"></div><div class="ch-say" hidden></div><div class="rs-hud">${o.hud}</div>`;
     const cv = stage.querySelector('.ch-cv'), g = cv.getContext('2d'), im = new ImageData(W, H), px = new Uint32Array(im.data.buffer), title = stage.querySelector('.rs-title'), now = stage.querySelector('.ch-now'), tags = stage.querySelector('.ch-tags'), say = stage.querySelector('.ch-say');
-    const T0 = .5, D = [0, 2.5, 1.9, 1.5, 1.25][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? 33 : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
-    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)) , bx1 = N === 1 ? -Math.min(33, half - 46) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
+    const T0 = .85, D = [0, 3, 2.25, 1.8, 1.5][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
+    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 52) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
     o.items.forEach((it, i) => { for (let n = 0; n <= LAST; n++) bowlPic(it, n, WORK); }); o.items.forEach(it => bowlPic(it, LAST, S));
 
     /* --- pixels --- */
@@ -120,81 +64,116 @@ const Chef = (() => {
     const bulbs = []; for (let x = 5; x < W; x += 11) bulbs.push(x);
     const counter = () => { for (let y = B; y < H; y++) for (let x = 0; x < W; x++){ const j = y - B; px[y * W + x] = abgr(j === 0 || j === 17 || j === 26 ? 0x3A1F4E : j < 3 ? 0xFFFFFF : j < 17 ? 0xFFE0EC : j < 20 ? 0xFF93BE : j < 24 ? 0xF5357F : j < 26 ? 0xB0145A : ((x + 6 >> 3) + (j - 27 >> 3)) & 1 ? 0xFF6CA4 : 0xFF82B3); }
       bulbs.forEach((x, i) => { const on = (i + (f >> 1)) % 3 === 0, a = on ? 0xFFFFFF : 0xFFD23F, b = on ? 0xFFF6C2 : 0xF0860C; dot(x, B + 20, a); dot(x + 1, B + 20, a); dot(x, B + 21, b); dot(x + 1, B + 21, b); }); };
-    const bear = (p, x) => { const s = Bear.paint(p), x0 = Math.round(mid + x) - s.ox, y0 = B - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c >= 0 && (j < s.oy || s.front[k] && !p.hide)) dot(x0 + i, y0 + j, c); } };
+    const bear = (p, x) => { const s = Bear.paint(p), x0 = Math.round(mid + x) - s.ox, y0 = B - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c >= 0 && (j < s.oy || s.front[k] && !p.hide)) dot(x0 + i, y0 + j, c); } return s; };
 
     /* --- moments --- */
-    // paws and face while making bowl number i; u runs 0 → 1
-    function cooking(u, i){
-      const K = flying[i].length, p = { y: 0, look: [0, 1], eye: 'open', mouth: 'smile' };
-      // right paw: ladle — into the tub, over the bowl, tip
-      const k = [[0, 24, -12, .5], [.08, 30, -34, 1.5], [.15, 31, -28, 2.3], [.21, 31, -28, 2.3], [.27, 28, -44, .6], [.33, 25, -33, -1], [.36, 24, -32, -1.2], [.41, 23, -34, -2.2], [.47, 24, -34, -2.2], [.55, 28, -14, .5], [1, 28, -14, .5]];
-      let n = 0; while (n < k.length - 2 && k[n + 1][0] <= u) n++; const v = io(seg(u, k[n][0], k[n + 1][0])), q = [1, 2, 3].map(e => mix(k[n][e], k[n + 1][e], v)); p.R = { x: q[0], y: q[1], a: q[2], hold: 'ladle', full: u > .18 && u < .41, bend: 5 };
-      if (u < .24){ p.look = [1, .4]; p.lean = 3; p.mouth = 'smile'; } else if (u < .48){ p.look = [.4, 1]; p.head = [2, 1]; p.mouth = 'o'; }
-      // left paw: tosses the toppings one after another
-      const w = seg(u, .44, .8); p.L = { x: -24, y: -8 };
-      if (K && w > 0 && w < 1){ const c = (w * K) % 1, up = c < .45 ? io(c / .45) : 1 - io((c - .45) / .55); p.L = { x: mix(-33, -27, up), y: mix(-17, -46, up), bend: 6 }; p.look = c < .5 ? [-1, .2] : [-.2, .9]; p.head = [-1, up > .5 ? -1 : 0]; p.mouth = 'open'; }
-      if (!K && w > 0 && w < 1) p.head = [Math.round(Math.sin(w * 18)), 0];
-      if (u > .84){ p.eye = 'happy'; p.mouth = 'open'; p.y = -4 * Math.sin(seg(u, .84, .93) * Math.PI); p.R = { x: 26, y: -10 }; p.L = { x: -26, y: -10 };
-        if (i < N - 1 && u > .92){ const s = seg(u, .92, 1); p.lean = 6 * s; p.L = { x: mix(-20, 8, s), y: -10 }; p.R = { x: mix(22, 44, s), y: -12 }; p.y = 0; } }
-      return p; }
-    function drawBowl(u, i){
-      const it = o.items[i], K = flying[i].length; let x = mid, y = B + 10, sx = 1, sy = 1, n = u < .47 ? 0 : 1;
-      if (u < .07) y -= 90 * (1 - Math.pow(u / .07, 2)); else if (u < .12){ const s = Math.sin(seg(u, .07, .12) * Math.PI); sx = 1 + .12 * s; sy = 1 - .16 * s; }
-      let landed = 0; if (K) for (let e = 0; e < K; e++) if (u > .50 + e * .33 / K + .13) landed++; if (n){ n = K ? 1 + Math.floor(landed / K * (LAST - 1) + .01) : u > .62 ? LAST : 1; }
-      if (u > .47 && u < .52){ const s = Math.sin(seg(u, .47, .52) * Math.PI); sx = 1 + .08 * s; sy = 1 - .1 * s; }
-      if (i < N - 1 && u > .93) x += (half + 40) * Math.pow(seg(u, .93, 1), 2);
-      if (u > .07) shade(x, y - 1, 20); image(bowlPic(it, n, WORK) || bowlPic(it, Math.max(0, n - 1), WORK) || bowlPic(it, 0, WORK), x, y, sx, sy);
-      // yogurt falling from the ladle, then a splash
-      if (u > .40 && u < .47){ const v = seg(u, .40, .47); for (let e = 0; e < 5; e++) for (let a = -2; a <= 2; a++) dot(mid + 8 - v * 4 + a, B - 28 + v * 18 + e, Math.abs(a) === 2 ? 0x9FA6EE : 0xFFFFFF); }
-      const sp = (at, c) => { const v = seg(u, at, at + .06); if (v > 0 && v < 1) for (let e = 0; e < 7; e++){ const a = Math.PI * (1.08 + e / 7 * .84); const r = 8 + 13 * v; dot(mid + Math.cos(a) * r * 1.3, B - 12 + Math.sin(a) * r, c); dot(mid + Math.cos(a) * r * 1.3 + 1, B - 12 + Math.sin(a) * r, c); } }; sp(.47, 0xFFFFFF);
-      flying[i].forEach((s, e) => { const a = .50 + e * .33 / K, v = seg(u, a, a + .13); if (v > 0 && v < 1) sprite(s[0], s[1], mid - 30 + (30 + (e % 3 - 1) * 7) * v, B - 50 - 58 * v * (1 - v) * 1.5 + 30 * v * v); sp(a + .13, 0xFFE032); });
-      if (u > .84 && u < .97) [[-24, -26, 0], [22, -32, .03], [4, -42, .06], [28, -12, .02]].forEach(q => { const v = seg(u, .84 + q[2], .92 + q[2]); if (v > 0 && v < 1) star(mid + q[0], B + q[1], Math.round(4 * Math.sin(v * Math.PI)), 0xFFFFFF); }); }
-    // the last pose; it depends on how many times this customer has ordered
+    // he peeks over the counter, looks both ways, then springs up
+    const G = o => Object.assign({ hand: 'grip', hold: 'ladle' }, o), idleR = G({ x: 39, y: -31, a: .45 });
+    const EDGE = { L: { x: -29, y: -3 }, R: { x: 29, y: -3 } }, UNDER = { L: { x: -29, y: 16 }, R: { x: 29, y: 16 } };
+    const ENTER = Act.track([[0, Object.assign({ y: 112 }, UNDER)], [.17, Object.assign({ y: 41, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.1, turn: -.5 } }, EDGE), 'out'], [.25, Object.assign({ y: 40, eye: 'wide', browUp: 1, look: [-1, 0], head: { rot: -.1, turn: -.6 } }, EDGE)], [.36, Object.assign({ y: 40, eye: 'wide', browUp: 1, look: [1, 0], head: { rot: .1, turn: .7 } }, EDGE), 'io'],
+      [.46, Object.assign({ y: 52, sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }, EDGE), 'io'], [.62, { y: -3, sq: -.55, shL: 4, shR: 4, eye: 'happy', browUp: 1, mouth: 'open', blush: 1, L: { x: -36, y: -54, wrist: -.2, hand: 'open' }, R: { x: 36, y: -48, hand: 'grip', hold: 'ladle', a: .3 } }, 'out'], [.73, { y: 3, sq: .5, eye: 'happy', mouth: 'open', blush: 1, L: { x: -36, y: -40, wrist: .3, hand: 'open' }, R: { x: 34, y: -36, hand: 'grip', hold: 'ladle', a: .5 } }, 'in'],
+      [.85, { L: { x: -26, y: -4 }, R: idleR, mouth: 'grin' }, 'io']]);
+    /* one bowl, 0 → 1: wind up, plunge the ladle, swing, pour, two throws from the crate, admire, push it away */
+    const HIPL = { x: -20, y: -8, wrist: -.6, hand: 'fist' }, HIPR = { x: 20, y: -8, wrist: .6, hand: 'fist' }, STEADY = { x: -26, y: -10, wrist: .5, hand: 'flat' };
+    const COOK = Act.track([[0, { R: idleR, look: [0, 1], mouth: 'grin', head: { nod: .3 } }],
+      [.06, { lean: -5, tw: -.4, sq: -.35, y: -1, shR: 3, head: { x: -2, rot: -.12, turn: .5 }, look: [1, .4], brow: .6, R: G({ x: 37, y: -44, a: .7 }) }, 'out'],
+      [.12, { lean: 6, tw: .7, sq: .5, y: 3, head: { x: 3, y: 1, rot: .14, turn: .8, nod: .6 }, look: [1, .8], eye: 'focus', brow: 1, mouth: 'effort', R: G({ x: 41, y: -26, a: 2.6 }) }, 'in'],
+      [.17, { lean: 5, tw: .6, sq: .3, y: 2, head: { x: 3, y: 1, rot: .11, turn: .8, nod: .5 }, look: [1, .8], eye: 'focus', brow: 1, mouth: 'effort', R: G({ x: 43, y: -24, a: 2.15 }) }],
+      [.23, { lean: 2, tw: .3, sq: -.5, y: -3, shR: 3, head: { x: 1, y: -1, rot: .06, turn: .5, nod: -.3 }, look: [1, -.5], eye: 'wide', browUp: 1, mouth: 'open', R: G({ x: 38, y: -45, a: .3, full: 1 }), L: { x: -28, y: -8 } }, 'out'],
+      [.29, { lean: -4, tw: -.3, shR: 2, head: { x: -4, y: -1, rot: -.18, turn: .2, nod: .4 }, look: [.5, 1], browUp: .6, mouth: 'o', R: G({ x: 34, y: -36, a: -.8, full: 1 }), L: STEADY }, 'io'],
+      [.335, { lean: -4, tw: -.3, shR: 1, head: { x: -4, y: -2, rot: -.2, turn: .1, nod: .6 }, look: [.4, 1], eye: 'focus', mouth: 'yum', R: G({ x: 28, y: -30, a: -1.85, full: 1 }), L: STEADY }, 'io'],
+      [.385, { lean: -4, tw: -.3, shR: 1, head: { x: -4, y: -2, rot: -.2, turn: .1, nod: .6 }, look: [.4, 1], eye: 'focus', mouth: 'yum', R: G({ x: 28, y: -28, a: -2.15 }), L: STEADY }, 'in'],
+      [.41, { lean: -2, shR: 1, head: { x: -2, rot: -.1, nod: .4 }, look: [.2, 1], R: G({ x: 31, y: -35, a: -1.3 }), L: STEADY }, 'hit'],
+      // throw one: dip, launch, follow through
+      [.455, { lean: -5, tw: -.6, sq: .4, y: 2, head: { x: -3, y: 1, rot: -.14, turn: -.8, nod: .5 }, look: [-1, .8], brow: .5, R: idleR, L: { x: -45, y: -21, hand: 'fist' } }, 'io'],
+      [.51, { lean: 2, tw: .2, sq: -.6, y: -3, shL: 4, head: { x: 1, y: -1, rot: .09, turn: -.4, nod: -.8 }, look: [-.5, -1], eye: 'wide', browUp: 1, mouth: 'open', R: G({ x: 40, y: -33, a: .6 }), L: { x: -38, y: -54, wrist: .15, hand: 'open' } }, 'out'],
+      [.575, { lean: 1, shL: 2, head: { rot: .04, turn: -.2, nod: .4 }, look: [-.1, .7], browUp: .7, mouth: 'open', R: idleR, L: { x: -38, y: -45, wrist: .55, hand: 'open' } }, 'io'],
+      // throw two, bigger
+      [.625, { lean: -7, tw: -.8, sq: .6, y: 4, head: { x: -4, y: 2, rot: -.17, turn: -.8, nod: .5 }, look: [-1, .8], eye: 'focus', brow: 1, mouth: 'effort', R: idleR, L: { x: -46, y: -20, hand: 'fist' } }, 'io'],
+      [.685, { lean: 5, tw: .5, sq: -.45, y: -2, shL: 5, head: { x: 2, y: -1, rot: .13, nod: -.9 }, look: [0, -1], eye: 'sparkle', browUp: 1, mouth: 'open', blush: 1, R: G({ x: 42, y: -33, a: .9 }), L: { x: -33, y: -60, wrist: .2, hand: 'open' } }, 'out'],
+      [.75, { sq: .45, y: 2, head: { rot: .02, nod: .5 }, look: [0, 1], browUp: .6, mouth: 'open', R: idleR, L: { x: -37, y: -40, wrist: .5, hand: 'open' } }, 'in'],
+      // admire it, paw on hip, a little nod
+      [.82, { lean: 4, tw: .4, y: -1, head: { x: 1, rot: .14, turn: -.3, nod: .3 }, look: [-.3, 1], eye: 'happy', mouth: 'grin', blush: 1, R: G({ x: 42, y: -33, a: .55 }), L: HIPL }, 'back'],
+      [.9, { lean: 4, tw: .4, y: 1, head: { x: 1, y: 1, rot: .17, turn: -.3, nod: .8 }, look: [-.3, 1], eye: 'happy', mouth: 'grin', blush: 1, R: G({ x: 42, y: -33, a: .55 }), L: HIPL }, 'io'],
+      [1, { R: idleR, look: [0, 1], mouth: 'grin', head: { nod: .3 } }]]);
+    const PUSH = Act.track([[0, { lean: 4, tw: .4, eye: 'happy', mouth: 'grin', R: G({ x: 42, y: -33, a: .55 }), L: HIPL }], [.4, { lean: -7, tw: -.5, sq: .4, head: { x: -3, rot: -.12, turn: .7 }, look: [1, .5], eye: 'focus', brow: 1, L: { x: -34, y: -15, hand: 'flat' }, R: { x: 28, y: -8 } }, 'io'], [1, { lean: 7, tw: .8, sq: -.3, head: { x: 3, rot: .12, turn: .8 }, look: [1, 0], mouth: 'open', browUp: .6, L: { x: 12, y: -15, hand: 'flat' }, R: { x: 27, y: -4 } }, 'in']]);
+    const cooking = (u, i) => { const p = i < N - 1 && u > .88 ? PUSH((u - .88) / .12) : COOK(u); if (!flying[i].length && u > .43 && u < .8){ const w = seg(u, .43, .8), a = w * 25; return Act.over(COOK(.41), { lean: Math.sin(a) * 2, head: { rot: Math.sin(a) * .06, nod: .5 }, look: [0, 1], mouth: 'yum', R: G({ x: 28 + Math.cos(a) * 5, y: -28 + Math.sin(a) * 2, a: -2.4 }), L: STEADY }); } return p; };
+    /* the last pose: crouch, leap, land — then something to do, depending on how many times this customer has ordered */
+    const UP = (dy, w) => ({ L: { x: -37, y: -50 + dy, wrist: -w, hand: 'open' }, R: { x: 37, y: -50 + dy, wrist: w, hand: 'open' } }), JOY = { eye: 'happy', mouth: 'grin', blush: 1 };
+    const LEAP = Act.track([[0, { mouth: 'grin' }], [.15, { y: 9, sq: 1, head: { y: 2, nod: .6, rot: 0 }, eye: 'focus', brow: 1, mouth: 'effort', L: { x: -29, y: -3 }, R: { x: 29, y: -3 } }, 'io'], [.36, Object.assign({ y: -4, sq: -.6, shL: 4, shR: 4, browUp: 1, head: { rot: -.1, nod: -.5 } }, JOY, UP(-6, .1)), 'out'],
+      [.52, Object.assign({ y: 4, sq: .75 }, JOY, { mouth: 'open' }, UP(8, -.3)), 'in'], [.7, Object.assign({ y: -3, sq: -.3, head: { rot: .1 } }, JOY, UP(-3, .25)), 'out'], [.9, Object.assign({ head: { rot: .06 } }, JOY, UP(2, 0)), 'io'], [1.35, Object.assign({ head: { rot: .08 } }, JOY, UP(0, .15)), 'io']]);
+    const SHOW = (dy, w) => ({ x: 40, y: -33 + (dy || 0), wrist: w === undefined ? .2 : w, hand: 'open' }), O = Object.assign, side = d => ({ lean: 3 * d, tw: .6 * d, head: { x: 2 * d, rot: .13 * d, turn: .8 * d, nod: .4 }, look: [d, .7] });
+    const LOOP = {};
+    // first order: shows off the bowl(s), checks them proudly, winks
+    LOOP[1] = N === 1 ? [4.8, [[0, { tw: .3, lean: -1, head: { rot: -.09 }, mouth: 'grin', L: HIPL, R: SHOW() }], [.9, { tw: .3, y: 1, head: { rot: -.06 }, mouth: 'grin', L: HIPL, R: SHOW(2) }], [1.5, O(side(1), { browUp: .7, mouth: 'open', L: HIPL, R: SHOW(-5, .45) }), 'back'], [2.6, O(side(1), { browUp: .7, mouth: 'yum', L: HIPL, R: SHOW(-3, .3) })], [3.05, { tw: .2, lean: -4, head: { x: -2, rot: -.16 }, eye: 'wink', mouth: 'grin', blush: 1, L: HIPL, R: { x: 35, y: -34, hand: 'thumb' } }, 'back'], [4.1, { tw: .2, lean: -3, y: 1, head: { x: -2, rot: -.13 }, eye: 'wink', mouth: 'grin', blush: 1, L: HIPL, R: { x: 35, y: -33, hand: 'thumb' } }], [4.8, { tw: .3, lean: -1, head: { rot: -.09 }, mouth: 'grin', L: HIPL, R: SHOW() }]]]
+      : [5.2, [[0, { tw: -.2, lean: 2, head: { rot: .1 }, mouth: 'grin', L: HIPL, R: HIPR }], [1, O(side(-1), { mouth: 'open', browUp: .6, L: { x: -40, y: -30, wrist: -.2, hand: 'open' }, R: HIPR }), 'back'], [2, O(side(-1), { mouth: 'grin', L: { x: -40, y: -27, wrist: -.4, hand: 'open' }, R: HIPR })], [2.6, O(side(1), { mouth: 'open', browUp: .6, L: HIPL, R: { x: 40, y: -30, wrist: .2, hand: 'open' } }), 'back'], [3.6, O(side(1), { mouth: 'grin', L: HIPL, R: { x: 40, y: -27, wrist: .4, hand: 'open' } })], [4.2, { lean: 1, head: { rot: -.1 }, eye: 'wink', mouth: 'grin', blush: 1, L: HIPL, R: HIPR }, 'back'], [5.2, { tw: -.2, lean: 2, head: { rot: .1 }, mouth: 'grin', L: HIPL, R: HIPR }]]];
+    // second: waves like to a friend
+    const WR = N === 1 ? SHOW() : HIPR; LOOP[2] = [3.2, [[0, { lean: 1, head: { rot: -.12 }, mouth: 'open', shL: 3, L: { x: -32, y: -59, hand: 'open' }, R: WR }], [.8, O({ lean: -2, y: -2, head: { rot: .05 }, shL: 4, L: { x: -35, y: -58, hand: 'open' }, R: WR }, JOY)], [1.6, { lean: 1, head: { rot: -.14 }, eye: 'wink', mouth: 'grin', blush: 1, shL: 3, L: { x: -32, y: -59, hand: 'open' }, R: WR }], [2.4, { lean: -2, y: -2, head: { rot: .05 }, eye: 'wink', mouth: 'grin', blush: 1, shL: 4, L: { x: -35, y: -58, hand: 'open' }, R: WR }], [3.2, { lean: 1, head: { rot: -.12 }, mouth: 'open', shL: 3, L: { x: -32, y: -59, hand: 'open' }, R: WR }]]];
+    // third: holds a heart (or his cheeks, when a bowl stands in front of him) and rocks
+    const HUG = N > 2 ? { L: { x: -24, y: -38, wrist: .5 }, R: { x: 24, y: -38, wrist: -.5 } } : { L: { x: -14, y: -14 }, R: { x: 14, y: -14 } }, rock = (d, y, m) => O({ lean: 4 * d, tw: .3 * d, y, shL: 2, shR: 2, head: { x: 2 * d, rot: .16 * d }, sq: y ? -.3 : .1 }, JOY, { mouth: m }, HUG);
+    LOOP[3] = [2.4, [[0, rock(-1, 0, 'smile')], [.6, rock(0, -3, 'open')], [1.2, rock(1, 0, 'smile')], [1.8, rock(0, -3, 'open')], [2.4, rock(-1, 0, 'smile')]]];
+    // fourth and later: lifts his hat to a regular, bows, thumbs up
+    const BRIM = o => O({ x: 25, y: -67, hand: 'grip' }, o), THUMB = { x: -35, y: -34, hand: 'thumb' }, BOW = O({ lean: -2, y: 3, sq: .2, shR: 4, head: { x: -2, y: 1, rot: .06, nod: .9 }, hat: { x: 7, y: -11, rot: .24 } }, JOY, { L: { x: -16, y: -16 }, R: BRIM({ x: 27, y: -68 }) });
+    LOOP[4] = [4.6, [[0, { lean: -1, head: { rot: -.08 }, mouth: 'grin', L: THUMB, R: HIPR }], [.55, { shR: 4, head: { rot: .02 }, mouth: 'grin', L: HIPL, R: BRIM() }, 'io'], [.75, { sq: .25, y: 1, shR: 3, head: { rot: .02 }, eye: 'focus', mouth: 'grin', L: HIPL, R: BRIM({ y: -65 }) }], [1.15, BOW, 'back'], [2.1, O({}, BOW, { y: 2 })], [2.45, { sq: .35, shR: 4, eye: 'blink', mouth: 'grin', L: HIPL, R: BRIM({ y: -64 }), hat: { y: 1 } }, 'in'], [2.95, { lean: -3, y: -2, head: { rot: -.15 }, eye: 'wink', mouth: 'grin', blush: 1, L: { x: -36, y: -38, hand: 'thumb' }, R: HIPR }, 'back'], [4.6, { lean: -1, head: { rot: -.08 }, mouth: 'grin', L: THUMB, R: HIPR }]]];
+    const loop = Act.track(LOOP[pose][1]), LEN = LOOP[pose][0];
     function ending(q){
-      const p = { look: [0, 0] }, hop = u => -Math.sin(clamp(u) * Math.PI), beat = Math.floor(q * 2) % 2, high = N > 2 ? -4 * io(seg(q, .1, .4)) : 0, hand = N === 1 ? { x: 35, y: -24 - beat, pads: 1, bend: 2 } : { x: 25, y: -9 };
-      const big = q < 1.5 || t - cheerAt.t < .9, c = t - cheerAt.t < .9 ? t - cheerAt.t : q;
-      if (q < .16 && t - cheerAt.t > .9){ p.sq = q / .16; p.L = { x: -22, y: -6 }; p.R = { x: 22, y: -6 }; p.eye = 'happy'; }
-      else if (big){ p.y = 9 * hop((c - .1) / .4) + 4 * hop((c - .55) / .25); p.eye = 'happy'; p.mouth = 'open'; p.L = { x: -31, y: -48 + 4 * beat, pads: 1 }; p.R = { x: 31, y: -48 + 4 * (1 - beat), pads: 1 }; p.hat = p.y < -4 ? 3 : 0; }
-      else { const r = q - 1.5; p.y = r % 1.6 < .8 ? 0 : 1; p.eye = r % 3 > 2.86 ? 'blink' : 'open'; p.L = { x: -25, y: -9 }; p.R = hand; if (N === 1) p.look = r % 5 < 3 ? [0, 0] : [1, .5];
-        if (pose === 2){ p.L = { x: -31 + (Math.floor(r * 5) % 2 ? 4 : -2), y: -57, pads: 1, bend: 5 }; p.eye = r % 3 < 1.2 ? 'wink' : p.eye; p.mouth = 'open'; p.tilt = Math.floor(r * 2.5) % 2; }
-        if (pose === 3){ p.L = { x: -8, y: -19, bend: 12 }; p.R = { x: 8, y: -19, bend: 12 }; p.heart = 1 + Math.floor(r * 2.5) % 2; p.hy = -15; p.eye = 'happy'; if (N > 2){ p.heart = 0; p.L = { x: -21, y: -39, bend: 9 }; p.R = { x: 21, y: -39, bend: 9 }; p.tilt = beat; } }
-        if (pose === 4){ const v = r % 2.6, u = seg(v, .3, 1.3); p.hat = Math.round(9 * Math.sin(u * Math.PI)); p.tilt = u > 0 && u < 1 ? [0, 2, 0, -2][Math.floor(u * 8) % 4] : 0; p.L = { x: -24, y: u > 0 && u < 1 ? -71 : -62, bend: 9 }; p.eye = u > 0 && u < 1 ? 'happy' : p.eye; p.mouth = 'open'; } }
-      p.y = (p.y || 0) + high; return p; }
+      const c = t - cheerAt.t, ch = c < 1.5; let p = q < 1.7 ? LEAP(q) : null;
+      if (q >= 1.35){ const r = q - 1.35, l = loop(r % LEN); if (pose === 2) l.L = Object.assign({}, l.L, { wrist: Math.sin(q * 14) * .42 }); if (pose === 3 && N < 3){ l.heart = 1 + Math.floor(q * 2.5) % 2; l.hx = l.lean * .5; l.hy = -16; } p = q < 1.7 ? Act.mix(p, l, io((q - 1.35) / .35)) : l; }
+      if (ch){ const l = LEAP(Math.min(1.35, c)); p = c < .1 ? Act.mix(p, l, c / .1) : c > 1.2 ? Act.mix(l, p, io((c - 1.2) / .3)) : l; }
+      if (q < .1) p = Act.mix(cooking(.9, N - 1), p, q / .1);
+      return p; }
+    // his pose at any moment; the bits that swing look a little into the past
+    const poseAt = T => T < T0 ? ENTER(Math.max(0, T)) : T < F ? (() => { const i = Math.min(N - 1, Math.floor((T - T0) / D)); return cooking((T - T0) / D - i, i); })() : ending(T - F);
 
+    const POUR = .395, HIT = .085, flight = (e, K) => { const h = Math.ceil(K / 2), two = e >= h; return (two ? .668 : .496) + (two ? e - h : e) * .013; };      // two throws, a few pieces each
+    function drawBowl(u, i, tool){
+      const it = o.items[i], K = flying[i].length, bump = (at, k) => { const v = seg(u, at, at + .045); return v > 0 && v < 1 ? Math.sin(v * Math.PI) * k : 0; }; let x = mid, y = B + 10, sq = bump(.052, 1);
+      if (u < .052) y -= 95 * (1 - Math.pow(u / .052, 2)); sq += bump(POUR, .7);
+      let landed = 0; flying[i].forEach((s, e) => { const a = flight(e, K) + HIT; if (u >= a) landed++; sq += bump(a, .35); }); let n = u < POUR ? 0 : 1; if (n) n = K ? 1 + Math.floor(landed / K * (LAST - 1) + .01) : u > .6 ? LAST : 1;
+      const push = i < N - 1 ? seg(u, .945, 1) : 0; x += (half + 44) * push * push; sq = Math.min(1, sq);
+      if (u > .05) shade(x, y - 1, 20); image(bowlPic(it, n, WORK) || bowlPic(it, Math.max(0, n - 1), WORK) || bowlPic(it, 0, WORK), x, y, 1 + .11 * sq + .1 * push, 1 - .15 * sq);
+      if (push > .1) for (let e = 0; e < 3; e++) for (let k = 0; k < 12; k++) dot(x - 32 - k - e * 3, B - 14 + e * 9, 0xFFFFFF);
+      const burst = (at, c, n2, big) => { const v = seg(u, at, at + .07); if (v > 0 && v < 1) for (let e = 0; e < n2; e++){ const a = Math.PI * (1.06 + (e + .5) / n2 * .88), r = 9 + big * (1 - Math.pow(1 - v, 2)), px2 = mid + Math.cos(a) * r * 1.35, py2 = B - 12 + Math.sin(a) * r + 12 * v * v; dot(px2, py2, c); if (v < .6) dot(px2 + 1, py2, c); } };
+      // yogurt slides off the ladle, stretches, lands
+      const v = seg(u, POUR - .05, POUR); if (v > 0 && v < 1){ const x0 = mid + (tool ? tool.x : 9), y0 = B + (tool ? tool.y + 4 : -30), y1 = y0 + (B - 11 - y0) * v * v, w = 3 - Math.round(v); for (let yy = Math.round(y0 + (y1 - y0) * .45 * v); yy <= y1; yy++) for (let a = -w; a <= w; a++) dot(x0 + (mid + 1 - x0) * v + a, yy, Math.abs(a) === w ? 0x9FA6EE : a > 0 ? 0xCFD8FF : 0xFFFFFF); }
+      burst(POUR, 0xFFFFFF, 9, 15);
+      flying[i].forEach((s, e) => { const h = Math.ceil(K / 2), k = e >= h ? e - h : e, a = flight(e, K), w = seg(u, a, a + HIT); if (w > 0 && w < 1) sprite(s[0], s[1], mid + (e >= h ? -27 : -31) + ((e >= h ? 27 : 31) + (k - 1) * 9) * w, B - 62 + 42 * w - (e >= h ? 112 : 92) * w * (1 - w)); burst(a + HIT, 0xFFE032, 5, 11); });
+      if (u > .8) [[-40, -36, 0], [31, -22, .035], [-33, -58, .07], [29, -8, .02], [-34, -18, .055]].forEach(q => { const w = seg(u, .8 + q[2], .88 + q[2]); if (w > 0 && w < 1) star(mid + q[0], B + q[1], Math.round(4 * Math.sin(w * Math.PI)), 0xFFFFFF); }); }
     function draw(){
       px.fill(0); f++;
       if (!fin){
-        const u0 = seg(t, 0, .34), i = Math.min(N - 1, Math.floor(Math.max(0, t - T0) / D)), u = (t - T0) / D - i;
-        const rise = 110 * (1 - out(u0)); let p = u < 0 ? { y: rise, hide: rise > 14, eye: 'happy', mouth: 'open', L: { x: -30, y: -46 + rise, pads: 1 }, R: { x: 30, y: -46 + rise, hold: 'ladle', a: .2 } } : cooking(u, i);
-        counter(); behind(p, 0, rise); const pr = B + 6 + 34 * (1 - out(seg(t, .1, .4))); image(tub, mid + 46, pr, 1, 1, B + 6); image(crate, mid - 46, pr, 1, 1, B + 6);
-        if (u >= 0) drawBowl(u, i);
+        const i = Math.min(N - 1, Math.floor(Math.max(0, t - T0) / D)), u = (t - T0) / D - i; counter(); const S2 = him(0);
+        // tub and crate pop up with him, give a little when he digs in
+        const up = seg(t, .46, .72), pr = B + 6 + 34 * (1 - Act.EASE.back(up)), dig = (a, b) => u > a && u < b ? 1 : 0;
+        image(tub, mid + 46 + dig(.115, .14) - dig(.14, .165), pr, 1 + .05 * dig(.115, .15), 1 - .06 * dig(.115, .15), B + 6); image(crate, mid - 46 - dig(.445, .47) + dig(.615, .64), pr, 1, 1 - .05 * (dig(.44, .47) + dig(.61, .64)), B + 6);
+        if (u >= 0) drawBowl(u, i, S2.at && S2.at.tool);
         const m = u < 0 ? '' : i + ''; if (m !== shown){ shown = m; const it = o.items[+m]; now.innerHTML = m === '' ? '' : `<b>${esc(it.label)}${it.qty > 1 ? ' ×' + it.qty : ''}</b>${N > 1 ? `<i>${+m + 1}/${N}</i>` : ''}`; }
       } else {
-        const q = t - F; counter(); behind(ending(q), bx1 * io(seg(q, .08, .42)), 0);
+        const q = t - F; counter(); him(bx1 * io(seg(q, .14, .42)));
         const sink = B + 6 + 34 * io(seg(q, 0, .22)); if (sink < B + 38){ image(tub, mid + 46, sink, 1, 1, B + 6); image(crate, mid - 46, sink, 1, 1, B + 6); }
         o.items.forEach((it, i) => { const own = i === N - 1, a = own ? .06 : .14 + i * .1, v = seg(q, a, a + .36), x1 = mid + slot(i), side = slot(i) < 0 || N > 2 && i < N / 2 - .6 ? -1 : 1, x0 = own ? mid : mid + side * (half + 40); if (!own && v <= 0) return;
-          const x = mix(x0, x1, v), y = mix(B + 10, B + 14, v) - 30 * 4 * v * (1 - v), l = seg(q, a + .36, a + .5), s = l > 0 && l < 1 ? Math.sin(l * Math.PI) : 0, w = q > 2 && q % 6 < .9 ? Math.max(0, Math.sin((q % 6 - i * .12) / .3 * Math.PI)) * (q % 6 > i * .12 && q % 6 < i * .12 + .3 ? 4 : 0) : 0;
+          const x = mix(x0, x1, v), y = mix(B + 10, B + 14, v) - (own ? 9 : 20) * 4 * v * (1 - v), l = seg(q, a + .36, a + .5), s = l > 0 && l < 1 ? Math.sin(l * Math.PI) : 0, w = q > 2 && q % 6 < .9 ? Math.max(0, Math.sin((q % 6 - i * .12) / .3 * Math.PI)) * (q % 6 > i * .12 && q % 6 < i * .12 + .3 ? 4 : 0) : 0;
           if (v >= 1) shade(x1, B + 13, Math.round(S[0] * .4)); image(v < .35 && own ? bowlPic(it, LAST, WORK) : bowlPic(it, LAST, S) || bowlPic(it, LAST, WORK), x, y - w, 1 + .1 * s, 1 - .12 * s); });
-        if (pose === 3 || t - cheerAt.t < 1.2) for (let e = 0; e < 3; e++){ const v = ((t - (t - cheerAt.t < 1.2 ? cheerAt.t : F)) / 1.5 + e / 3) % 1; if (q > .5) sprite(Bear.HEART, { '#': e % 2 ? 0xFF93BE : 0xFF3F86 }, mid + bx1 + (e - 1) * 30 + Math.sin(v * 7 + e) * 3, B - 62 - 40 * v); }
+        if (pose === 3 || t - cheerAt.t < 1.2) for (let e = 0; e < 3; e++){ const v = ((t - (t - cheerAt.t < 1.2 ? cheerAt.t : F)) / 1.5 + e / 3) % 1; if (q > .5) sprite(Bear.HEART, { '#': e % 2 ? 0xFF93BE : 0xFF3F86 }, mid + bx1 + [-40, 40, -46][e] + Math.sin(v * 7 + e) * 3, B - 40 - 58 * v); }
       }
       g.putImageData(im, 0, 0); }
-    // he stands behind the counter: only paws come in front of it
-    function behind(p, x, drop){ bear(p, x); }
+    // he stands behind the counter: only paws come in front of it, and not while he is still coming up
+    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; p.hide = p.y > 58; return bear(p, x); }
 
     /* --- running it --- */
     function finale(quiet){ if (fin) return; fin = true; t = Math.max(t, F); if (quiet) t = F + 9;
       stage.classList.remove('cooking'); now.innerHTML = ''; title.innerHTML = Logo.img('line', 'ORDER COMPLETE!'); title.classList.remove('soft');
       tags.className = 'ch-tags n' + N; tags.innerHTML = o.items.map((it, i) => `<span style="left:${(mid + slot(i)) * 2}px;--i:${i}"><b class="rs-name">${esc(it.label)}</b>${it.qty > 1 ? `<em class="rs-qty" style="margin-left:${S[0] * .5}px">×${it.qty}</em>` : ''}</span>`).join('') + (o.more ? `<u class="rs-more">+${o.more}</u>` : '');
       say.innerHTML = esc(SAY(o.no, o.cups)).replace('\n', '<br>'); say.className = 'ch-say' + (N === 1 ? ' solo' : ''); say.hidden = false; place(); if (o.onDone) o.onDone(quiet); }
-    const place = () => { const w = stage.clientWidth, x = w / 2 + (N === 1 ? bx1 * 2 + 50 : 48); say.style.left = Math.max(4, Math.min(x, w - 6 - say.offsetWidth)) + 'px'; };        // beside his head, never off the screen
+    const place = () => { const w = stage.clientWidth, x = w / 2 + (N === 1 ? bx1 * 2 : 0) + 58; say.style.left = Math.max(4, Math.min(x, w - 6 - say.offsetWidth)) + 'px'; };        // beside his head, never off the screen
     function step(){
       if (me.dead || !stage.isConnected || !cv.isConnected) return; const n = performance.now(), dt = Math.min(.13, (n - last) / 1000); last = n;
       const r = stage.getBoundingClientRect(), seen = !document.hidden && r.bottom > 0;
       if (seen){ const i = Math.min(N - 1, Math.floor(Math.max(0, t - T0) / D)); let go = true;
         if (!fin && t >= T0 && held < 2){ if (!bowlPic(o.items[i], 0, WORK) || !bowlPic(o.items[i], 1, WORK)){ held += dt; go = false; } }          // slow phone: wait for the cup to be painted
         if (go) t += dt; if (!fin && t >= F) finale(); draw(); }
-      setTimeout(step, seen ? fin && t - F > 2 && t - cheerAt.t > 1.2 ? 125 : 62 : 400); }
-    stage.onclick = () => { if (!fin) return finale(); if (t - F > 1.2 && t - cheerAt.t > 1){ cheerAt.t = t; say.textContent = HI[f % HI.length]; say.classList.remove('hi'); void say.offsetWidth; say.classList.add('hi'); place(); } };
+      setTimeout(step, seen ? fin && t - F > 2 && t - cheerAt.t > 1.6 ? 80 : 45 : 400); }
+    stage.onclick = () => { if (!fin) return finale(); if (t - F > 1.7 && t - cheerAt.t > 1.5){ cheerAt.t = t; say.textContent = HI[f % HI.length]; say.classList.remove('hi'); void say.offsetWidth; say.classList.add('hi'); place(); } };
     title.innerHTML = Logo.img('line', 'NOW COOKING'); title.classList.add('soft'); last = performance.now();
     if (REDUCE || o.seen){ finale(true); const wait = () => { if (me.dead || !stage.isConnected) return; draw(); if (o.items.some(it => !bowlPic(it, LAST, S))) setTimeout(wait, 80); else if (!REDUCE) step(); }; wait(); } else step(); }
   return { mount };
