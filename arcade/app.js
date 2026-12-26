@@ -429,7 +429,7 @@ function openItem(menuId, idx){
       <div class="stepper"><button id="qm" aria-label="ลดจำนวน" onclick="setQty(-1)">−</button><span id="qv">1</span><button aria-label="เพิ่มจำนวน" onclick="setQty(1)">+</button></div></div></div>
     <div class="sheet-bar"><button class="btn" id="addBtn" onclick="commitItem()"><span id="addLbl"></span><span id="addPrice"></span></button></div>`;
   $('itemSheet').scrollTop = 0; show('itemSheet');
-  Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false;
+  Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {}
   if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
 }
 let stageQuiet = false;
@@ -495,28 +495,30 @@ function pickItemRound(i){
   if (k >= 0) draft.days.splice(k, 1); else { draft.days.push(r); draft.dq[r] = draft.dq[r] || draft.qty; }
   draft.days.sort((a, b) => C.rounds.indexOf(a) - C.rounds.indexOf(b));
   draft.round = draft.days[0] || '';
-  refreshItem();
+  refreshItem(); if (k < 0) bearFeels('ok');
 }
-function setDayQty(i, d){ const r = C.rounds[i]; if (r === undefined) return; draft.dq[r] = Math.max(1, Math.min(C.maxCups || 50, (draft.dq[r] || 1) + d)); refreshItem(); }
+function setDayQty(i, d){ const r = C.rounds[i]; if (r === undefined) return; if (d > 0 ? (draft.dq[r] || 1) < (C.maxCups || 50) : (draft.dq[r] || 1) > 1) bearFeels(d > 0 ? 'more' : 'less'); draft.dq[r] = Math.max(1, Math.min(C.maxCups || 50, (draft.dq[r] || 1) + d)); refreshItem(); }
 function toggleFruit(i){
   const name = availFruits()[i].name, k = draft.fruits.indexOf(name), m = menuOf(draft.menuId);
   if (k >= 0) draft.fruits.splice(k,1); else if (draft.fruits.length < m.fruitPick) draft.fruits.push(name); else return;
   const b = $('fc'+i); b.classList.remove('pop'); b.getBoundingClientRect(); b.classList.add('pop');
   refreshItem();
-  if (k < 0){ const n = draft.fruits.length; Stage.pop(n >= m.fruitPick ? 'PERFECT!' : ['NICE!', 'GREAT!', 'SUPER!'][Math.min(2, n - 1)], true); }      // combo word for each fruit picked
+  if (k < 0){ const n = draft.fruits.length; Stage.pop(n >= m.fruitPick ? 'PERFECT!' : ['NICE!', 'GREAT!', 'SUPER!'][Math.min(2, n - 1)], true); bearFeels('fruit', { full: n >= m.fruitPick }); }      // combo word for each fruit picked
+  else bearFeels(draft.fruits.length ? 'remove' : 'empty');
 }
 const piecesOf = m => { const z = m && sizeOf(m, draft && draft.size); return z ? (parseInt(z.name, 10) || 2) : 0; };
 function pickSize(i){
   const m = menuOf(draft.menuId), z = m.sizes[i]; if (!z) return;
   const was = draft.size; draft.size = z.id;
   const b = $('sz' + i); if (b){ b.classList.remove('pop'); b.getBoundingClientRect(); b.classList.add('pop'); }
-  refreshItem(); if (was !== z.id) Stage.pop(z.name + '!');
+  refreshItem(); if (was !== z.id){ Stage.pop(z.name + '!'); bearFeels((parseInt(z.name, 10) || 0) > (parseInt((sizeOf(m, was) || {}).name, 10) || 0) && was ? 'more' : was ? 'less' : 'ok'); }
 }
 function stepAddon(id, d){ const a = addonOf(id), n = draft.addons[id] || 0;
   const v = d === 0 ? (n ? 0 : 1) : Math.max(0, Math.min(a.max, n + d));
-  if (v && !n && needsScoop(a) && !scoopCount()){ needScoopAlert(a); return; }     // extra fruit only on top of an extra scoop
+  if (v && !n && needsScoop(a) && !scoopCount()){ needScoopAlert(a); bearFeels('no'); return; }     // extra fruit only on top of an extra scoop
   if (v) draft.addons[id] = v; else delete draft.addons[id];
   if (v > n) Stage.pop({ scoop: '+1 Scoop', banana: '+กล้วย', xfruit: 'ผลไม้ x2!', syrup: 'ราดซอส~' }[addonKind(a)] || '+' + a.name);
+  if (v !== n) bearFeels(v < n ? 'remove' : { scoop: 'scoop', syrup: 'syrup' }[addonKind(a)] || 'extra', { n: v });
   if (addonKind(a) === 'scoop' && draft.reward && v < 1){ draft.reward = 0; pxToast('ยกเลิกการใช้สิทธิ์แล้ว', 'สิทธิ์ Scoop ฟรียังอยู่ ใช้ทีหลังได้'); }
   if (addonKind(a) === 'scoop' && !scoopCount()){                                  // last scoop taken off: extra fruit goes too
     const gone = addonsFor(menuOf(draft.menuId)).filter(x => needsScoop(x) && draft.addons[x.id]);
@@ -542,13 +544,13 @@ function pxToast(title, sub, head){
 }
 function setQty(d){
   if (draft.reward && d > 0){ pxToast('ใช้สิทธิ์ได้ 1 ถ้วยต่อ 1 สิทธิ์', 'อยากได้หลายถ้วย ใส่ถ้วยนี้ก่อน แล้วสั่งถ้วยอื่นเพิ่มนะ'); return; }
-  draft.qty = Math.max(1, Math.min(C.maxCups || 50, draft.qty + d)); refreshItem(); }
+  const was = draft.qty; draft.qty = Math.max(1, Math.min(C.maxCups || 50, draft.qty + d)); refreshItem(); if (draft.qty !== was) bearFeels(draft.qty > was ? 'more' : 'less'); }
 function commitItem(){
   if (!C.open) { bump('itemClosed'); return; }      // closed: look around freely, but nothing goes in the cart
   const mm = menuOf(draft.menuId), needSize = !!(mm.sizes && mm.sizes.length) && !sizeOf(mm, draft.size);
   const needFruit = mm.fruitPick > 0 && !draft.fruits.length;
   const needDay = C.rounds.length && !okRound(draft.round);
-  if (needSize || needFruit || needDay){ if (needDay) bump('dayBox', !needFruit && !needSize); if (needFruit) bump('fruitBox', !needSize); if (needSize) bump('sizeBox', true); return; }
+  if (needSize || needFruit || needDay){ bearFeels('no'); if (needDay) bump('dayBox', !needFruit && !needSize); if (needFruit) bump('fruitBox', !needSize); if (needSize) bump('sizeBox', true); return; }
   info.lastRound = draft.round;
   const clean = x => { const c = JSON.parse(JSON.stringify(x)); delete c.days; delete c.dq; return c; };
   if (editIndex >= 0) cart[editIndex] = clean(draft);

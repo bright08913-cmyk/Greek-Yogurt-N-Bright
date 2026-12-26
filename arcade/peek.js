@@ -1,0 +1,86 @@
+/* ---- Peek: the bear sneaks up beside the bowl on the item page and reacts to what goes in and out ----
+   He stands behind the table, so only what is above its edge shows; the bowl is drawn in front of him.
+   Peek.open(hero) · Peek.react(what, info) · Peek.close().  Tracks are written for his place on the right (the bowl is to his left) and mirrored on the left. */
+const Peek = (() => {
+  const EDGE = 60, SLIM = 9, hx = h => parseInt(h.slice(1), 16), clamp = v => Math.max(0, Math.min(1, v)), O = Object.assign;            // EDGE = table edge, css px from the bottom of the picture
+  let cv = null, g = null, hero = null, W = 0, H = 0, im = null, px = null, side = 1, t = 0, last = 0, gen = 0, act = null, emote = null, busy = 0, spin = 0, turnWas = 0, slim = 0, turnN = 0;
+  const now = () => performance.now() / 1000;
+  // paws on the table edge; y = how far he is down (34: chin on the table, 18: up to the scarf)
+  const PAWS = { L: { x: -21, y: -2 }, R: { x: 22, y: -2 } }, AT = { look: [-1, .6], head: { turn: -.5, nod: .2 } };
+  const K = (time, y, p, ease) => [time, Act.over(Act.over({ y }, PAWS), p || {}), ease], tr = (len, keys) => ({ len, f: Act.track(keys) });
+  const CLAP = a => ({ L: { x: -a, y: -5, wrist: -.2, hand: 'flat' }, R: { x: a, y: -5, wrist: .2, hand: 'flat' } }), GLAD = { eye: 'happy', mouth: 'grin', blush: 1 };
+  const DROOP = { ear: { l: -.5, r: .5 }, brow: -1, mouth: 'sad' }, PUMP = d => ({ L: { x: -38, y: -56 + d, hand: 'open' }, R: { x: 17, y: -20 + d, hand: 'fist' } }), SQUISH = { L: { x: -24, y: -19, wrist: .5 }, R: { x: 24, y: -19, wrist: -.5 } };
+
+  /* resting, by mood: 0 nothing picked yet (hungry, hopeful) · 1 something in the bowl · 2 full bowl */
+  const REST = [
+    tr(7.2, [K(0, 34, AT), K(1.7, 35, O({ mouth: 'yum' }, AT)), K(2.4, 34, O({ mouth: 'yum' }, AT)), K(2.8, 32, { look: [0, .1], head: { rot: .1 }, browUp: .8, mouth: 'smile' }, 'back'), K(4.6, 33, { look: [0, .1], head: { rot: .13 }, browUp: .8, mouth: 'smile' }), K(5.1, 36, { look: [-1, .7], head: { turn: -.7, rot: -.06, nod: .5 } }), K(7.2, 34, AT)]),
+    tr(6, [K(0, 33, AT), K(1.5, 32, { look: [-1, .6], head: { turn: -.5, rot: -.09 }, mouth: 'smile' }), K(2.1, 30, { look: [0, 0], head: { rot: .09 }, eye: 'wink', mouth: 'grin' }, 'back'), K(3, 31, { look: [0, 0], head: { rot: .09 }, eye: 'wink', mouth: 'grin' }), K(3.6, 33, { look: [-1, .7], head: { turn: -.6, nod: .4 }, mouth: 'yum' }), K(4.6, 34, { look: [-1, .7], head: { turn: -.6, nod: .4 }, mouth: 'yum' }), K(6, 33, AT)]),
+    tr(3.6, [K(0, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD)), K(.9, 27, O({ head: { rot: 0 } }, GLAD)), K(1.8, 30, O({ head: { rot: .13, x: 2 }, lean: 2 }, GLAD)), K(2.7, 27, O({ head: { rot: 0 } }, GLAD)), K(3.6, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD))])];
+  const UNDER = { L: { x: -21, y: 20 }, R: { x: 22, y: 20 } };
+  /* what he does when … ([emote, when] is the little bubble) */
+  const ACTS = {
+    sneak: () => tr(2.1, [[0, O({ y: 116 }, UNDER)], [.3, O({ y: 74 }, UNDER), 'out'], [.62, O({ y: 76 }, UNDER)], [.85, O({ y: 57, eye: 'wide', browUp: 1, look: [-1, .2] }, UNDER), 'out'], K(1.12, 50, { eye: 'wide', browUp: 1, look: [-1, .3], head: { turn: -.5 } }), K(1.45, 49, { eye: 'wide', browUp: 1, look: [.2, 0], head: { rot: .07 } }), K(1.75, 30, O({ mouth: 'open', browUp: .6 }, AT), 'back'), K(2.1, 34, AT)]),
+    // three ways to be happy about fruit, so it is never the same twice in a row
+    fruit0: () => [tr(1.75, [K(0, 33, AT), K(.12, 36, { sq: .4, look: [-.8, -1], eye: 'wide', browUp: 1, mouth: 'o', head: { nod: -.4 } }), K(.42, 25, { look: [-1, .3], eye: 'wide', browUp: 1, mouth: 'o', head: { turn: -.4 } }, 'out'), K(.62, 18, { sq: -.4, look: [-1, .7], eye: 'sparkle', browUp: .6, mouth: 'open', blush: 1, head: { turn: -.4 } }, 'back'), K(1.1, 22, O({ head: { nod: .7, rot: -.05 } }, GLAD)), K(1.4, 21, O({ head: { nod: -.1, rot: -.05 } }, GLAD)), K(1.75, 32, AT)]), 'star', .6],
+    fruit1: () => [tr(1.8, [K(0, 33, AT), K(.12, 35, { look: [-.8, -1], eye: 'wide', browUp: 1, mouth: 'o', head: { nod: -.4 } }), K(.5, 17, O({}, GLAD, CLAP(17)), 'out'), K(.62, 14, O({}, GLAD, CLAP(7)), 'in'), K(.76, 17, O({}, GLAD, CLAP(16))), K(.88, 14, O({}, GLAD, CLAP(7)), 'in'), K(1.02, 17, O({}, GLAD, CLAP(16))), K(1.14, 14, O({}, GLAD, CLAP(7)), 'in'), K(1.4, 18, O({}, GLAD, CLAP(14))), K(1.8, 32, AT)]), 'note', .6],
+    fruit2: () => [tr(1.8, [K(0, 33, AT), K(.14, 34, { look: [-.8, -1], browUp: 1, mouth: 'open', head: { nod: -.5 } }), K(.46, 28, { look: [-1, .8], browUp: .5, mouth: 'yum', head: { turn: -.7, nod: .5 } }), K(.8, 24, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: -.14 } }, 'back'), K(1.1, 24, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: .1 } }), K(1.4, 24, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: -.1 } }), K(1.8, 32, AT)]), 'heart', .7],
+    full: () => [tr(2.6, [K(0, 33, AT), K(.14, 40, { sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }), K(.4, 13, O({ sq: -.4, shL: 3 }, GLAD, PUMP(-4)), 'out'), K(.6, 20, O({ sq: .4 }, GLAD, { mouth: 'open' }, PUMP(5)), 'in'), K(.82, 13, O({ sq: -.3, head: { rot: -.08 } }, GLAD, PUMP(-3)), 'out'), K(1.05, 19, O({ sq: .3 }, GLAD, SQUISH), 'in'), K(1.35, 17, O({ head: { rot: .13 }, lean: 2 }, GLAD, { mouth: 'smile' }, SQUISH)), K(1.75, 17, O({ head: { rot: -.13 }, lean: -2 }, GLAD, { mouth: 'smile' }, SQUISH)), K(2.1, 18, O({ head: { rot: .1 } }, GLAD, { mouth: 'smile' }, SQUISH)), K(2.6, 30, O({ head: { rot: -.13, x: -2 }, lean: -2 }, GLAD))]), 'heart', .5],
+    remove: () => [tr(2.5, [K(0, 32, AT), K(.1, 29, { eye: 'wide', browUp: 1, brow: -.6, mouth: 'o', look: [-1, .2], hat: { y: -3 } }, 'hit'), K(.42, 30, { eye: 'wide', browUp: 1, brow: -.6, mouth: 'o', look: [-1, -.4] }), K(.85, 37, O({ look: [-1, .8], eye: 'half', head: { rot: -.12, nod: .8 } }, DROOP)), K(1.7, 38, O({ look: [-1, .8], eye: 'half', head: { rot: -.12, nod: .9 } }, DROOP)), K(2, 40, { look: [.1, 0], brow: -.7, mouth: 'smile', head: { rot: .06 } }), K(2.5, 34, AT)]), 'drop', .8],
+    empty: () => [tr(3.4, [K(0, 32, AT), K(.1, 29, { eye: 'wide', browUp: 1, brow: -.8, mouth: 'o', look: [-1, .2] }, 'hit'), K(.4, 30, { eye: 'wide', browUp: 1, brow: -.8, mouth: 'o', look: [-1, .5] }), K(.8, 38, O({ look: [-1, .8], eye: 'half', head: { nod: .8, rot: -.1 } }, DROOP)), K(1.3, 32, O({ look: [0, -.2], eye: 'sparkle', head: { rot: .12 } }, DROOP), 'back'), K(2.8, 33, O({ look: [0, -.2], eye: 'sparkle', head: { rot: .15 } }, DROOP)), K(3.4, 34, AT)]), 'dots', 1.4],
+    scoop: n => [n > 3 ? tr(1.9, [K(0, 33, AT), K(.12, 37, { sq: .5, eye: 'focus' }), K(.36, 21, { sq: -.6, eye: 'wide', browUp: 1, mouth: 'open', look: [-1, -.2], hat: { y: -10, rot: .12 } }, 'out'), K(1, 22, { eye: 'wide', browUp: 1, mouth: 'open', look: [-1, 0], hat: { y: -8, rot: .1 } }), K(1.2, 27, { sq: .4, eye: 'blink', mouth: 'grin', hat: { y: 1 } }, 'in'), K(1.9, 32, AT)]) : tr(1.6, [K(0, 33, AT), K(.12, 35, { look: [-.8, -.8], browUp: 1, mouth: 'o' }), K(.45, 20, { eye: 'sparkle', mouth: 'yum', blush: 1, look: [-1, .4], browUp: .6, head: { turn: -.3 } }, 'back'), K(1.1, 22, { eye: 'sparkle', mouth: 'yum', blush: 1, look: [-1, .4], head: { rot: -.1, turn: -.3 } }), K(1.6, 32, AT)]), n > 3 ? 'bang' : 'star', .4],
+    syrup: () => [tr(2.1, [K(0, 33, AT), K(.2, 28, { look: [-1, -.8], browUp: 1, mouth: 'open', head: { rot: -.1, nod: -.4 } }), K(.6, 27, { look: [-.4, -.2], browUp: .8, mouth: 'open', head: { rot: .12 } }), K(1, 24, { look: [-1, .6], eye: 'sparkle', mouth: 'yum', blush: 1, head: { rot: -.12 } }, 'back'), K(1.6, 25, { eye: 'happy', mouth: 'yum', blush: 1, head: { rot: .08 } }), K(2.1, 32, AT)]), 'heart', .9],
+    extra: () => ACTS.fruit1(), more: () => [tr(1.8, [K(0, 33, AT), K(.12, 36, { sq: .5, eye: 'focus' }), K(.36, 19, { sq: -.5, eye: 'wide', browUp: 1, mouth: 'open', look: [-1, .3] }, 'out'), K(.8, 20, { eye: 'wide', browUp: 1, mouth: 'open', look: [-1, .3], head: { rot: -.08 } }), K(1.2, 23, GLAD), K(1.8, 32, AT)]), 'bang', .35],
+    less: () => [tr(1.5, [K(0, 33, AT), K(.2, 30, { look: [-1, .5], browUp: 1, brow: -.4, mouth: 'o', head: { rot: -.08 } }), K(.7, 34, { look: [0, 0], browUp: .5, brow: -.4, mouth: 'smile', head: { rot: .14 }, shL: 3, shR: 3 }), K(1.5, 34, AT)]), 'dots', .3],
+    no: () => [tr(1.7, [K(0, 33, AT), ...[.12, .3, .48, .66, .84].map((q, i) => K(q, 28, { look: [0, .1], brow: -.4, browUp: .5, mouth: i % 2 ? 'o' : 'talk', head: { rot: (i % 2 ? 1 : -1) * .13, turn: (i % 2 ? 1 : -1) * .7 } })), K(1.15, 30, { look: [-.2, 1], mouth: 'smile', head: { nod: .8 } }), K(1.7, 33, AT)]), 'bang', .1],
+    ok: () => [tr(1.7, [K(0, 33, AT), K(.12, 36, { sq: .4 }), K(.38, 22, { eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.12 }, R: { x: 36, y: -24, hand: 'thumb' } }, 'back'), K(1.15, 23, { eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.09 }, R: { x: 36, y: -23, hand: 'thumb' } }), K(1.7, 33, AT)]), 'note', .4],
+    duck: () => tr(.5, [K(0, 33, { eye: 'wide', browUp: 1, mouth: 'o' }), K(.14, 30, { eye: 'wide', browUp: 1, mouth: 'o', look: [0, 0], hat: { y: -5 } }, 'hit'), [.5, O({ y: 116 }, UNDER), 'in']]),
+    dizzy: () => [tr(1.9, [K(0, 30, AT), ...[.2, .5, .8, 1.1].map((q, i) => K(q, 30, { eye: 'half', brow: -.5, mouth: 'o', look: [i % 2 ? 1 : -1, i > 1 ? .6 : -.6], head: { x: i % 2 ? 4 : -4, rot: (i % 2 ? 1 : -1) * .16 } })), K(1.35, 32, { eye: 'blink', mouth: 'effort' }), K(1.9, 33, AT)]), 'dots', .3] };
+
+  const mood = () => { if (!draft) return 0; const m = menuOf(draft.menuId), n = draft.fruits.length, k = Object.keys(draft.addons || {}).length; return m.fruitPick ? n >= m.fruitPick ? 2 : n || k ? 1 : 0 : 1; };
+  const flip = p => side > 0 ? p : O({}, p, { lean: -p.lean, tw: -p.tw, scarf: -p.scarf, shL: p.shR, shR: p.shL, head: O({}, p.head, { x: -p.head.x, rot: -p.head.rot, turn: -p.head.turn }), look: [-p.look[0], p.look[1]], hat: O({}, p.hat, { x: -p.hat.x, rot: -p.hat.rot }), ear: { l: -p.ear.r, r: -p.ear.l },
+    L: O({}, p.R, { x: -p.R.x }, p.R.wrist === undefined ? {} : { wrist: -p.R.wrist }), R: O({}, p.L, { x: -p.L.x }, p.L.wrist === undefined ? {} : { wrist: -p.L.wrist }) });
+  // the pose at a moment: what he is doing, blended in from where he was; then back to resting
+  function at(T){ const rest = () => { const r = REST[mood()]; return r.f(Math.max(0, T - (act ? act.t0 + act.len : 0)) % r.len); }; if (!act) return Act.over(Act.BASE, rest());
+    if (T < act.t0) return act.from; const u = T - act.t0; let p = u < act.len ? act.f(u) : rest(); if (u >= act.len && u < act.len + .3) p = Act.mix(act.f(act.len), p, Act.EASE.io((u - act.len) / .3)); return u < .11 ? Act.mix(act.from, p, u / .11) : p; }
+  function play(a, e, when){ const from = act || t ? at(t) : Act.over(Act.BASE, O({ y: 116 }, UNDER)); act = { f: a.f, len: a.len, t0: t, from }; emote = e ? { k: e, t0: t + (when || 0) } : null; wake(); }
+
+  /* small speech-bubble signs, like in old role-playing games */
+  const SIGN = { heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], note: ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'], bang: ['..##..', '..##..', '..##..', '......', '..##..'], drop: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '..###..'], dots: ['.......', '.......', '#..#..#', '.......', '.......'] };
+  const TINT = { heart: 0xFF3F86, star: 0xF5A81C, note: 0x8A5CF0, bang: 0xF0304C, drop: 0x38A8F2, dots: 0x3A1F4E }, abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16;
+  function sign(x, y){ const u = t - emote.t0, up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up), dot = (i, j, c) => { if (i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = abgr(c); };
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const e = Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j); if (e < 2) continue; dot(X + i, Y + j, e === 2 || !i || !j || i === w - 1 || j === h - 1 ? 0x3A1F4E : 0xFFFFFF); }
+    const s = side, tx = X + (s > 0 ? w - 5 : 4); [[0, 0], [0, 1], [s, 1], [s, 2]].forEach(q => dot(tx + q[0], Y + h - 1 + q[1], q[1] ? 0x3A1F4E : 0xFFFFFF)); dot(tx + s, Y + h - 1, 0xFFFFFF); dot(tx + 2 * s, Y + h, 0x3A1F4E); dot(tx + 2 * s, Y + h + 1, 0x3A1F4E);
+    const R = SIGN[emote.k], c = TINT[emote.k], n = emote.k === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (emote.k !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); }
+
+  const place = () => Math.round(W / 2 + side * Math.min(74, W / 2 - 22));
+  function draw(){
+    px.fill(0); const hz = H - EDGE / 2, p = flip(Act.alive(at, t)); slim += ((hero.classList.contains('slim') ? SLIM : 0) - slim) * .35; p.y += slim; if (REDUCE && /blink|half/.test(p.eye) && p.mouth !== 'sad') p.eye = 'open';
+    // his eyes follow the bowl when it is being turned
+    if (Math.abs(spin) > .6 && (!act || t > act.t0 + act.len)) p.look = [Math.max(-1, Math.min(1, spin * .5)), p.look[1]];
+    const s = Bear.paint(p), cx = place(), x0 = cx - s.ox, y0 = hz - s.oy, hide = p.y > 56;
+    for (let j = 0; j < s.h; j++){ const Y = y0 + j; if (Y < 0 || Y >= H) continue; for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k], X = x0 + i; if (c < 0 || X < 0 || X >= W || j >= s.oy && (hide || !s.front[k])) continue; px[Y * W + X] = abgr(c); } }
+    if (emote){ const u = t - emote.t0; if (u > 1.7) emote = null; else if (u > 0) sign(cx - side * 31, Math.max(17, hz + p.y - 83)); }
+    g.putImageData(im, 0, 0); }
+  function fit(){ const w = Math.ceil(hero.clientWidth / 2), h = Math.ceil(hero.clientHeight / 2); if (!w || !h) return false; if (w !== W || h !== H || !im){ W = cv.width = w; H = cv.height = h; im = new ImageData(W, H); px = new Uint32Array(im.data.buffer); } return true; }
+  const alive = () => cv && cv.isConnected && sheetOpen === 'itemSheet';
+  function step(me){ if (me !== gen || !cv || !cv.isConnected) return; if (sheetOpen && sheetOpen !== 'itemSheet' || !sheetOpen) return close(); const n = now(), dt = Math.min(.13, n - last); last = n;
+    if (!document.hidden && fit()){ t += dt; const q = Stage.state().turn, v = (q - turnWas) / Math.max(.03, dt); turnWas = q; spin = spin * .6 + Math.max(-9, Math.min(9, v)) * .4; turnN = Math.abs(v) > 5 ? turnN + dt : Math.max(0, turnN - dt); if (turnN > .55 && t > busy){ turnN = 0; busy = t + 4; play(...ACTS.dizzy()); } draw(); }
+    const on = act && t < act.t0 + act.len + .3 || emote || Math.abs(spin) > .6 || Math.abs((hero.classList.contains('slim') ? SLIM : 0) - slim) > .4; setTimeout(() => step(me), document.hidden ? 400 : on ? 48 : 95); }
+  function wake(){ if (REDUCE && cv && fit()){ const keep = t; t = act.t0 + act.len * .5; draw(); const me = gen; setTimeout(() => { if (me === gen && alive()){ t = keep + act.len + 5; emote = null; draw(); } }, 1600); } }
+
+  function open(h){
+    close(); hero = h; cv = document.createElement('canvas'); cv.className = 'peek'; cv.setAttribute('aria-hidden', 'true'); hero.insertBefore(cv, hero.querySelector('#stage3')); g = cv.getContext('2d'); W = H = 0; im = null; side = 1; t = 0; act = null; emote = null; busy = 0; spin = turnN = slim = 0; turnWas = 0;
+    const me = ++gen, start = () => { if (me !== gen || !cv || !cv.isConnected) return; if (!fit()) return setTimeout(start, 120); last = now(); if (REDUCE){ t = 9; act = null; draw(); return; } play(ACTS.sneak()); step(me); };
+    setTimeout(start, REDUCE ? 0 : 750);
+    // a tap on him: he ducks and comes up on the other side
+    let dx = 0, dy = 0; hero.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; });
+    hero.addEventListener('click', e => { if (!alive() || e.target.closest('button') || Math.hypot(e.clientX - dx, e.clientY - dy) > 8 || !im || t < busy) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / 2 - place(), y = (e.clientY - r.top) / 2, hz = H - EDGE / 2; if (Math.abs(x) > 28 || y > hz + 4 || y < hz - 72 || x * side < -14 && y > hz - 45) return;
+      if (REDUCE) return react('ok'); busy = t + 3; play(ACTS.duck()); const k = gen; setTimeout(() => { if (k !== gen || !alive()) return; side = -side; act = null; t += .01; act = { f: ACTS.sneak().f, len: 2.1, t0: t, from: Act.over(Act.BASE, O({ y: 116 }, UNDER)) }; emote = { k: 'heart', t0: t + 1.7 }; }, 620); }); }
+  function close(){ gen++; if (cv && cv.parentElement) cv.remove(); cv = null; act = null; emote = null; }
+  let variety = 0;
+  function react(what, info){ if (!cv || !cv.isConnected || !im) return; info = info || {};
+    const a = what === 'fruit' ? (info.full ? ACTS.full() : ACTS['fruit' + variety++ % 3]()) : ACTS[what] ? ACTS[what](info.n) : null; if (a) play(...(Array.isArray(a) ? a : [a])); }
+  return { open, close, react, state: () => ({ on: !!cv, side, y: cv && im ? Math.round(at(t).y) : null, eye: cv && im ? at(t).eye : null, mouth: cv && im ? at(t).mouth : null, emote: emote && emote.k, t: +t.toFixed(2) }) };
+})();
+// the mascot must never get in the way of ordering
+const bearFeels = (what, info) => { try { Peek.react(what, info); } catch (e) {} };

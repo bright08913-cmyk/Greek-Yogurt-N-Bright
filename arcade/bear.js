@@ -62,7 +62,7 @@ const Bear = (() => {
     happy: ['...XXX...', '.XXXXXXX.', 'XXX...XXX', 'XX.....XX'], blink: ['XX.....XX', '.XXXXXXX.', '...XXX...'] };
   const BROW = [[-1, -1, -1, 0, 0, 1, 1], [0, -1, -1, -1, 0, 0, 1], [0, -1, -1, -1, -1, 0, 0], [1, 0, 0, -1, -1, -1, -1], [2, 1, 1, 0, 0, -1, -1]];     // from the nose outwards: worried … determined
   const NOSE = ['.XXXXXXX.', 'XXuuuXXXX', 'XXXXXXXXX', '.XXXXXXX.', '...XXX...'];
-  const MOUTH = { smile: ['X.....X.....X', 'XX...XXX...XX', '.XXXXX.XXXXX.'], open: ['XXXXXXXXXXX', 'XwwwwwwwwwX', 'XrrrrrrrrrX', '.XrrttttrX.', '..XttttXX..', '...XXXX....'], grin: ['X...........X', 'XXXXXXXXXXXXX', 'XwwwwwwwwwwwX', 'XrwwwwwwwwwrX', '.XrrrrrrrrrX.', '.XrrtttttrrX.', '..XtttttttX..', '...XXXXXXX...'], o: ['.XXX.', 'XrrrX', 'XrrrX', 'XrttX', '.XXX.'],
+  const MOUTH = { sad: ['...XXXXX...', '.XXX...XXX.', 'XX.......XX'], smile: ['X.....X.....X', 'XX...XXX...XX', '.XXXXX.XXXXX.'], open: ['XXXXXXXXXXX', 'XwwwwwwwwwX', 'XrrrrrrrrrX', '.XrrttttrX.', '..XttttXX..', '...XXXX....'], grin: ['X...........X', 'XXXXXXXXXXXXX', 'XwwwwwwwwwwwX', 'XrwwwwwwwwwrX', '.XrrrrrrrrrX.', '.XrrtttttrrX.', '..XtttttttX..', '...XXXXXXX...'], o: ['.XXX.', 'XrrrX', 'XrrrX', 'XrttX', '.XXX.'],
     yum: ['X.....X.....X', 'XX...XXX...XX', '.XXXXX.XXXXXX', '.......XttttX', '.......XtttpX', '........XXXX.'], effort: ['.XXXXXXXXX.', 'XwwXwwXwwwX', 'XwwXwwXwwwX', '.XXXXXXXXX.'], talk: ['XXXXXXXXX', 'XrrrrrrrX', '.XrtttrX.', '..XXXXX..'] };
   const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
   const STAR = ['...a...', '..aab..', 'aaaaabb', '.aaabb.', '.ab.bb.'], GOLD = { a: 0xFFE070, b: 0xF5A81C, c: 0xB96A1C, h: 0xFFF6C8 };
