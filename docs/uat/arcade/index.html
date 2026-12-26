@@ -45,11 +45,20 @@
   /* ---------- the title screen ---------- */
   .sc-in{position:absolute;inset:0;overflow:hidden}
   .sc-cv{display:block;width:100%;height:100%}
-  .attract{position:relative;height:calc(228px + env(safe-area-inset-top));margin:0 -16px}
-  .at-logo{position:absolute;left:0;right:0;top:calc(18px + env(safe-area-inset-top));z-index:3;margin:0;padding-left:12px;display:flex;pointer-events:none}
+  .attract{--mk:2px;--top:env(safe-area-inset-top);position:relative;height:calc(var(--mk)*122 + 36px + var(--top));margin:0 -16px}
+  /* the living logo: 124 × 122 sprite pixels, the name lies over the lower part of the ring */
+  .mk{position:absolute;left:calc(118px - var(--mk)*62);top:var(--top);width:calc(var(--mk)*124);height:calc(var(--mk)*122);z-index:3}
+  .mk-cv{display:block;width:100%;height:100%;image-rendering:pixelated}
+  .mk-btn{position:absolute;inset:4% 6% 0;border:0;background:none;padding:0;cursor:pointer;touch-action:pan-y;z-index:4;-webkit-tap-highlight-color:transparent}
+  .mk-btn:focus-visible{outline:3px dashed #fff;outline-offset:-3px}
+  .at-logo{position:absolute;left:-20px;right:-20px;bottom:0;margin:0;display:flex;justify-content:center;pointer-events:none;z-index:1}
+  .at-logo.bop{animation:bop .5s steps(1)}
+  @keyframes bop{0%{transform:scale(1.06,.9)}20%{transform:translateY(-8px) scale(.97,1.05)}40%{transform:translateY(-10px)}60%{transform:translateY(-4px)}80%{transform:scale(1.04,.95)}}
+  .mk-pop{position:absolute;left:76%;top:calc(52px + var(--top));z-index:5;font-family:var(--arc);font-weight:400;font-size:14px;line-height:1.2;color:#FFE032;text-shadow:var(--edge),3px 3px 0 var(--ink);white-space:nowrap;pointer-events:none;animation:pop3 .95s steps(12) both}
+  .mk-say.ch-say{left:calc(118px + var(--mk)*32);top:calc(46px + var(--top))}
   .logo{width:var(--lw,212px);max-width:calc(100vw - 28px);height:auto}
-  .at-logo .logo{max-width:min(58vw,300px)}
-  .at-round{position:absolute;left:20px;top:calc(126px + env(safe-area-inset-top));z-index:3;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;border:4px solid transparent;border-image:var(--f-tagGold);background:var(--b-tagGold) padding-box;padding:1px 5px 2px}
+  .at-logo .logo{max-width:none}
+  .at-round{position:absolute;right:14px;top:calc(14px + var(--top));z-index:3;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;border:4px solid transparent;border-image:var(--f-tagGold);background:var(--b-tagGold) padding-box;padding:1px 5px 2px}
   .is-bowl{position:absolute;left:76%;bottom:44px;width:168px;height:148px;margin-left:-84px;border:0;background:none;padding:0;cursor:pointer;z-index:2}
   .is-bowl img{display:block;transform-origin:50% 96%}
   .idle,.is-q img,.sp-bowl,.bigq{animation:idle 1s steps(1) infinite}
@@ -68,7 +77,7 @@
   @keyframes blink{50%{filter:brightness(1.18) saturate(.45)}}
   .pl-go{position:relative;width:32px;height:32px;border:6px solid transparent;border-image:var(--f-goldS);background:var(--b-goldS) padding-box;flex:none}
   .pl-go::before{content:'';position:absolute;left:5px;top:3px;width:10px;height:12px;background:var(--ink);clip-path:polygon(0 0,34% 0,34% 15%,67% 15%,67% 29%,100% 29%,100% 71%,67% 71%,67% 86%,34% 86%,34% 100%,0 100%)}
-  @media (max-width:359px){.at-logo{padding-left:6px}.at-logo .logo{width:calc(var(--lw,212px) * .75)}.at-round{left:12px;top:calc(100px + env(safe-area-inset-top))}.is-bowl{width:126px;height:111px;margin-left:-63px}.is-bowl img{width:126px;height:111px}.is-q img{width:84px;height:84px}.plate{gap:8px;padding:2px 3px 5px}.pl-t b{font-size:22px}.pl-t small{gap:0 8px}}
+  @media (max-width:359px){.attract{--mk:1.5px}.mk{left:calc(86px - var(--mk)*62)}.at-logo .logo{width:calc(var(--lw,212px) * .75)}.at-round{right:10px;font-size:11px}.mk-pop{font-size:12px}.mk-say.ch-say{left:calc(86px + var(--mk)*32);top:calc(41px + var(--top))}.is-bowl{width:126px;height:111px;margin-left:-63px}.is-bowl img{width:126px;height:111px}.is-q img{width:84px;height:84px}.plate{gap:8px;padding:2px 3px 5px}.pl-t b{font-size:22px}.pl-t small{gap:0 8px}}
   .page{padding-top:43px}
   .kicker{font-family:var(--arc);font-size:10px;line-height:1.4;color:var(--pink-dark)}
   h2.hello{margin:4px 0 0;font-size:24px;line-height:1.3;font-weight:700}
@@ -388,6 +397,28 @@
   .st-note{display:flex;align-items:center;gap:7px;justify-content:center;font-size:12.5px;line-height:1.4;color:var(--muted)}
   .st-note img{width:24px;height:24px;flex:none;object-fit:contain}
   .uat-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  /* after an order: the card, the bear on its edge, the stamp */
+  .aw{position:relative;width:100%;max-width:336px;margin-top:142px}
+  .aw-wrap{padding:8px 18px}
+  .aw .sp{max-height:calc(100vh - 166px)}
+  .aw .sp-top{padding-top:25px}
+  .aw-bear{position:absolute;left:50%;bottom:calc(100% - 27px);width:232px;height:176px;margin-left:-116px;z-index:3;pointer-events:none;image-rendering:pixelated}
+  .aw-tool{position:absolute;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:transform .1s steps(4)}
+  .aw-tool.on{opacity:1}
+  .aw .aw-n{font-family:var(--num)!important;font-weight:400;font-size:30px!important;line-height:1;color:var(--pink-dark)}
+  .aw .aw-n b{font-weight:400;font-size:38px}
+  .aw-txt b{color:var(--pink-dark)}
+  .st-slot.new img{animation:inked .2s steps(3) both}
+  @keyframes inked{0%{transform:scale(1.35);filter:brightness(1.8)}}
+  .sp.thud{animation:thud .16s steps(1)}
+  @keyframes thud{0%{transform:translateY(5px)}50%{transform:translateY(-2px)}}
+  .sp.win .sp-top{--p1:#FFC928!important;--p2:#FFE066!important}
+  .sp.win .st-slot.on{animation:winner .5s steps(1) 2}
+  @keyframes winner{0%{transform:translateY(-4px);filter:brightness(1.15)}50%{transform:none}}
+  .aw-bit{position:absolute;left:50%;top:110px;width:8px;height:8px;background:#FF4F93;box-shadow:0 0 0 2px var(--ink);z-index:4;pointer-events:none;animation:awBit .85s steps(12) both}
+  .aw-bit.b1{background:#FFE032}.aw-bit.b2{background:#38B6FF}.aw-bit.b3{background:#3ED598}
+  @keyframes awBit{from{transform:none}80%{opacity:1}to{transform:translate(var(--x),var(--y));opacity:0}}
+  .rs-hud{cursor:pointer}
   .sp-hid .sp-hero{height:128px;align-items:center}
   .hid-rows{border-image:var(--f-field);background:var(--b-field) padding-box;padding:2px 7px;font-size:14px}
   .hid-rows div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}.hid-rows b{font-family:var(--num);font-weight:400;font-size:21px;line-height:.95}
@@ -491,7 +522,7 @@
   #gate{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:#FF72AB}
   body.xmas #gate{background:#2FB673}
   .gt-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 14px;text-align:center;max-width:372px;color:#fff;font-weight:700}
-  .gt-bowl{width:192px;height:180px;margin:2px 0 0;transform-origin:50% 96%}
+  .gt-bowl{width:256px;height:280px;margin:-8px 0 0;transform-origin:50% 96%}
   .gt-name{min-height:90px;display:flex;align-items:flex-end;justify-content:center;font-size:0}
   .gt-bar{display:flex;gap:2px;border:6px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;margin-top:4px;padding:0}
   .gt-bar i{width:15px;height:12px;background:rgba(255,255,255,.14)}
@@ -526,10 +557,8 @@
   .lights i{position:relative;top:6px;width:9px;height:12px;background:var(--l);box-shadow:0 -3px 0 #0E5434,0 0 0 2px var(--ink),inset 3px 3px 0 #ffffffB0;animation:glow 1.6s steps(1) infinite}
   .lights i:nth-child(4n+1){--l:#FF3350}.lights i:nth-child(4n+2){--l:#FFD23F;animation-delay:.4s}.lights i:nth-child(4n+3){--l:#2FD37F;animation-delay:.8s}.lights i:nth-child(4n){--l:#38B6FF;animation-delay:1.2s}
   @keyframes glow{50%{filter:brightness(1.25) saturate(.45)}}
-  body.xmas .at-logo{top:calc(31px + env(safe-area-inset-top))}
-  body.xmas .at-round{top:calc(138px + env(safe-area-inset-top))}
-  body.xmas .attract{height:calc(240px + env(safe-area-inset-top))}
-  @media (max-width:359px){body.xmas .at-round{top:calc(112px + env(safe-area-inset-top))}}
+  body.xmas .attract{--top:calc(14px + env(safe-area-inset-top))}
+  body.xmas .at-round{top:calc(22px + var(--top))}
   body.xmas .menu::before{content:'';position:absolute;left:-7px;right:-7px;top:-15px;height:16px;background:var(--snowcap) left top/48px 16px repeat-x;image-rendering:pixelated;pointer-events:none;z-index:2}
   #snow{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
   #snow i{position:absolute;top:-12px;width:6px;height:6px;background:#fff;box-shadow:0 0 0 1px rgba(76,140,200,.35);animation:fall linear infinite}
@@ -558,7 +587,7 @@
 
 <div id="gate" role="status" aria-live="polite"><div class="gt-back"></div><div class="gt-in">
   <div class="gt-name">Greek Nong Bright</div>
-  <canvas class="gt-bowl" width="96" height="90" aria-hidden="true"></canvas>
+  <canvas class="gt-bowl" width="128" height="140" aria-hidden="true"></canvas>
   <div class="gt-bar" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="gt-lbl">NOW LOADING</div>
   <div class="gt-sub">กำลังโหลดเมนูล่าสุด…</div>
@@ -1069,7 +1098,7 @@ const Scene = (() => {
   const html = (kind, color) => `<div class="sc-in" aria-hidden="true"><canvas class="sc-cv" data-k="${kind}" data-c="${color || ''}"></canvas></div>`;
   let f = 0, timer = 0;
   // the round stand: gold top, bright side, a row of bulbs along the front
-  function stand(disc, put, bulbs, cx, py, rx, nb, rim){ const ry = Math.round(rx * .245), hh = 6, C = h => num(h), X = xmas(), ink = C(INK);
+  function stand(disc, put, bulbs, cx, py, rx, nb, rim, thick){ const ry = Math.round(rx * .245), hh = thick || 6, C = h => num(h), X = xmas(), ink = C(INK);
     disc(cx, py + hh + 1, rx + 1.5, ry + 1.5, ink); for (let y = py; y <= py + hh; y++){ put(cx - rx - 1, y, ink); put(cx + rx, y, ink); } for (let e = hh; e > 0; e--) disc(cx, py + e, rx, ry, e > hh - 2 ? C(X ? '#A3122C' : '#C21D66') : C(X ? '#EE2F47' : '#FF4F93'));
     disc(cx, py, rx, ry, C(W3)); disc(cx, py + .6, rx - 1, ry - .6, C('#FFE680')); disc(cx + 1, py + 1.6, rx - rim, ry - 3.6, C('#FFC93C'));
     for (let i = 0; i < nb; i++){ const a = Math.PI * (.08 + .84 * i / (nb - 1)); bulbs.push([Math.round(cx - Math.cos(a) * (rx - 1)), Math.round(py + 3 + Math.sin(a) * ry), i]); } }
@@ -1086,31 +1115,34 @@ const Scene = (() => {
       if (q < R0){ base[i] = c.c1; continue; } if (q < R1){ base[i] = c.c0; continue; }
       const gx = (x >> 2) * 4 + 2, gy = (y >> 2) * 4 + 2, gd = Math.hypot(gx - cx, gy - cy), rad = 2.5 * (1 - (gd - R1) / 26); if (rad > .6 && Math.hypot(x + .5 - gx, y + .5 - gy) < rad){ base[i] = c.c0; continue; }
       ang[i] = 1 + Math.floor((((Math.atan2(dy, dx) / 6.28318 + 1) * N) % 1) * 64); }
-    const fixed = [], put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) fixed.push(y * w + x, col); };
+    let fixed = []; const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) fixed.push(y * w + x, col); };
     const disc = (x0, y0, rx, ry, col) => { for (let y = Math.floor(y0 - ry); y <= y0 + ry; y++) for (let x = Math.floor(x0 - rx); x <= x0 + rx; x++){ const a = (x + .5 - x0) / rx, b = (y + .5 - y0) / ry; if (a * a + b * b <= 1) put(x, y, col); } };
     const cloud = (x, y, s) => { const B = [[-9, 0, 5], [-2, -3, 7], [6, -1, 6], [12, 1, 4]].map(p => [x + p[0] * s, y + p[1] * s, p[2] * s]), sh = num(mixHex(L.ray[0], W3, .62)); B.forEach(b => disc(b[0], b[1] + 1, b[2], b[2] * .8, sh)); for (const b of B) disc(b[0], b[1] - .5, b[2] - .4, b[2] * .72, c.w); for (let x2 = x - 13 * s; x2 < x + 15 * s; x2++) put(x2, y + 4 * s, sh); };
     const pine = (x, y, n) => { const g1 = num('#1E9E5E'), g2 = num('#157A48'); for (let r = 0; r < n; r++){ const band = r % 6, hw = 1 + r * .32 + band * .55; for (let d = -Math.round(hw) - 1; d <= Math.round(hw) + 1; d++) put(x + d, y - n + r, Math.abs(d) > hw ? c.ink : band < 2 && r > 1 ? c.w : d > hw * .3 ? g2 : g1); } for (let d = -1; d < 2; d++) for (let e = 0; e < 3; e++) put(x + d, y + e, num('#8A5230')); put(x, y - n - 1, num('#FFD23F')); put(x - 1, y - n - 1, num('#FFD23F')); put(x + 1, y - n - 1, num('#FFD23F')); put(x, y - n - 2, num('#FFD23F')); };
     if (L.cloud){ const o = k === 'gate' ? [[.13, .17, 1.1], [.9, .28, 1], [.1, .62, .8]] : [[.09, .56, 1.1], [.95, .3, 1], [.42, .57, .8]]; o.forEach(p => cloud(p[0] * w, p[1] * h, p[2])); }
     if (L.pine){ (k === 'home' ? [[.07, 1, 24], [.15, 3, 16], [.44, 1, 22], [.97, 3, 26]] : [[.09, 1, 30], [.19, 3, 20], [.92, 1, 32], [.82, 3, 19]]).forEach(p => pine(Math.round(w * p[0]), hz + p[1], p[2])); }
-    const bulbs = []; if (py) stand(disc, put, bulbs, cx, py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : 54, k === 'done' ? 15 : 9, 12);
+    // the plate under the bowl; on the item page it shrinks together with the bowl (z = 1 … .68, about the foot of the bowl)
+    const deco = fixed, plate = z => { const bulbs = []; fixed = deco.slice(); if (py) stand(disc, put, bulbs, cx, k === 'item' ? Math.round(h - 12.5 - 10.5 * z) : py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : Math.round(54 * z), k === 'done' ? 15 : z < .85 ? 7 : 9, Math.round(12 * z), Math.round(6 * z)); return { z, fixed, bulbs }; };
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, stars = Array.from({ length: k === 'gate' ? 12 : 8 }, (_, i) => { let x = rnd() * w, y = 6 + rnd() * (hz - 20); if (Math.abs(x - cx) < 36) x = x < cx ? x * .4 : w - (w - x) * .4; return [Math.round(x), Math.round(y), i * 5 % 16]; });
-    const im = new ImageData(w, h); return cv._s = { cw, ch, sx, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
-  function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h, fixed } = s, p = f & 63;
+    const im = new ImageData(w, h); return cv._s = { cw, ch, sx, w, h, base, ang, c, plate, pl: plate(+cv.dataset.z || 1), stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
+  function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h } = s, p = f & 63, z = +cv.dataset.z || 1; if (s.pl.z !== z) s.pl = s.plate(z); const { fixed, bulbs } = s.pl;
     for (let i = 0; i < px.length; i++) px[i] = ang[i] ? ((ang[i] - 1 + p) & 63) < 32 ? c.r0 : c.r1 : base[i];
     for (let i = 0; i < fixed.length; i += 2) px[fixed[i]] = fixed[i + 1];
     const dot = (x, y, col) => { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = col; };
     s.stars.forEach(t => { const q = (f + t[2]) % 16, n = q > 5 ? -1 : [0, 1, 2, 3, 1, 0][q]; for (let e = 0; e <= n; e++){ dot(t[0] + e, t[1], c.w); dot(t[0] - e, t[1], c.w); dot(t[0], t[1] + e, c.w); dot(t[0], t[1] - e, c.w); } if (n > 1) [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(d => dot(t[0] + d[0], t[1] + d[1], c.w)); });
-    s.bulbs.forEach(b => { const on = (b[2] + (f >> 1)) % 3 === 0, a = on ? c.w : num('#FFD23F'); dot(b[0], b[1], a); dot(b[0] + 1, b[1], a); dot(b[0], b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); dot(b[0] + 1, b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); });
+    bulbs.forEach(b => { const on = (b[2] + (f >> 1)) % 3 === 0, a = on ? c.w : num('#FFD23F'); dot(b[0], b[1], a); dot(b[0] + 1, b[1], a); dot(b[0], b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); dot(b[0] + 1, b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); });
     s.g.putImageData(s.im, 0, 0); }
   function tick(all){ clearTimeout(timer); const list = [...document.querySelectorAll('canvas.sc-cv')]; if (!list.length) return;
     if (!document.hidden){ f++; list.forEach(cv => { if (all !== 1 && REDUCE && cv._s && cv._s.cw === cv.clientWidth) return; if (sheetOpen && !cv.closest('.sheet') && cv._s) return; const r = cv.getBoundingClientRect(); if (cv._s && (r.bottom < 0 || r.top > innerHeight)) return; paint(cv); }); }
     timer = setTimeout(tick, 125); }
+  // scrolled down (small) or back up: the plate goes with the bowl, in the same six steps
+  function plate(hero, small){ const cv = hero.querySelector('canvas.sc-cv'); if (!cv) return; clearTimeout(cv._z); const to = small ? .68 : 1; (function go(){ const z = +cv.dataset.z || 1, d = to - z; if (!cv.isConnected || Math.abs(d) < .01) return; cv.dataset.z = REDUCE || Math.abs(d) < .07 ? to : (z + Math.sign(d) * .064).toFixed(3); paint(cv); cv._z = setTimeout(go, 40); })(); }
   // a small still burst for cards and pop-ups: rays + dots + floor in the menu's colour
   const still = {}; function burst(c){ if (still[c]) return still[c]; const T = tint(c), w = 54, h = 36, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), hz = h - 7;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const dx = x + .5 - w / 2, dy = y + .5 - hz + 9, q = Math.hypot(dx, dy); g.fillStyle = y === hz ? T.line : y > hz ? ((Math.floor(dx / (5 + (y - hz)) + 50) + ((y - hz - 1) / 3 | 0)) & 1 ? T.floor[0] : T.floor[1]) : q < 13 ? T.core[1] : q < 19 ? T.core[0] : ((Math.atan2(dy, dx) / 6.28318 + 1) * 13 + .25) % 1 < .5 ? T.ray[0] : T.ray[1]; g.fillRect(x, y, 1, 1); }
     return still[c] = cv.toDataURL(); }
   addEventListener('resize', () => tick(1));
-  return { html, tick, paint, burst, standPic };
+  return { html, tick, paint, plate, burst, standPic };
 })();
 
 /* ---- Stage: the big bowl on the item page.  Toppings drop in, slide over, flash and hop out; drag to spin it (in sprite-like steps) ---- */
@@ -1129,9 +1161,11 @@ const Stage = (() => {
     for (let k = 0; k < (pcs >= 4 ? 4 : pcs ? 2 : 0); k++) out.push({ key: 'san' + k, kind: 'san', k, order: [2, 3, 0, 1].indexOf(k) });
     const sc = Math.min(5, scoopCount()); for (let k = 0; k < sc; k++) out.push({ key: 'sc' + k, kind: 'scoop', k, order: 0 });
     const names = draft.fruits.slice(), groups = names.map(n => ({ n, L: Art.looksOf([n])[0] }));
-    if (on('banana')) groups.push({ n: '~bn', L: { shape: 'banana', color: '#FFF0A8' } });
     const extra = on('xfruit') ? (names.length ? names : availFruits().slice(0, 3).map(f => f.name)) : [];
     if (extra.length && !names.length) extra.forEach(n => groups.push({ n: 'x' + n, L: Art.looksOf([n])[0], only: 1 }));
+    // banana never joins the ring of fruit: three slices, fanned, in a free spot
+    if (on('banana')){ const L = { shape: 'banana', color: '#FFF0A8' }, S = BAN_AT[pcs >= 4 ? 'four' : pcs ? 'two' : m.sizes && m.sizes.length ? 'front' : names.length || extra.length ? 'side' : 'front'];
+      S.forEach((s, j) => { const a = Math.atan2(s[1], s[0]); out.push({ key: '~bn:' + j, kind: 'fruit', L, a, r: Math.hypot(s[0], s[1]), order: j, up: s[2], spin: s[3] - (Math.PI / 2 - a), tilt: s[4], z: s[5] || 1 }); }); }
     const wide = !(id === 'BIS' || id === 'ORE'), from = pcs ? 0 : wide ? -.55 : .1, to = pcs ? 0 : wide ? Math.PI + .55 : Math.PI + .5, step = (to - from) / Math.max(1, groups.length);
     groups.forEach((gr, i) => { const add = (j, a, r, o) => out.push(Object.assign({ key: gr.n + ':' + j, kind: 'fruit', L: gr.L, a, r, order: j }, o));
       if (pcs || (m.sizes && m.sizes.length)){ const A = [Math.PI, 0, FR - .2, FR + .35][i % 4]; add(0, A, 27.5, {}); if (pcs < 4) add(1, A + (i % 2 ? -.62 : .62), 24, { spin: .5 }); else add(1, i % 2 ? FR - .28 : FR + .22, 28.5, { spin: .5 }); return; }
@@ -1140,6 +1174,8 @@ const Stage = (() => {
       if (groups.length === 1){ add(3, c - w * 2.2, 22, { spin: .3 }); add(4, c + w * 2.2, 22.5, { spin: .9 }); }
       if (extra.indexOf(gr.n) >= 0) [[-.5, 28.2, 0], [.5, 27.6, .6], [0, 25.5, 1.2]].forEach((e, j) => add('x' + j, c + e[0] * w * 1.6, e[1] - (j === 2 ? 4.5 : 0), { spin: e[2], up: j === 2 ? 5.2 : 1.4, z: .92, x: 1 })); });
     return out; }
+  // x, z, height above the yogurt, turn, lean, size
+  const BAN_AT = { side: [[-22, -9, 4, -.35, .2], [-16.5, -14, 5.2, -.2, .2], [-10, -18, 6.4, -.05, .2]], front: [[-9, 19, 0, -.2, 0], [0, 21, .8, 0, 0], [9, 19, 1.6, .2, 0]], four: [[-7, 3, 15, -.2, .1], [0, 4, 16.5, 0, .1], [7, 3, 18, .2, .1]], two: [[-9, -10, 5, -.2, .1], [0, -11, 6, 0, .1], [9, -10, 7, .2, .1]] };
   const SC = [[-12.5, -5, 5], [12.5, -4, 5], [-6, -5, 15.5], [6.5, -5, 15.5], [0, -6, 24]];
   function solid(p, t){           // piece → its description at this moment
     const d = { y: 0, z: 1 }; if (p.kind === 'san'){ d.f = 'sandwich'; d.a = [p.k]; } else if (p.kind === 'scoop'){ const s = SC[p.k]; d.f = 'scoop'; d.a = [s[0], s[1], s[2], 9, p.k * 1.7]; }
@@ -1585,6 +1621,15 @@ const Chef = (() => {
   return { mount };
 })();
 
+/* small speech-bubble signs, like in old role-playing games: Emote(dot, x, y, kind, age in seconds, side); the tail points to side */
+const Emote = (() => {
+  const SIGN = { heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], note: ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'], bang: ['..##..', '..##..', '..##..', '......', '..##..'], drop: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '..###..'], dots: ['.......', '.......', '#..#..#', '.......', '.......'] };
+  const TINT = { heart: 0xFF3F86, star: 0xF5A81C, note: 0x8A5CF0, bang: 0xF0304C, drop: 0x38A8F2, dots: 0x3A1F4E };
+  return (dot, x, y, kind, u, s) => { const up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up); if (u < 0) return;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const e = Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j); if (e < 2) continue; dot(X + i, Y + j, e === 2 || !i || !j || i === w - 1 || j === h - 1 ? 0x3A1F4E : 0xFFFFFF); }
+    const tx = X + (s > 0 ? w - 5 : 4); [[0, 0], [0, 1], [s, 1], [s, 2]].forEach(q => dot(tx + q[0], Y + h - 1 + q[1], q[1] ? 0x3A1F4E : 0xFFFFFF)); dot(tx + s, Y + h - 1, 0xFFFFFF); dot(tx + 2 * s, Y + h, 0x3A1F4E); dot(tx + 2 * s, Y + h + 1, 0x3A1F4E);
+    const R = SIGN[kind], c = TINT[kind], n = kind === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (kind !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); };
+})();
 /* ---- Peek: the bear sneaks up beside the bowl on the item page and reacts to what goes in and out ----
    He stands behind the table, so only what is above its edge shows; the bowl is drawn in front of him.
    Peek.open(hero) · Peek.react(what, info) · Peek.close().  Tracks are written for his place on the right (the bowl is to his left) and mirrored on the left. */
@@ -1634,13 +1679,8 @@ const Peek = (() => {
   const make = (k, n) => { calm = side < 0; try { return ACTS[k](n); } finally { calm = false; } };
   function play(a, e, when){ const from = act || t ? at(t) : Act.over(Act.BASE, O({ y: 116 }, UNDER)); act = { f: a.f, len: a.len, t0: t, from }; emote = e ? { k: e, t0: t + (when || 0) } : null; wake(); }
 
-  /* small speech-bubble signs, like in old role-playing games */
-  const SIGN = { heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], note: ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'], bang: ['..##..', '..##..', '..##..', '......', '..##..'], drop: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '..###..'], dots: ['.......', '.......', '#..#..#', '.......', '.......'] };
-  const TINT = { heart: 0xFF3F86, star: 0xF5A81C, note: 0x8A5CF0, bang: 0xF0304C, drop: 0x38A8F2, dots: 0x3A1F4E }, abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16;
-  function sign(x, y){ const u = t - emote.t0, up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up), bub = new ImageData(W, 40), bp = new Uint32Array(bub.data.buffer), Y0 = Math.max(0, Y - 4), dot = (i, j, c) => { j -= Y0; if (i >= 0 && j >= 0 && i < W && j < 40) bp[j * W + i] = abgr(c); };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const e = Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j); if (e < 2) continue; dot(X + i, Y + j, e === 2 || !i || !j || i === w - 1 || j === h - 1 ? 0x3A1F4E : 0xFFFFFF); }
-    const s = side, tx = X + (s > 0 ? w - 5 : 4); [[0, 0], [0, 1], [s, 1], [s, 2]].forEach(q => dot(tx + q[0], Y + h - 1 + q[1], q[1] ? 0x3A1F4E : 0xFFFFFF)); dot(tx + s, Y + h - 1, 0xFFFFFF); dot(tx + 2 * s, Y + h, 0x3A1F4E); dot(tx + 2 * s, Y + h + 1, 0x3A1F4E);
-    const R = SIGN[emote.k], c = TINT[emote.k], n = emote.k === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (emote.k !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); g2.putImageData(bub, 0, Y0); }
+  const abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16;
+  function sign(x, y){ const bub = new ImageData(W, 40), bp = new Uint32Array(bub.data.buffer), Y0 = Math.max(0, Math.round(y) - 18); Emote((i, j, c) => { j -= Y0; if (i >= 0 && j >= 0 && i < W && j < 40) bp[j * W + i] = abgr(c); }, x, y, emote.k, t - emote.t0, side); g2.putImageData(bub, 0, Y0); }
 
   // he needs NEED pixels to the edge of the picture; on narrow screens the bowl steps aside for him
   const place = () => Math.round(W / 2 + side * Math.min(74, W / 2 - NEED)), aside = () => Math.max(0, Math.min(14, Math.ceil(74 + NEED - W / 2)));
@@ -1684,6 +1724,170 @@ const Peek = (() => {
 })();
 // the mascot must never get in the way of ordering
 const bearFeels = (what, info) => { try { Peek.react(what, info); } catch (e) {} };
+
+/* ---- Pals: the bear outside his kitchen ----
+   Pals.gate(canvas, looks)  he makes a bowl while the shop's data loads        → { mood(name), stop() }
+   Pals.logo(host)           the living logo on the first page: tap, stroke, tease him
+   Pals.award(o)             the stamp card after an order: one stamp for every cup */
+const Pals = (() => {
+  const O = Object.assign, hx = h => parseInt(h.slice(1), 16), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16, clock = () => performance.now() / 1000;
+  // a canvas of W × H sprite pixels
+  function pad(cv, W, H){ cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H), px = new Uint32Array(im.data.buffer); return { W, H, g, px, clear(){ px.fill(0); }, dot(x, y, c){ if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = abgr(c); }, show(){ g.putImageData(im, 0, 0); } }; }
+  // the bear on it: cx, edge = where he stands; keep(x, y, paw) may hide pixels; he ducks when his hat would leave the picture
+  function bear(P, p, cx, edge, keep){ let s = Bear.paint(p); for (let n = 0; n < 3; n++){ let up = 0; for (let j = 0; j < s.oy - edge + 1 && !up; j++) for (let i = 0; i < s.w; i++) if (s.px[j * s.w + i] >= 0){ up = s.oy - edge + 1 - j; break; } if (!up) break; Act.lower(p, up); s = Bear.paint(p); }
+    const x0 = Math.round(cx) - s.ox, y0 = Math.round(edge) - s.oy; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++){ const k = j * s.w + i, c = s.px[k]; if (c < 0) continue; const f = s.front[k]; if (keep ? !keep(x0 + i, y0 + j, f) : j >= s.oy && !Act.inFront(f, p)) continue; P.dot(x0 + i, y0 + j, c); } return s; }
+  /* plays one act over a resting pose, blending from wherever he was */
+  function actor(rest){ let act = null, t = 0; const at = T => { if (!act) return Act.over(Act.BASE, rest(T)); if (T < act.t0) return act.from; const u = T - act.t0; let p = u < act.len ? act.f(u) : rest(T - act.t0 - act.len); if (u >= act.len && u < act.len + .3) p = Act.mix(act.f(act.len), Act.over(Act.BASE, p), Act.EASE.io((u - act.len) / .3)); return u < .1 ? Act.mix(act.from, Act.over(Act.BASE, p), u / .1) : p; };
+    return { step(dt){ t += dt; }, set(v){ t = v; }, get t(){ return t; }, get busy(){ return !!act && t < act.t0 + act.len; }, get left(){ return act ? Math.max(0, act.t0 + act.len - t) : 0; }, play(a){ act = { f: a.f, len: a.len, t0: t, from: Act.over(Act.BASE, at(t)) }; }, pose(){ return Act.alive(at, t); } }; }
+  const tr = (len, keys) => ({ len, f: Act.track(keys) });
+  const GLAD = { eye: 'happy', mouth: 'grin', blush: 1 }, WOW = { eye: 'wide', browUp: 1, mouth: 'o' };
+
+  /* ---------- pictures ---------- */
+  const url = {}, pix = (key, rows, pal) => url[key] || (url[key] = (() => { const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const g = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((k, x) => { if (pal[k]){ g.fillStyle = pal[k]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); })());
+  // the mark: a round seal with his paw
+  const PAW = ['.....######.....', '...##hhhhpp##...', '..#hhpppppppp#..', '.#hhpwwppwwppd#.', '.#hppwwppwwppd#.', '#hpppwwppwwpppd#', '#hwwppppppppwwd#', '#hwwpppwwpppwwd#', '#pwwppwwwwppwwd#', '#ppppwwwwwwpppd#', '#pppwwwwwwwwppd#', '.#ppwwwwwwwwpd#.', '.#pppwwppwwpdd#.', '..#ppppppdddd#..', '...##dddddd##...', '.....######.....'];
+  const pawURL = () => pix('paw', PAW, { '#': INK, p: '#FF4F93', h: '#FF93BE', d: '#D8206A', w: '#FFFFFF' });
+  const TOOL = ['......##........##......', '.....#ww#.####.#ww#.....', '.....#wp##wwww##pw#.....', '......#wwwwwwwwww#......', '.....#wwwwwwwwwwww#.....', '.....#wwkwwwwwwkww#.....', '.....#wwkwwkkwwkwd#.....', '.....#wpwwwkkwwwpd#.....', '......#wwwwwwwwdd#......', '.......##dddddd##.......', '.........#rrRR#.........', '.........#rrRR#.........', '......####rrRR####......', '...###ooooooooooDD###...', '..#ooooooooooooooooDD#..', '..#oooooooooooooooDDD#..', '..#DDDDDDDDDDDDDDDDDD#..', '..####################..', '..#MMMMMMMMMMMMMMMMmm#..', '...##################...'];
+  const toolURL = () => pix('tool', TOOL, { '#': INK, w: '#FFF6E4', d: '#E9CDBB', p: '#FF93A8', k: INK, r: '#FF4F93', R: '#D8206A', o: '#FFB04A', D: '#D9791E', M: '#FF4F93', m: '#D8206A' });
+
+  /* ---------- loading: he throws the fruit, the bowl fills up ---------- */
+  function gate(cv, looks){
+    const W = 128, H = 140, OF = { w: 120, h: 122, k: 1.1, cx: 60, cy: 72.5 }, P = pad(cv, W, H), stand = Scene.standPic(120, 122, 60, 99, 42), base = Bowls.base('ORI', true), cup = Art.cupOf('ORI'), LOOP = 5.2, spots = [], bc = document.createElement('canvas'), g = P.g; bc.width = W; bc.height = H;
+    looks.forEach((L, i) => [0, 1, 2].forEach(k => { const n = k * looks.length + i; spots.push({ L, a: i / looks.length * 6.283 + k * .42 + .3, r: k === 1 ? 17.5 : 22, up: k === 1 ? 1.5 : 0, t: .35 + n * .21, s: n & 1 ? 1 : -1 }); }));
+    const end = spots[spots.length - 1].t + .4; let mood = 'cook', m0 = 0, dead = false, t0 = clock(), last = -9, me;
+    // his paws go up in turn, exactly when a fruit leaves them
+    const arm = (u, s) => { let y = 0; spots.forEach(p => { if (p.s !== s) return; const d = u - p.t; if (d > -.2 && d < .2) y = Math.max(y, 1 - Math.abs(d) / .2); }); return y * y * (3 - 2 * y); };
+    const cook = T => { const u = ((T % LOOP) + LOOP) % LOOP, a = arm(u, -1), b = arm(u, 1), n = spots.findIndex(p => p.t > u - .1), s = n < 0 ? 0 : spots[n].s;
+      if (u < end) return { y: -2 * Math.max(a, b), sq: .25 - .5 * Math.max(a, b), lean: (b - a) * 2, tw: (b - a) * .3, shL: 3 * a, shR: 3 * b, browUp: .6, mouth: u > end - .5 ? 'grin' : 'open', look: [s * .7, -.7 + 1.4 * (1 - Math.max(a, b))], head: { rot: (a - b) * .07, nod: .3 - .8 * Math.max(a, b), turn: s * .25 }, L: { x: -40 - 2 * a, y: -30 - 24 * a, hand: 'open', wrist: .1 }, R: { x: 40 + 2 * b, y: -30 - 24 * b, hand: 'open', wrist: -.1 } };
+      if (u < LOOP - .45){ const v = u - end, k = Math.sin(v * 7); return O({ y: -2 * Math.abs(k), sq: .2 * k, lean: 3 * k, head: { rot: .1 * k, nod: .3 }, L: { x: -38, y: -42 - 3 * k, hand: 'open', wrist: -.1 - .2 * k }, R: { x: 38, y: -42 + 3 * k, hand: 'open', wrist: .1 - .2 * k } }, GLAD); }
+      return O({ look: [0, 1], head: { nod: .7 }, L: { x: -38, y: -32, hand: 'open' }, R: { x: 38, y: -32, hand: 'open' } }, WOW); };
+    const READY = Act.track([[0, { sq: .5, y: 3 }], [.16, O({ y: -3, sq: -.5, shL: 4, shR: 4, L: { x: -41, y: -56, hand: 'open' }, R: { x: 41, y: -56, hand: 'open' } }, GLAD), 'out'], [.34, O({ y: 1, sq: .4, L: { x: -42, y: -46, wrist: .2, hand: 'open' }, R: { x: 42, y: -46, wrist: -.2, hand: 'open' } }, GLAD), 'in'], [.52, O({ y: -3, sq: -.3, head: { rot: .1 }, L: { x: -41, y: -55, hand: 'open' }, R: { x: 41, y: -55, hand: 'open' } }, GLAD), 'out'], [2, O({ head: { rot: .06 }, L: { x: -42, y: -50, wrist: -.1, hand: 'open' }, R: { x: 42, y: -50, wrist: .1, hand: 'open' } }, GLAD)]]);
+    const OOPS = Act.track([[0, O({}, WOW)], [.35, O({ y: -2 }, WOW)], [.8, { y: -3, look: [0, .8], eye: 'half', brow: -1, mouth: 'sad', head: { rot: -.1, nod: .2 }, ear: { l: -.5, r: .5 }, L: { x: -16, y: -14 }, R: { x: 16, y: -14 } }]]);
+    const at = T => Act.over(Act.BASE, mood === 'ready' ? READY(T - m0) : mood === 'oops' ? OOPS(T - m0) : cook(T));
+    function paint(T){
+      const u = ((T % LOOP) + LOOP) % LOOP, out = mood === 'cook' ? Math.max(0, (u - LOOP + .3) / .3) : 0, items = base.items.slice(), full = mood === 'ready' || REDUCE;
+      spots.forEach(p => { const v = full ? 3 : (u - p.t) / .4; if (v < 0) return; const it = Bowls.lie(p.L, p.a, p.r, { up: p.up }), w = Math.min(1, v), k = 1 - w; it.p = [it.p[0] * w + p.s * 37 * k, it.p[1] + 35 * k + 62 * w * k + (v > 1 ? Math.max(0, 3 * Math.sin(Math.min(1, (v - 1) * 2) * Math.PI)) : 0) + out * 8, it.p[2] * w - 14 * k]; it.z *= 1 - out; items.push(it); });
+      const im = R32.render(O({}, OF, { bowl: cup, dish: 'dish', items, pitch: 24, ss: 1 })); P.clear(); bear(P, Act.alive(at, T), 64, 103); P.show(); g.drawImage(stand, 4, 18); g.drawImage(Art.toCanvas(im), 4, 18); }
+    const loop = () => { if (dead || !cv.isConnected) return; const T = clock() - t0; if (T - last > .055 && !document.hidden){ last = T; paint(T); } if (!REDUCE) requestAnimationFrame(loop); };
+    paint(REDUCE ? end + .6 : 0); requestAnimationFrame(loop);
+    return me = { mood(k){ if (mood === k) return; mood = k; m0 = clock() - t0; if (REDUCE){ m0 = 0; paint(1.2); } }, stop(){ dead = true; } }; }
+
+  /* ---------- first page: the logo is alive ---------- */
+  const LOGO = (() => {
+    const W = 124, H = 122, CX = 62, CY = 70, R = 50, EDGE = 111, NAME = 76;      // ring in the middle, his name across the bottom (an <img> over the canvas)
+    let host = null, cv = null, P = null, ring = null, A = null, last = 0, gen = 0, met = false, look = [0, 0], want = null, wantT = 0, bits = [], emote = null, combo = 0, comboT = -9, idle = 0, asleep = false, stroke = 0, petting = 0, down = null, nth = 0, S = null, heard = '';
+    const N = { L: { x: -27, y: -9, hand: 'rest', on: false }, R: { x: 27, y: -9, hand: 'rest', on: false } }, K = (t, p, e) => [t, O({}, N, p || {}), e], UP = (y, w) => ({ L: { x: -41, y, wrist: -w, hand: 'open' }, R: { x: 41, y, wrist: w, hand: 'open' } }), HIPS = { L: { x: -21, y: -12, wrist: -.6, hand: 'fist' }, R: { x: 21, y: -12, wrist: .6, hand: 'fist' } };
+    const WAVE = (w, y) => ({ R: { x: 40, y: y || -54, wrist: w, hand: 'open' } });
+    // what he does by himself, one after the other
+    const REST = [tr(6, [K(0), K(1.6, { look: [-.9, .1], head: { turn: -.5 } }), K(2.4, { look: [-.9, .1], head: { turn: -.5, rot: -.05 } }), K(3.2, { look: [1, .3], head: { turn: .7, nod: .3 }, mouth: 'yum' }), K(4.9, { look: [1, .5], head: { turn: .8, nod: .4, rot: .06 }, lean: 3, mouth: 'yum' }), K(6)]),
+      tr(4.4, [K(0), K(.5, O({ head: { rot: -.08 }, mouth: 'open', shR: 3 }, WAVE(.3)), 'back'), K(.85, O({ head: { rot: -.02 } }, GLAD, { shR: 4 }, WAVE(-.35, -56))), K(1.2, O({ head: { rot: -.1 } }, GLAD, { shR: 3 }, WAVE(.35))), K(1.55, O({ head: { rot: -.02 } }, GLAD, { shR: 4 }, WAVE(-.35, -56))), K(1.9, O({ head: { rot: -.1 } }, GLAD, { shR: 3 }, WAVE(.3))), K(2.5), K(4.4)]),
+      tr(5.6, [K(0), K(.5, O({ mouth: 'grin', head: { rot: .06 } }, HIPS)), ...[1.1, 1.7, 2.3, 2.9, 3.5].map((q, i) => K(q, O({ y: i & 1 ? 0 : -1, lean: i & 1 ? 3 : -3, head: { rot: i & 1 ? .11 : -.11 }, eye: 'happy', mouth: 'smile', blush: .8 }, HIPS))), K(4.2, O({ eye: 'wink', mouth: 'grin', head: { rot: .12 } }, HIPS)), K(5.6)])];
+    const SLEEP = tr(3.2, [K(0, { y: 3, eye: 'blink', mouth: 'smile', head: { rot: .14, nod: .7, y: 2 } }), K(1.6, { y: 5, eye: 'blink', mouth: 'o', head: { rot: .17, nod: .9, y: 3 } }), K(3.2, { y: 3, eye: 'blink', mouth: 'smile', head: { rot: .14, nod: .7, y: 2 } })]);
+    let restAt = 0, restN = 0; const rest = T => { if (asleep) return SLEEP.f(T % SLEEP.len); if (T < restAt){ restAt = T; } const r = REST[restN % 3]; if (T - restAt > r.len){ restAt = T; restN++; return REST[restN % 3].f(0); } return r.f(T - restAt); };
+    const ACTS = {
+      hello: tr(2.6, [[0, O({ y: 100 }, N)], [.42, O({}, N, { y: -3, sq: -.5 }, GLAD, UP(-50, .1)), 'back'], K(.7, O({ y: 1, sq: .3 }, GLAD, UP(-46, -.2))), K(1.05, O({ head: { rot: -.1 }, shR: 3 }, GLAD, { L: HIPS.L }, WAVE(.35))), K(1.35, O({ head: { rot: -.02 }, shR: 4 }, GLAD, { L: HIPS.L }, WAVE(-.35, -56))), K(1.65, O({ head: { rot: -.1 }, shR: 3 }, GLAD, { L: HIPS.L }, WAVE(.35))), K(1.95, O({ head: { rot: -.02 }, shR: 4 }, GLAD, { L: HIPS.L }, WAVE(-.35, -56))), K(2.6)]),
+      hat: tr(1.7, [K(0), K(.1, { y: 3, sq: .6, eye: 'blink', hat: { y: 2 } }), K(.32, O({ y: -1, sq: -.4, hat: { y: -13, rot: .25 }, look: [0, -1], head: { nod: -.5 } }, WOW, UP(-46, .1)), 'out'), K(.62, O({ hat: { y: -11, rot: -.2 }, look: [0, -1], head: { nod: -.5 } }, WOW, { L: { x: -33, y: -62, hand: 'open' }, R: { x: 33, y: -62, hand: 'open' } })), K(.8, O({ sq: .5, y: 2, hat: { y: 1 } }, GLAD, { L: { x: -26, y: -66, hand: 'grip' }, R: { x: 26, y: -66, hand: 'grip' } }), 'in'), K(1.2, O({ head: { rot: .08 } }, GLAD, { L: { x: -26, y: -66, hand: 'grip' }, R: { x: 26, y: -66, hand: 'grip' } })), K(1.7)]),
+      earL: tr(1.3, [K(0), K(.08, { ear: { l: -.7 }, eye: 'wink', head: { rot: .1 } }), K(.2, { ear: { l: .5 }, eye: 'happy', head: { rot: .14 }, mouth: 'open' }), K(.32, { ear: { l: -.6 }, eye: 'happy', head: { rot: .1 }, mouth: 'grin' }), K(.44, { ear: { l: .4 }, eye: 'happy', head: { rot: .14 }, mouth: 'grin', blush: 1 }), K(.9, { eye: 'happy', head: { rot: .12 }, mouth: 'grin', blush: 1 }), K(1.3)]),
+      earR: tr(1.3, [K(0), K(.08, { ear: { r: .7 }, head: { rot: -.1 } }), K(.2, { ear: { r: -.5 }, eye: 'happy', head: { rot: -.14 }, mouth: 'open' }), K(.32, { ear: { r: .6 }, eye: 'happy', head: { rot: -.1 }, mouth: 'grin' }), K(.44, { ear: { r: -.4 }, eye: 'happy', head: { rot: -.14 }, mouth: 'grin', blush: 1 }), K(.9, { eye: 'happy', head: { rot: -.12 }, mouth: 'grin', blush: 1 }), K(1.3)]),
+      nose: tr(1.5, [K(0), K(.07, { eye: 'blink', head: { y: 2, nod: .5 }, sq: .3 }), K(.2, O({ head: { y: -1, nod: -.3 }, look: [0, 1] }, WOW), 'back'), K(.55, O({ head: { nod: 0 }, look: [0, 1] }, WOW)), K(.75, O({ sq: .2, head: { rot: -.07 }, L: { x: -9, y: -31 }, R: { x: 27, y: -9 } }, GLAD)), K(1.15, O({ head: { rot: .05 }, L: { x: -9, y: -31 } }, GLAD)), K(1.5)]),
+      cheek: tr(1.7, [K(0), K(.1, { sq: .6, y: 2, eye: 'blink', blush: 1 }), K(.35, O({ sq: -.2 }, GLAD, { mouth: 'smile' }, { L: { x: -23, y: -38, wrist: .5 }, R: { x: 23, y: -38, wrist: -.5 } }), 'back'), K(.7, O({ lean: -3, head: { rot: -.13 } }, GLAD, { mouth: 'smile' }, { L: { x: -23, y: -38, wrist: .5 }, R: { x: 23, y: -38, wrist: -.5 } })), K(1.1, O({ lean: 3, head: { rot: .13 } }, GLAD, { mouth: 'open' }, { L: { x: -23, y: -38, wrist: .5 }, R: { x: 23, y: -38, wrist: -.5 } })), K(1.7)]),
+      fiveL: tr(1.4, [K(0), K(.16, { tw: .3, shL: 3, L: { x: -38, y: -46, hand: 'open' }, look: [-1, 0], mouth: 'open' }, 'out'), K(.3, O({ tw: -.4, lean: -3, sq: .3, L: { x: -43, y: -38, wrist: .2, hand: 'open' } }, GLAD), 'hit'), K(.7, O({ L: { x: -40, y: -45, hand: 'open' } }, GLAD)), K(1.4)]),
+      fiveR: tr(1.4, [K(0), K(.16, { tw: -.3, shR: 3, R: { x: 38, y: -46, hand: 'open' }, look: [1, 0], mouth: 'open' }, 'out'), K(.3, O({ tw: .4, lean: 3, sq: .3, R: { x: 43, y: -38, wrist: -.2, hand: 'open' } }, GLAD), 'hit'), K(.7, O({ R: { x: 40, y: -45, hand: 'open' } }, GLAD)), K(1.4)]),
+      belly: tr(1.5, [K(0), K(.08, O({ sq: .5, y: 2 }, WOW)), ...[.25, .4, .55, .7, .85, 1].map((q, i) => K(q, O({ sq: i & 1 ? .3 : -.2, y: i & 1 ? 2 : -1, head: { rot: i & 1 ? .09 : -.05, nod: -.3 }, L: { x: -13, y: -15 }, R: { x: 13, y: -15 } }, GLAD))), K(1.5)]),
+      name: tr(1.8, [K(0), K(.12, { y: 8, sq: .9, eye: 'focus', brow: 1, mouth: 'effort' }), K(.34, O({ y: -4, sq: -.6, shL: 4, shR: 4 }, GLAD, UP(-54, .1)), 'out'), K(.54, O({ y: 3, sq: .6 }, GLAD, { mouth: 'open' }, UP(-44, -.25)), 'in'), K(.74, O({ y: -3, sq: -.3, head: { rot: .1 } }, GLAD, UP(-53, .2)), 'out'), K(1.2, O({ head: { rot: .06 } }, GLAD, UP(-50, 0))), K(1.8)]),
+      dizzy: tr(2.2, [K(0, WOW), ...[.2, .5, .8, 1.1, 1.4].map((q, i) => K(q, { eye: 'half', brow: -.5, mouth: 'o', look: [i & 1 ? 1 : -1, i > 2 ? .6 : -.6], lean: i & 1 ? 4 : -4, head: { x: i & 1 ? 3 : -3, rot: i & 1 ? .16 : -.16 } })), K(1.75, { eye: 'blink', mouth: 'effort', head: { rot: .05 } }), K(2.2)]),
+      max: tr(2.8, [K(0), K(.14, { y: 9, sq: 1, eye: 'focus', brow: 1, mouth: 'effort' }), ...[.36, .6, .84, 1.08, 1.32, 1.56].map((q, i) => K(q, O({ y: i & 1 ? 3 : -5, sq: i & 1 ? .5 : -.6, shL: 4, shR: 4, head: { rot: i % 4 < 2 ? -.1 : .1 } }, GLAD, { eye: 'sparkle', mouth: 'open' }, UP(i & 1 ? -44 : -56, i & 1 ? -.25 : .15)), i & 1 ? 'in' : 'out')), K(2.2, O({ head: { rot: .08 } }, GLAD, UP(-50, .1))), K(2.8)]),
+      wake: tr(1.4, [[0, O({}, N, { y: 4, eye: 'blink', head: { nod: .8 } })], K(.12, O({ y: -3, sq: -.5, hat: { y: -6 }, L: { x: -38, y: -40, hand: 'open' }, R: { x: 38, y: -40, hand: 'open' } }, WOW), 'hit'), K(.6, O({ L: { x: -36, y: -36, hand: 'open' }, R: { x: 36, y: -36, hand: 'open' } }, WOW)), K(1, { eye: 'happy', mouth: 'smile', head: { rot: .1 }, blush: 1 }), K(1.4)]) };
+    const SAYS = { hat: ['WHOA!', 'star'], earL: ['TICKLE!', 'note'], earR: ['TICKLE!', 'note'], nose: ['BOOP!', 'bang'], cheek: ['SQUISH!', 'heart'], fiveL: ['HIGH FIVE!', 'star'], fiveR: ['HIGH FIVE!', 'star'], belly: ['HAHA!', 'note'], name: ['BRIGHT!', 'star'] };
+
+    // sunburst disc with a pink ring, painted once
+    function disc(){ const o = new Int32Array(W * H).fill(-1), ink = hx(INK), x9 = xmas(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const dx = x + .5 - CX, dy = y + .5 - CY, q = Math.hypot(dx, dy); if (q > R) continue; o[y * W + x] = q > R - 1.5 ? ink : q > R - 5.5 ? (dy > 17 || dx > 28 ? hx(x9 ? '#A3122C' : '#D8206A') : dy < -24 && dx < 6 ? hx(x9 ? '#FF7B8B' : '#FF93BE') : hx(x9 ? '#EE2F47' : '#FF4F93')) : q > R - 6.9 ? ink : ((Math.atan2(dy + 6, dx) / 6.28318 + 1) * 12) % 1 < .5 ? 0xFFC928 : 0xFFDE66; } return o; }
+    const HEARTS = Bear.HEART, STARS = ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], NOTE = ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'];
+    function spray(kind, n, x, y){ for (let i = 0; i < n; i++) bits.push({ k: kind, x: x + (i - (n - 1) / 2) * 12, y: y - 6, vx: (i - (n - 1) / 2) * 12 + Math.sin(i * 7 + A.t) * 5, vy: -26 - (i * 13 % 11), t0: A.t + i * .05, c: kind === 'heart' ? (i & 1 ? 0xFF93BE : 0xFF3F86) : kind === 'star' ? 0xFFFFFF : 0x8A5CF0 }); if (bits.length > 26) bits.splice(0, bits.length - 26); }
+    function draw(){
+      P.clear(); for (let i = 0; i < ring.length; i++) if (ring[i] >= 0) P.px[i] = abgr(ring[i]);
+      const p = A.pose(); if (REDUCE && /blink|half/.test(p.eye) && !asleep) p.eye = 'open';
+      // his eyes follow the finger or the mouse
+      const on = want && A.t - wantT < 2.2 && !asleep, k = .35; look[0] += ((on ? want[0] : 0) - look[0]) * k; look[1] += ((on ? want[1] : 0) - look[1]) * k;
+      if (!A.busy && (on || Math.abs(look[0]) > .05)){ p.look = [clamp(p.look[0] * .3 + look[0], -1, 1), clamp(p.look[1] * .3 + look[1], -1, 1)]; p.head = O({}, p.head, { turn: p.head.turn * .4 + look[0] * .6, nod: p.head.nod * .4 + look[1] * .45 }); }
+      if (petting > A.t){ const s = Math.sin(A.t * 9) * .5 + look[0]; O(p, { eye: 'happy', mouth: 'smile', blush: 1 }); p.head = O({}, p.head, { rot: s * .12, nod: .3, y: 1 }); p.lean = s * 2; }
+      // inside the ring he is cut by it, but paws and everything above its middle come out
+      S = bear(P, p, CX, EDGE, (x, y, f) => y < EDGE && (y < CY || Math.hypot(x + .5 - CX, y + .5 - CY) < R - 6.5 || f && y < NAME + 6)); S.y = p.y;
+      const shape = { heart: HEARTS, star: STARS, note: NOTE }; bits = bits.filter(b => A.t - b.t0 < 1.3); bits.forEach(b => { const u = A.t - b.t0; if (u < 0 || u > .95 && Math.floor(u * 20) & 1) return; const rows = shape[b.k], x = Math.round(b.x + b.vx * u + Math.sin(u * 7 + b.vx) * 2 - rows[0].length / 2), y = Math.round(b.y + b.vy * u + 9 * u * u); rows.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') P.dot(x + i, y + j, b.c); })); });
+      if (emote){ const u = A.t - emote.t0; if (u > 1.5) emote = null; else Emote(P.dot, CX + 36, Math.max(15, 30 + p.y), emote.k, u, -1); }
+      if (asleep){ const u = A.t % 2.6, Z = ['#####', '...#.', '..#..', '.#...', '#####']; [0, 1].forEach(n => { if (u < .4 + n * .7 || u > 2.4) return; const zx = CX + 27 + n * 9, zy = Math.round(36 - n * 10 - (u - .4) * 2); [1, 0].forEach(o => Z.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '#') return; if (!o) return P.dot(zx + i, zy + j, 0xFFFFFF); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) P.dot(zx + i + a, zy + j + b, 0x3A1F4E); }))); }); }
+      P.show(); }
+    const seen = () => { if (!cv || !cv.isConnected || document.hidden || sheetOpen || $('slipPop') || document.body.classList.contains('gating')) return false; const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+    function step(me){ if (me !== gen || !cv || !cv.isConnected) return; const n = clock(), dt = Math.min(.13, n - last); last = n; const go = seen();
+      if (go){ if (!met){ met = true; A.play(ACTS.hello); greet(); } A.step(dt); idle += dt; if (!asleep && idle > 26 && !A.busy){ asleep = true; } draw(); }
+      setTimeout(() => step(me), !go ? 250 : A.busy || bits.length || emote || petting > A.t || want && A.t - wantT < 2.2 ? 45 : 90); }
+
+    /* little words that pop out, arcade style, and what he says */
+    function word(txt){ const top = host && host.parentElement; if (!top) return; top.querySelectorAll('.mk-pop').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'mk-pop'; e.textContent = txt; top.appendChild(e); setTimeout(() => e.remove(), 950); }
+    function say(txt, ms){ const b = host && host.parentElement && host.parentElement.querySelector('.mk-say'); if (!b) return; heard = txt; b.textContent = txt; b.hidden = false; b.classList.remove('hi'); void b.offsetWidth; b.classList.add('hi'); clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms || 2600); }
+    const hush = () => { const b = host && host.parentElement && host.parentElement.querySelector('.mk-say'); if (b) b.hidden = true; };
+    function greet(){ setTimeout(() => { if (!host || !host.isConnected) return; if (!load('greek_bear_met')) say('แตะเล่นกับหมีได้นะ!', 6500); else { const h = new Date().getHours(); say(cupCount() ? 'ถ้วยในตะกร้ารออยู่น้า~' : h < 11 ? 'อรุณสวัสดิ์~ หิวยัง?' : h < 17 ? 'สวัสดี~ กินอะไรดี?' : 'ค่ำแล้ว ของหวานมั้ย~', 3600); } }, 700); }
+
+    // where on him was the tap?
+    function zone(x, y){ const dy = S ? S.y : 0, X = x - CX, Y = y - EDGE - dy, m = S && S.at && S.at.mouth || { x: 0, y: -46 }, mx = X - m.x, my = y - EDGE - m.y; if (y > NAME + 3) return 'name'; if (Math.abs(X) > 30 && Y > -62 && Y < -10) return X < 0 ? 'fiveL' : 'fiveR'; if (Y < -68 && Math.abs(X) < 24) return 'hat'; if (Y < -52 && Math.abs(X) > 17) return X < 0 ? 'earL' : 'earR'; if (Math.abs(mx) < 8 && my > -15 && my < -1) return 'nose'; if (Y > -36) return 'belly'; return 'cheek'; }
+    function poke(z, x, y){
+      idle = 0; if (!load('greek_bear_met')) save('greek_bear_met', 1); hush();
+      if (asleep){ asleep = false; A.play(ACTS.wake); emote = { k: 'bang', t0: A.t }; word('WAKE UP!'); if (REDUCE) still(); return 'wake'; }
+      combo = A.t - comboT < 1.3 ? combo + 1 : 1; comboT = A.t; nth++;
+      if (combo === 12){ combo = 0; comboT = -9; A.play(ACTS.max); spray('heart', 7, CX, 40); spray('star', 6, CX, 60); emote = null; word('MAX COMBO!'); say('สุดยอดไปเลย!', 2600); if (REDUCE) still(); return 'max'; }
+      if (combo === 7){ A.play(ACTS.dizzy); emote = { k: 'dots', t0: A.t + .2 }; spray('star', 4, CX, 28); word('DIZZY~ x7'); if (REDUCE) still(); return 'dizzy'; }
+      A.play(ACTS[z]); const s = SAYS[z]; emote = { k: s[1], t0: A.t + .12 }; word(s[0] + (combo > 1 ? ' x' + combo : '')); spray(z === 'cheek' || z === 'belly' ? 'heart' : z === 'earL' || z === 'earR' ? 'note' : 'star', 3, x === undefined ? CX : clamp(x, 14, W - 14), y === undefined ? 44 : Math.min(y, NAME));
+      if (z === 'name'){ const l = host.querySelector('.at-logo'); if (l){ l.classList.remove('bop'); void l.offsetWidth; l.classList.add('bop'); } } if (REDUCE) still(); return z; }
+    const still = () => { const T = A.t; A.set(T + A.left * .35); draw(); A.set(T + 9); emote = null; bits = []; setTimeout(() => { if (cv && cv.isConnected) draw(); }, 1500); };
+    function mount(h){
+      host = h; cv = h.querySelector('canvas'); if (!cv) return; P = pad(cv, W, H); ring = disc(); if (!A) A = actor(rest); const me = ++gen; last = clock(); bits = []; if (!met && !REDUCE){ P.clear(); for (let i = 0; i < ring.length; i++) if (ring[i] >= 0) P.px[i] = abgr(ring[i]); P.show(); } else draw(); if (!REDUCE) step(me); else if (!met){ met = true; greet(); }
+      const btn = h.querySelector('.mk-btn'), pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+      btn.addEventListener('pointerdown', e => { const q = pt(e); down = { x: q[0], y: q[1], far: 0, lx: q[0] }; stroke = 0; });
+      btn.addEventListener('pointermove', e => { const q = pt(e); aim(q); if (!down || !e.buttons) return; down.far = Math.max(down.far, Math.hypot(q[0] - down.x, q[1] - down.y)); stroke += Math.abs(q[0] - down.lx); down.lx = q[0];
+        if (stroke > 26 && q[1] < NAME && !asleep){ if (petting < A.t) word('PURR~'); petting = A.t + .5; idle = 0; hush(); if (!load('greek_bear_met')) save('greek_bear_met', 1); if (stroke > 60){ stroke = 27; spray('heart', 2, q[0], q[1] - 8); } } });
+      const up = () => { down = null; }; btn.addEventListener('pointerup', () => setTimeout(up, 0)); btn.addEventListener('pointercancel', up);
+      btn.addEventListener('click', e => { if (petting > A.t && stroke > 26){ stroke = 0; return; } if (e.detail === 0 && !e.clientX){ poke(['cheek', 'hat', 'nose', 'name'][nth % 4]); return; } const q = pt(e); poke(zone(q[0], q[1]), q[0], q[1]); });
+      const sec = h.closest('.attract'); if (sec) sec.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aim(pt(e)); }, { passive: true }); }
+    function aim(q){ if (!A) return; if (asleep) return; want = [clamp((q[0] - CX) / 46, -1, 1), clamp((q[1] - 52) / 34, -1, 1)]; wantT = A.t; }
+    return { mount, poke, zone, W, H, state: () => ({ t: A && +A.t.toFixed(2), busy: !!A && A.busy, asleep, combo, bits: bits.length, met, said: heard, petting: !!A && petting > A.t }), nap(){ idle = 99; } };
+  })();
+  const logoHTML = () => `<div class="mk"><canvas class="mk-cv" width="${LOGO.W}" height="${LOGO.H}" aria-hidden="true"></canvas><h1 class="at-logo">${Logo.img('shop', C.shopName)}</h1><button class="mk-btn" aria-label="แตะเล่นกับหมีเชฟ"></button></div><div class="mk-say ch-say" hidden></div>`;
+
+  /* ---------- after an order: the stamp card comes up and every cup gets its stamp ---------- */
+  let show = 0;
+  function award(o){          // { before, cups, goal, reward, sure: how many of the stamps before are confirmed, mark(i), word }
+    closeSlipPopup(); const me = ++show, g = o.goal, total = o.before + o.cups, slots = Array.from({ length: g }, (_, i) => i), w = document.createElement('div'); w.className = 'sp-wrap aw-wrap'; w.id = 'slipPop';
+    const card0 = Math.floor(o.before / g) * g, slot = i => { const n = o.before - card0; return `<span class="st-slot${i < n ? ' on' + (card0 + i >= o.sure ? ' wait' : '') : ''}" data-i="${i}">${i < n ? o.mark(i) : i + 1}</span>`; };
+    w.innerHTML = `<div class="aw"><canvas class="aw-bear" aria-hidden="true"></canvas><div class="sp sp-coins sp-award" role="dialog" aria-modal="true" aria-labelledby="spT">
+        <div class="sp-top"><div class="sp-banner">STAMP CARD</div><div class="st-grid">${slots.map(slot).join('')}</div></div>
+        <div class="sp-body"><h2 id="spT" class="aw-n" aria-live="polite">+<b>0</b> ${o.word}</h2><div class="sub aw-txt" style="text-align:center">ออเดอร์นี้ ${o.cups} ถ้วย<br>ได้ ${o.cups} ${o.word}</div>
+          <div class="st-note">นับจริงเมื่อร้านยืนยันว่าจ่ายหรือรับแล้ว</div>
+          <button class="btn center" onclick="closeSlipPopup()">โอเค!</button></div></div><img class="aw-tool pxi" src="${toolURL()}" width="48" height="40" alt=""></div>`;
+    w.addEventListener('click', e => { if (e.target === w) closeSlipPopup(); }); document.body.appendChild(w); lockPage();
+    const box = w.querySelector('.aw'), sp = w.querySelector('.sp'), tool = w.querySelector('.aw-tool'), num = w.querySelector('.aw-n b'), txt = w.querySelector('.aw-txt'), banner = w.querySelector('.sp-banner'), S = [...w.querySelectorAll('.st-slot')], alive = () => me === show && w.isConnected;
+    /* the bear holds on to the top edge and bangs along */
+    const W = 116, H = 88, EDGE = 76, P = pad(w.querySelector('.aw-bear'), W, H), PAWS = { L: { x: -21, y: -2 }, R: { x: 21, y: -2 } }, UNDER = { L: { x: -19, y: 24, wrist: 0, on: false }, R: { x: 19, y: 24, wrist: 0, on: false } }, K = (t, p, e) => [t, O({ y: 34 }, PAWS, p || {}), e];
+    let mood = 0; const REST = tr(3, [K(0, { look: [0, .9], head: { nod: .5 } }), K(1.5, { y: 33, look: [0, .9], head: { nod: .5, rot: .06 } }), K(3, { look: [0, .9], head: { nod: .5 } })]), HAPPY = tr(2.4, [K(0, O({ y: 31, head: { rot: -.12 }, lean: -2 }, GLAD)), K(.6, O({ y: 28 }, GLAD)), K(1.2, O({ y: 31, head: { rot: .12 }, lean: 2 }, GLAD)), K(1.8, O({ y: 28 }, GLAD)), K(2.4, O({ y: 31, head: { rot: -.12 }, lean: -2 }, GLAD))]);
+    const B = actor(T => (mood ? HAPPY : REST).f(T % (mood ? HAPPY : REST).len)), look = i => [((i % 5) - 2) * .5, 1];
+    const HIT = i => tr(.34, [K(0, { y: 26, sq: -.4, look: look(i), eye: 'focus', brow: .6, mouth: 'effort' }), K(.1, { y: 37, sq: .7, look: look(i), eye: 'blink', mouth: 'grin' }, 'hit'), K(.34, { y: 33, look: look(i), mouth: 'open', browUp: .6 })]);
+    const YAY = tr(2.4, [K(0, { y: 40, sq: .8, eye: 'focus', brow: 1, mouth: 'effort' }), [.24, O({ y: 13, sq: -.4, shL: 3, shR: 3, L: { x: -38, y: -48, hand: 'open' }, R: { x: 38, y: -48, hand: 'open' } }, GLAD), 'out'], [.46, O({ y: 20, sq: .4, L: { x: -39, y: -38, wrist: .2, hand: 'open' }, R: { x: 39, y: -38, wrist: -.2, hand: 'open' } }, GLAD, { mouth: 'open' }), 'in'], [.68, O({ y: 13, sq: -.3, head: { rot: .1 }, L: { x: -38, y: -47, hand: 'open' }, R: { x: 38, y: -47, hand: 'open' } }, GLAD), 'out'], [1.7, O({ y: 16, head: { rot: -.08 }, L: { x: -39, y: -44, hand: 'open' }, R: { x: 39, y: -44, hand: 'open' } }, GLAD)], K(2.4, O({ y: 31 }, GLAD))]);
+    const THUMB = tr(1.9, [K(0), K(.24, O({ y: 22, eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.12 } }, { R: { x: 25, y: -21, hand: 'thumb', bend: 1.6 } }), 'back'), K(1.4, O({ y: 23, eye: 'wink', mouth: 'grin', blush: 1, head: { rot: -.09 } }, { R: { x: 25, y: -20, hand: 'thumb', bend: 1.6 } })), K(1.9, O({ y: 31 }, GLAD))]);
+    let last = clock(); const paint = () => { P.clear(); bear(P, B.pose(), W / 2, EDGE); P.show(); }, loop = () => { if (!alive()) return; const n = clock(), dt = Math.min(.13, n - last); last = n; if (!document.hidden){ B.step(dt); paint(); } setTimeout(loop, B.busy ? 45 : 80); };
+    const later = (ms, fn) => setTimeout(() => { if (alive()) fn(); }, ms), full = Math.floor(total / g) - Math.floor(o.before / g), left = g - total % g;
+    const end = () => { tool.classList.remove('on'); mood = 1; w.classList.add('done'); if (full){ banner.textContent = 'REWARD GET!'; sp.classList.add('win'); } num.textContent = o.cups;
+      txt.innerHTML = full ? `ครบ ${g} ${o.word}แล้ว! ได้ <b>${esc(o.reward)}</b>${full > 1 ? ' ×' + full : ''}<br>${total % g ? `ใบใหม่เริ่มแล้ว ${total % g}/${g}` : 'ใช้ได้เมื่อร้านยืนยันออเดอร์'}` : `สะสมแล้ว ${total % g}/${g} ${o.word}<br>อีก <b>${left} ถ้วย</b> รับ <b>${esc(o.reward)}</b>`; if (!REDUCE){ B.play(full ? YAY : THUMB); burst(full ? 16 : 0); } };
+    function burst(n){ for (let i = 0; i < n; i++){ const e = document.createElement('i'); e.className = 'aw-bit b' + i % 4; e.style.cssText = `--x:${Math.round(Math.cos(i / n * 6.283) * (90 + i % 3 * 26))}px;--y:${Math.round(Math.sin(i / n * 6.283) * 70 - 40)}px`; box.appendChild(e); later(900, () => e.remove()); } }
+    const put = (s, i) => { s.classList.remove('wait'); s.innerHTML = o.mark(i); s.classList.add('on', 'new'); };
+    if (REDUCE){ B.set(1); mood = 1; paint(); const first = Math.floor((total - 1) / g) * g; S.forEach((s, i) => { const n = first + i; if (n < total){ if (n >= o.before) put(s, i); else s.className = 'st-slot on' + (n >= o.sure ? ' wait' : ''), s.innerHTML = o.mark(i); } else { s.className = 'st-slot'; s.textContent = i + 1; } }); end(); return; }
+    B.play(tr(1.5, [[0, O({ y: 116 }, UNDER)], [.3, O({ y: 47 }, UNDER, WOW, { look: [0, .6] }), 'out'], [.5, O({ y: 46 }, UNDER, WOW, { look: [0, .8] })], K(.78, O({ y: 42 }, WOW, { look: [0, .8] })), K(1.05, { y: 29, mouth: 'open', browUp: .6, look: [0, .8] }, 'back'), K(1.5, { y: 33, look: [0, .9], mouth: 'grin' })])); loop();
+    const per = clamp(3400 / o.cups, 150, 470), go = (x, y, ms) => { tool.style.transitionDuration = ms + 'ms'; tool.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; };
+    const spot = i => { const a = box.getBoundingClientRect(), r = S[i].getBoundingClientRect(); return [r.left - a.left + r.width / 2 - 24, r.top - a.top + r.height / 2 - 34]; };
+    function stamp(k){ if (k >= o.cups){ later(260, end); return; } const n = o.before + k, i = n % g; if (i === 0 && n > card0){ S.forEach((s, q) => { s.className = 'st-slot'; s.textContent = q + 1; }); sp.classList.remove('win'); banner.textContent = 'STAMP CARD'; }
+      const [x, y] = spot(i); go(x, y - 46, per * .34); later(per * .4, () => { B.play(HIT(i)); go(x, y, per * .13);
+        later(per * .14, () => { put(S[i], i); num.textContent = k + 1; sp.classList.remove('thud'); void sp.offsetWidth; sp.classList.add('thud'); later(per * .16, () => { go(x, y - 40, per * .2); const done = i === g - 1 && k < o.cups - 1; if (done){ banner.textContent = 'REWARD GET!'; sp.classList.add('win'); B.play(YAY); burst(14); } later(per * .3 + (done ? 1100 : 0), () => stamp(k + 1)); }); }); }); }
+    { const [x, y] = spot(o.before % g); go(x, y - 150, 0); } later(1150, () => { tool.classList.add('on'); }); later(1250, () => stamp(0)); }
+  return { gate, logo: LOGO, logoHTML, award, pawURL };
+})();
 
 /* ---------- data ---------- */
 // QR รับเงิน (PromptPay ของร้าน) — เปลี่ยนบัญชีต้องเปลี่ยนรูปนี้ด้วย
@@ -2005,6 +2209,8 @@ function uatPanel(){
       <div class="uat-days">${[1, 2, 3, 4].map(k => `<button class="mini" onclick="uatChef(${k})">${k}</button>`).join('')}</div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · จำนวนเมนูในออเดอร์</div>
       <div class="uat-days">${[1, 2, 3, 4, 5].map(k => `<button class="mini" onclick="uatChef(0,${k})">${k}</button>`).join('')}</div>
+      <div class="sub" style="font-size:12px;margin:8px 0 4px">ดวงที่มีอยู่ก่อนสั่ง (ไว้ลองหน้าต่างประทับตรา)</div>
+      <div class="uat-days">${[0, 3, 6, 9].map(k => `<button class="mini" onclick="save('uat_stamps',${k});uatChef()">${k}</button>`).join('')}</div>
     </div>` : ''}</div>`;
 }
 // try the mascot without ordering: which order this is for the customer, and how many menus are in it
@@ -2026,7 +2232,7 @@ function render(){
   $('app').innerHTML = `${uatPanel()}
     <section class="attract">${Scene.html('home')}
       ${xmas() ? `<div class="lights" aria-hidden="true">${'<i></i>'.repeat(12)}</div>` : ''}
-      <h1 class="at-logo">${Logo.img('shop', C.shopName)}</h1>
+      ${Pals.logoHTML()}
       ${C.salePeriod ? `<div class="at-round">รอบส่ง ${esc(C.salePeriod)}</div>` : ''}
       ${star.html}
     </section>
@@ -2054,7 +2260,7 @@ function render(){
           ${cardSaleLine(m)}
         </button>`).join('')}
     </div></div>`;
-  Scene.tick(1);
+  Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
   $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : 'ร้านปิดรับอยู่'}</span>`;
@@ -2348,7 +2554,7 @@ const Results = (() => {
     if (!stage || !items || !items.length) return;
     const gift = !!(opts && opts.gift) && !REDUCE, cups = items.reduce((t, x) => t + x.qty, 0);
     if (!xmas()) return Chef.mount(stage, { items: (items.length > 4 ? items.slice(0, 3) : items).map(it => ({ id: it.id, qty: it.qty, fruits: it.fruits || [], label: label(it) })), more: items.length > 4 ? items.length - 3 : 0, cups, no: (opts && opts.no) || 1, seen: !!(opts && opts.seen),
-      hud: hud(cups), onDone: quiet => { if (!quiet) confetti(stage); } });
+      hud: hud(cups), onDone: quiet => { if (!quiet) confetti(stage); if (opts && opts.onDone) opts.onDone(quiet); } });
     const shown = items.length > 4 ? items.slice(0, 3) : items, more = items.length - shown.length, n = shown.length, room = (stage.clientWidth || 340) - 20;
     const cols = n === 4 ? 2 : n, w = n < 4 && (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 132 ? 132 : (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 99 ? 99 : 82;      // whole steps of the 66 px picture stay crisp
     stage.classList.toggle('tall', n === 4);
@@ -2415,7 +2621,16 @@ function renderDone(r){
     </div>`;
   window.scrollTo(0,0);
   const seen = GIFTED.has(r.orderId), all = history_(), at = all.findIndex(h => h.orderId === r.orderId); GIFTED.add(r.orderId);
-  Results.mount($('gStage'), orderMenus(r), { gift: xmas() && !seen, seen, no: r.no || (at < 0 ? all.length + 1 : all.length - at) }); Scene.tick(1);
+  Results.mount($('gStage'), orderMenus(r), { gift: xmas() && !seen, seen, no: r.no || (at < 0 ? all.length + 1 : all.length - at), onDone: quiet => { if (!quiet) setTimeout(() => awardFor(r), 2300); } }); Scene.tick(1);
+  const hudEl = document.querySelector('#gStage .rs-hud'); if (hudEl && stampRule()) hudEl.addEventListener('click', e => { if ($('gStage').classList.contains('cooking')) return; e.stopPropagation(); awardFor(r, true); });
+}
+/* the stamp card with one stamp per cup of this order: once per order by itself (not if the customer has already moved on to paying), any time by tapping the bar */
+function awardFor(r, asked){
+  const st = stampState(), cups = r.cups || 0; if (!st || !cups) return; const done = load('greek_award') || [];
+  if (!asked && (done.indexOf(r.orderId) >= 0 || !document.querySelector('.done') || sheetOpen || $('slipPop') || window.scrollY > 240 || $('gStage') && !$('gStage').isConnected)) return;
+  if (done.indexOf(r.orderId) < 0) save('greek_award', done.concat(r.orderId).slice(-40));
+  const mine = myParts().filter(p => p.base === r.orderId && p.status !== 'ยกเลิก').reduce((t, p) => t + (p.cups || 0), 0);      // this order's cups are already in the count (not for a try-out)
+  try { Pals.award({ before: Math.max(0, st.n + st.pend - mine), sure: st.n, cups: mine || cups, goal: st.g, reward: st.reward, mark: i => coinImg(i), word: coinWord() }); } catch (e) { closeSlipPopup(); }
 }
 const GIFTED = new Set();   // the cooking show plays once per order; opening the page again goes straight to the last pose
 // one entry per menu in the order (qty summed), for the game scene
@@ -2845,8 +3060,8 @@ const rewardsLeft = () => { const st = stampState(); return st ? st.avail - cart
 const rewardMenus = () => C.menu.filter(m => scoopAddon(m));
 var rewardArmed = false;
 const XBAUBLE = ['#E8434F', '#F7C948', '#3BAF6A', '#5AA7E8'];
-const coinImg = (i, cls) => `<img class="pxi${cls ? ' ' + cls : ''}" src="${xmas() ? Art.baubleURL(XBAUBLE[i % 4]) : Art.coinURL()}" alt="">`;
-const coinWord = () => xmas() ? 'ลูกบอล' : 'เหรียญ';
+const coinImg = (i, cls) => `<img class="pxi${cls ? ' ' + cls : ''}" src="${xmas() ? Art.baubleURL(XBAUBLE[i % 4]) : Pals.pawURL()}" alt="">`;
+const coinWord = () => xmas() ? 'ลูกบอล' : 'ดวง';
 function stampCard(){
   const st = stampState(); if (!st) return '';
   const left = rewardsLeft(), solid = st.k, faded = Math.min(st.pend, st.g - solid);
@@ -2923,7 +3138,7 @@ function uatConfirm(){ save('demo_done', myParts().map(p => p.id)); call('myOrde
 function stampHud(cups){
   const st = stampState(); if (!st) return '';
   const solid = st.k / st.g * 100, to = Math.min(100, (st.k + st.pend) / st.g * 100);
-  return `<img class="pxi" src="${Art.coinURL()}" width="32" height="32" alt=""><div class="g-bar"><b style="width:${solid}%"></b><i class="st" style="--from:${solid}%;--to:${to}%"></i></div><span>+${cups}</span>`;
+  return `<img class="pxi" src="${Pals.pawURL()}" width="32" height="32" alt=""><div class="g-bar"><b style="width:${solid}%"></b><i class="st" style="--from:${solid}%;--to:${to}%"></i></div><span>+${cups}</span>`;
 }
 /* ---------- hidden menu teaser (Settings "hidden_menu" = the line under HIDDEN MENU; blank = not shown) ---------- */
 function openHidden(){
@@ -2987,6 +3202,7 @@ const Gate = (() => {
   if (!el) return { start(){}, done(){}, fail(){}, close(){} };
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bar = el.querySelector('.gt-bar'), lbl = el.querySelector('.gt-lbl'), sub = el.querySelector('.gt-sub'), act = el.querySelector('.gt-act');
+  let crew = null; const mood = m => { try { if (crew) crew.mood(m); } catch (e) {} };
   let t0 = Date.now(), fill = 1, timer = 0, hint = 0, escape = 0, finished = false, closed = false;
   const setFill = n => { fill = n; [...bar.children].forEach((x, i) => x.classList.toggle('on', i < n)); };
   // the bar creeps up while we wait (we can't know real progress), and only fills the last block when the data is in
@@ -2994,33 +3210,24 @@ const Gate = (() => {
     timer = setTimeout(tick, fill < 8 ? 220 : 900); };
   const button = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; act.appendChild(b); };
   function waiting(haveCopy){
-    finished = false; t0 = Date.now(); setFill(1); act.innerHTML = '';
+    finished = false; t0 = Date.now(); setFill(1); act.innerHTML = ''; mood('cook');
     lbl.textContent = 'NOW LOADING'; lbl.classList.remove('ready', 'still'); sub.textContent = 'กำลังโหลดเมนูล่าสุด…';
     clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); timer = setTimeout(tick, 220);
     hint = setTimeout(() => { if (!finished) sub.textContent = 'ร้านกำลังเตรียมเมนู อีกแป๊บเดียวนะ…'; }, 6000);   // Apps Script waking up
     if (haveCopy) escape = setTimeout(() => { if (!finished) button('เข้าไปดูเมนูก่อน', 'link', close); }, 12000);
   }
-  // the fruit falls into the bowl one by one, then the bowl empties and it starts again
-  function fillBowl(cv, looks){
-    const O = { w: 96, h: 90, k: 1.1, cx: 48, cy: 40.5 }, stand = Scene.standPic(96, 90, 48, 67, 42), g = cv.getContext('2d'), base = Bowls.base('ORI', true), cup = Art.cupOf('ORI'), t1 = performance.now(), spots = [], LOOP = 4800;
-    cv.width = O.w; cv.height = O.h; looks.forEach((L, i) => [0, 1, 2].forEach(k => spots.push({ L, a: i / looks.length * 6.283 + k * .42 + .3, r: k === 1 ? 17.5 : 22, up: k === 1 ? 1.5 : 0, t: 200 + (k * looks.length + i) * 190 })));
-    const paint = t => { const u = REDUCE ? 4000 : t % LOOP, out = Math.max(0, (u - LOOP + 300) / 300), items = base.items.slice();
-      spots.forEach(p => { const v = (u - p.t) / 340; if (v < 0) return; const it = Bowls.lie(p.L, p.a, p.r, { up: p.up }); it.p[1] += v < 1 ? 58 * (1 - v * v) : Math.max(0, 3 * Math.sin(Math.min(1, (v - 1) * 2) * Math.PI)) + out * 8; it.z *= 1 - out; items.push(it); });
-      const im = R32.render(Object.assign({}, O, { bowl: cup, dish: 'dish', items, pitch: 24, ss: 1 })); g.clearRect(0, 0, O.w, O.h); g.drawImage(stand, 0, 0); g.drawImage(Art.toCanvas(im), 0, 0); };
-    let last = -99; const loop = () => { if (!cv.isConnected || closed) return; const t = performance.now() - t1; if (t - last > 60){ last = t; paint(t); } if (!REDUCE) requestAnimationFrame(loop); };
-    paint(0); requestAnimationFrame(loop); }
   const title = t => { el.querySelector('.gt-name').innerHTML = Logo.img('shop', t); };
   function start(cached){
     document.body.classList.add('gating');
     try { applyTheme(); } catch (e) {}                  // Christmas colours + snow on the loading screen too (from the saved settings)
     const names = ((cached && cached.fruits) || []).filter(f => f && f.available !== false).map(f => f.name).slice(0, 4);
     el.querySelector('.gt-back').innerHTML = Scene.html('gate'); Scene.tick(1); title((cached && cached.shopName) || el.querySelector('.gt-name').textContent.trim());
-    fillBowl(el.querySelector('.gt-bowl'), (names.length ? names : ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง']).map(n => fruitLook({ name: n })));
+    try { crew = Pals.gate(el.querySelector('.gt-bowl'), (names.length ? names : ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง']).map(n => fruitLook({ name: n }))); } catch (e) {}      // the bear must never stop the shop from opening
     waiting(!!cached);
   }
   function close(){
     if (closed) return; closed = finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape);
-    const end = () => { el.remove(); document.body.classList.remove('gating'); };
+    const end = () => { if (crew) crew.stop(); el.remove(); document.body.classList.remove('gating'); };
     if (reduce) return end();
     const S = innerWidth > 700 ? 88 : 56, cols = Math.ceil(innerWidth / S), rows = Math.ceil(innerHeight / S), SPREAD = 340, DUR = 300;
     const cx = innerWidth / 2, cy = innerHeight * .42, ds = []; let far = 1;
@@ -3036,13 +3243,13 @@ const Gate = (() => {
   function done(){
     if (closed) return;
     finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
-    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!'; if (C && C.shopName) title(C.shopName); el.classList.add('ready');
+    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!'; mood('ready'); if (C && C.shopName) title(C.shopName); el.classList.add('ready');
     setTimeout(close, Math.max(380, 1100 - (Date.now() - t0)));      // a very quick answer still shows the screen for a moment, no flash
   }
   function fail(msg, retry, haveCopy){
     if (closed) return;
     finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
-    lbl.textContent = 'OOPS!'; lbl.classList.remove('ready'); lbl.classList.add('still'); sub.textContent = 'โหลดข้อมูลร้านไม่สำเร็จ · ' + msg;
+    mood('oops'); lbl.textContent = 'OOPS!'; lbl.classList.remove('ready'); lbl.classList.add('still'); sub.textContent = 'โหลดข้อมูลร้านไม่สำเร็จ · ' + msg;
     button('ลองใหม่', 'btn center', () => { waiting(haveCopy); retry(); });
     if (haveCopy) button('ดูเมนูจากครั้งก่อน', 'link', close);
   }
@@ -3130,7 +3337,7 @@ function freshen(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
-$('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (h) h.classList.toggle('slim', innerHeight > 640 && e.target.scrollTop > (h.classList.contains('slim') ? 26 : 58)); }, { passive: true });
+$('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (!h) return; const was = h.classList.contains('slim'), now = innerHeight > 640 && e.target.scrollTop > (was ? 26 : 58); if (was !== now){ h.classList.toggle('slim', now); Scene.plate(h, now); } }, { passive: true });
 
 </script>
 </body>

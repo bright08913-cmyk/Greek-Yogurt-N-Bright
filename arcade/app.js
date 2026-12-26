@@ -318,6 +318,8 @@ function uatPanel(){
       <div class="uat-days">${[1, 2, 3, 4].map(k => `<button class="mini" onclick="uatChef(${k})">${k}</button>`).join('')}</div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · จำนวนเมนูในออเดอร์</div>
       <div class="uat-days">${[1, 2, 3, 4, 5].map(k => `<button class="mini" onclick="uatChef(0,${k})">${k}</button>`).join('')}</div>
+      <div class="sub" style="font-size:12px;margin:8px 0 4px">ดวงที่มีอยู่ก่อนสั่ง (ไว้ลองหน้าต่างประทับตรา)</div>
+      <div class="uat-days">${[0, 3, 6, 9].map(k => `<button class="mini" onclick="save('uat_stamps',${k});uatChef()">${k}</button>`).join('')}</div>
     </div>` : ''}</div>`;
 }
 // try the mascot without ordering: which order this is for the customer, and how many menus are in it
@@ -339,7 +341,7 @@ function render(){
   $('app').innerHTML = `${uatPanel()}
     <section class="attract">${Scene.html('home')}
       ${xmas() ? `<div class="lights" aria-hidden="true">${'<i></i>'.repeat(12)}</div>` : ''}
-      <h1 class="at-logo">${Logo.img('shop', C.shopName)}</h1>
+      ${Pals.logoHTML()}
       ${C.salePeriod ? `<div class="at-round">รอบส่ง ${esc(C.salePeriod)}</div>` : ''}
       ${star.html}
     </section>
@@ -367,7 +369,7 @@ function render(){
           ${cardSaleLine(m)}
         </button>`).join('')}
     </div></div>`;
-  Scene.tick(1);
+  Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
   $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : 'ร้านปิดรับอยู่'}</span>`;
@@ -661,7 +663,7 @@ const Results = (() => {
     if (!stage || !items || !items.length) return;
     const gift = !!(opts && opts.gift) && !REDUCE, cups = items.reduce((t, x) => t + x.qty, 0);
     if (!xmas()) return Chef.mount(stage, { items: (items.length > 4 ? items.slice(0, 3) : items).map(it => ({ id: it.id, qty: it.qty, fruits: it.fruits || [], label: label(it) })), more: items.length > 4 ? items.length - 3 : 0, cups, no: (opts && opts.no) || 1, seen: !!(opts && opts.seen),
-      hud: hud(cups), onDone: quiet => { if (!quiet) confetti(stage); } });
+      hud: hud(cups), onDone: quiet => { if (!quiet) confetti(stage); if (opts && opts.onDone) opts.onDone(quiet); } });
     const shown = items.length > 4 ? items.slice(0, 3) : items, more = items.length - shown.length, n = shown.length, room = (stage.clientWidth || 340) - 20;
     const cols = n === 4 ? 2 : n, w = n < 4 && (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 132 ? 132 : (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 99 ? 99 : 82;      // whole steps of the 66 px picture stay crisp
     stage.classList.toggle('tall', n === 4);
@@ -728,7 +730,16 @@ function renderDone(r){
     </div>`;
   window.scrollTo(0,0);
   const seen = GIFTED.has(r.orderId), all = history_(), at = all.findIndex(h => h.orderId === r.orderId); GIFTED.add(r.orderId);
-  Results.mount($('gStage'), orderMenus(r), { gift: xmas() && !seen, seen, no: r.no || (at < 0 ? all.length + 1 : all.length - at) }); Scene.tick(1);
+  Results.mount($('gStage'), orderMenus(r), { gift: xmas() && !seen, seen, no: r.no || (at < 0 ? all.length + 1 : all.length - at), onDone: quiet => { if (!quiet) setTimeout(() => awardFor(r), 2300); } }); Scene.tick(1);
+  const hudEl = document.querySelector('#gStage .rs-hud'); if (hudEl && stampRule()) hudEl.addEventListener('click', e => { if ($('gStage').classList.contains('cooking')) return; e.stopPropagation(); awardFor(r, true); });
+}
+/* the stamp card with one stamp per cup of this order: once per order by itself (not if the customer has already moved on to paying), any time by tapping the bar */
+function awardFor(r, asked){
+  const st = stampState(), cups = r.cups || 0; if (!st || !cups) return; const done = load('greek_award') || [];
+  if (!asked && (done.indexOf(r.orderId) >= 0 || !document.querySelector('.done') || sheetOpen || $('slipPop') || window.scrollY > 240 || $('gStage') && !$('gStage').isConnected)) return;
+  if (done.indexOf(r.orderId) < 0) save('greek_award', done.concat(r.orderId).slice(-40));
+  const mine = myParts().filter(p => p.base === r.orderId && p.status !== 'ยกเลิก').reduce((t, p) => t + (p.cups || 0), 0);      // this order's cups are already in the count (not for a try-out)
+  try { Pals.award({ before: Math.max(0, st.n + st.pend - mine), sure: st.n, cups: mine || cups, goal: st.g, reward: st.reward, mark: i => coinImg(i), word: coinWord() }); } catch (e) { closeSlipPopup(); }
 }
 const GIFTED = new Set();   // the cooking show plays once per order; opening the page again goes straight to the last pose
 // one entry per menu in the order (qty summed), for the game scene
@@ -1158,8 +1169,8 @@ const rewardsLeft = () => { const st = stampState(); return st ? st.avail - cart
 const rewardMenus = () => C.menu.filter(m => scoopAddon(m));
 var rewardArmed = false;
 const XBAUBLE = ['#E8434F', '#F7C948', '#3BAF6A', '#5AA7E8'];
-const coinImg = (i, cls) => `<img class="pxi${cls ? ' ' + cls : ''}" src="${xmas() ? Art.baubleURL(XBAUBLE[i % 4]) : Art.coinURL()}" alt="">`;
-const coinWord = () => xmas() ? 'ลูกบอล' : 'เหรียญ';
+const coinImg = (i, cls) => `<img class="pxi${cls ? ' ' + cls : ''}" src="${xmas() ? Art.baubleURL(XBAUBLE[i % 4]) : Pals.pawURL()}" alt="">`;
+const coinWord = () => xmas() ? 'ลูกบอล' : 'ดวง';
 function stampCard(){
   const st = stampState(); if (!st) return '';
   const left = rewardsLeft(), solid = st.k, faded = Math.min(st.pend, st.g - solid);
@@ -1236,7 +1247,7 @@ function uatConfirm(){ save('demo_done', myParts().map(p => p.id)); call('myOrde
 function stampHud(cups){
   const st = stampState(); if (!st) return '';
   const solid = st.k / st.g * 100, to = Math.min(100, (st.k + st.pend) / st.g * 100);
-  return `<img class="pxi" src="${Art.coinURL()}" width="32" height="32" alt=""><div class="g-bar"><b style="width:${solid}%"></b><i class="st" style="--from:${solid}%;--to:${to}%"></i></div><span>+${cups}</span>`;
+  return `<img class="pxi" src="${Pals.pawURL()}" width="32" height="32" alt=""><div class="g-bar"><b style="width:${solid}%"></b><i class="st" style="--from:${solid}%;--to:${to}%"></i></div><span>+${cups}</span>`;
 }
 /* ---------- hidden menu teaser (Settings "hidden_menu" = the line under HIDDEN MENU; blank = not shown) ---------- */
 function openHidden(){
@@ -1300,6 +1311,7 @@ const Gate = (() => {
   if (!el) return { start(){}, done(){}, fail(){}, close(){} };
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bar = el.querySelector('.gt-bar'), lbl = el.querySelector('.gt-lbl'), sub = el.querySelector('.gt-sub'), act = el.querySelector('.gt-act');
+  let crew = null; const mood = m => { try { if (crew) crew.mood(m); } catch (e) {} };
   let t0 = Date.now(), fill = 1, timer = 0, hint = 0, escape = 0, finished = false, closed = false;
   const setFill = n => { fill = n; [...bar.children].forEach((x, i) => x.classList.toggle('on', i < n)); };
   // the bar creeps up while we wait (we can't know real progress), and only fills the last block when the data is in
@@ -1307,33 +1319,24 @@ const Gate = (() => {
     timer = setTimeout(tick, fill < 8 ? 220 : 900); };
   const button = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; act.appendChild(b); };
   function waiting(haveCopy){
-    finished = false; t0 = Date.now(); setFill(1); act.innerHTML = '';
+    finished = false; t0 = Date.now(); setFill(1); act.innerHTML = ''; mood('cook');
     lbl.textContent = 'NOW LOADING'; lbl.classList.remove('ready', 'still'); sub.textContent = 'กำลังโหลดเมนูล่าสุด…';
     clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); timer = setTimeout(tick, 220);
     hint = setTimeout(() => { if (!finished) sub.textContent = 'ร้านกำลังเตรียมเมนู อีกแป๊บเดียวนะ…'; }, 6000);   // Apps Script waking up
     if (haveCopy) escape = setTimeout(() => { if (!finished) button('เข้าไปดูเมนูก่อน', 'link', close); }, 12000);
   }
-  // the fruit falls into the bowl one by one, then the bowl empties and it starts again
-  function fillBowl(cv, looks){
-    const O = { w: 96, h: 90, k: 1.1, cx: 48, cy: 40.5 }, stand = Scene.standPic(96, 90, 48, 67, 42), g = cv.getContext('2d'), base = Bowls.base('ORI', true), cup = Art.cupOf('ORI'), t1 = performance.now(), spots = [], LOOP = 4800;
-    cv.width = O.w; cv.height = O.h; looks.forEach((L, i) => [0, 1, 2].forEach(k => spots.push({ L, a: i / looks.length * 6.283 + k * .42 + .3, r: k === 1 ? 17.5 : 22, up: k === 1 ? 1.5 : 0, t: 200 + (k * looks.length + i) * 190 })));
-    const paint = t => { const u = REDUCE ? 4000 : t % LOOP, out = Math.max(0, (u - LOOP + 300) / 300), items = base.items.slice();
-      spots.forEach(p => { const v = (u - p.t) / 340; if (v < 0) return; const it = Bowls.lie(p.L, p.a, p.r, { up: p.up }); it.p[1] += v < 1 ? 58 * (1 - v * v) : Math.max(0, 3 * Math.sin(Math.min(1, (v - 1) * 2) * Math.PI)) + out * 8; it.z *= 1 - out; items.push(it); });
-      const im = R32.render(Object.assign({}, O, { bowl: cup, dish: 'dish', items, pitch: 24, ss: 1 })); g.clearRect(0, 0, O.w, O.h); g.drawImage(stand, 0, 0); g.drawImage(Art.toCanvas(im), 0, 0); };
-    let last = -99; const loop = () => { if (!cv.isConnected || closed) return; const t = performance.now() - t1; if (t - last > 60){ last = t; paint(t); } if (!REDUCE) requestAnimationFrame(loop); };
-    paint(0); requestAnimationFrame(loop); }
   const title = t => { el.querySelector('.gt-name').innerHTML = Logo.img('shop', t); };
   function start(cached){
     document.body.classList.add('gating');
     try { applyTheme(); } catch (e) {}                  // Christmas colours + snow on the loading screen too (from the saved settings)
     const names = ((cached && cached.fruits) || []).filter(f => f && f.available !== false).map(f => f.name).slice(0, 4);
     el.querySelector('.gt-back').innerHTML = Scene.html('gate'); Scene.tick(1); title((cached && cached.shopName) || el.querySelector('.gt-name').textContent.trim());
-    fillBowl(el.querySelector('.gt-bowl'), (names.length ? names : ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง']).map(n => fruitLook({ name: n })));
+    try { crew = Pals.gate(el.querySelector('.gt-bowl'), (names.length ? names : ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง']).map(n => fruitLook({ name: n }))); } catch (e) {}      // the bear must never stop the shop from opening
     waiting(!!cached);
   }
   function close(){
     if (closed) return; closed = finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape);
-    const end = () => { el.remove(); document.body.classList.remove('gating'); };
+    const end = () => { if (crew) crew.stop(); el.remove(); document.body.classList.remove('gating'); };
     if (reduce) return end();
     const S = innerWidth > 700 ? 88 : 56, cols = Math.ceil(innerWidth / S), rows = Math.ceil(innerHeight / S), SPREAD = 340, DUR = 300;
     const cx = innerWidth / 2, cy = innerHeight * .42, ds = []; let far = 1;
@@ -1349,13 +1352,13 @@ const Gate = (() => {
   function done(){
     if (closed) return;
     finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
-    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!'; if (C && C.shopName) title(C.shopName); el.classList.add('ready');
+    setFill(10); lbl.textContent = 'READY!'; lbl.classList.add('ready'); sub.textContent = 'พร้อมสั่งแล้ว!'; mood('ready'); if (C && C.shopName) title(C.shopName); el.classList.add('ready');
     setTimeout(close, Math.max(380, 1100 - (Date.now() - t0)));      // a very quick answer still shows the screen for a moment, no flash
   }
   function fail(msg, retry, haveCopy){
     if (closed) return;
     finished = true; clearTimeout(timer); clearTimeout(hint); clearTimeout(escape); act.innerHTML = '';
-    lbl.textContent = 'OOPS!'; lbl.classList.remove('ready'); lbl.classList.add('still'); sub.textContent = 'โหลดข้อมูลร้านไม่สำเร็จ · ' + msg;
+    mood('oops'); lbl.textContent = 'OOPS!'; lbl.classList.remove('ready'); lbl.classList.add('still'); sub.textContent = 'โหลดข้อมูลร้านไม่สำเร็จ · ' + msg;
     button('ลองใหม่', 'btn center', () => { waiting(haveCopy); retry(); });
     if (haveCopy) button('ดูเมนูจากครั้งก่อน', 'link', close);
   }
@@ -1443,4 +1446,4 @@ function freshen(){
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
-$('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (h) h.classList.toggle('slim', innerHeight > 640 && e.target.scrollTop > (h.classList.contains('slim') ? 26 : 58)); }, { passive: true });
+$('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (!h) return; const was = h.classList.contains('slim'), now = innerHeight > 640 && e.target.scrollTop > (was ? 26 : 58); if (was !== now){ h.classList.toggle('slim', now); Scene.plate(h, now); } }, { passive: true });

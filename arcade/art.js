@@ -168,7 +168,7 @@ const Scene = (() => {
   const html = (kind, color) => `<div class="sc-in" aria-hidden="true"><canvas class="sc-cv" data-k="${kind}" data-c="${color || ''}"></canvas></div>`;
   let f = 0, timer = 0;
   // the round stand: gold top, bright side, a row of bulbs along the front
-  function stand(disc, put, bulbs, cx, py, rx, nb, rim){ const ry = Math.round(rx * .245), hh = 6, C = h => num(h), X = xmas(), ink = C(INK);
+  function stand(disc, put, bulbs, cx, py, rx, nb, rim, thick){ const ry = Math.round(rx * .245), hh = thick || 6, C = h => num(h), X = xmas(), ink = C(INK);
     disc(cx, py + hh + 1, rx + 1.5, ry + 1.5, ink); for (let y = py; y <= py + hh; y++){ put(cx - rx - 1, y, ink); put(cx + rx, y, ink); } for (let e = hh; e > 0; e--) disc(cx, py + e, rx, ry, e > hh - 2 ? C(X ? '#A3122C' : '#C21D66') : C(X ? '#EE2F47' : '#FF4F93'));
     disc(cx, py, rx, ry, C(W3)); disc(cx, py + .6, rx - 1, ry - .6, C('#FFE680')); disc(cx + 1, py + 1.6, rx - rim, ry - 3.6, C('#FFC93C'));
     for (let i = 0; i < nb; i++){ const a = Math.PI * (.08 + .84 * i / (nb - 1)); bulbs.push([Math.round(cx - Math.cos(a) * (rx - 1)), Math.round(py + 3 + Math.sin(a) * ry), i]); } }
@@ -185,31 +185,34 @@ const Scene = (() => {
       if (q < R0){ base[i] = c.c1; continue; } if (q < R1){ base[i] = c.c0; continue; }
       const gx = (x >> 2) * 4 + 2, gy = (y >> 2) * 4 + 2, gd = Math.hypot(gx - cx, gy - cy), rad = 2.5 * (1 - (gd - R1) / 26); if (rad > .6 && Math.hypot(x + .5 - gx, y + .5 - gy) < rad){ base[i] = c.c0; continue; }
       ang[i] = 1 + Math.floor((((Math.atan2(dy, dx) / 6.28318 + 1) * N) % 1) * 64); }
-    const fixed = [], put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) fixed.push(y * w + x, col); };
+    let fixed = []; const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) fixed.push(y * w + x, col); };
     const disc = (x0, y0, rx, ry, col) => { for (let y = Math.floor(y0 - ry); y <= y0 + ry; y++) for (let x = Math.floor(x0 - rx); x <= x0 + rx; x++){ const a = (x + .5 - x0) / rx, b = (y + .5 - y0) / ry; if (a * a + b * b <= 1) put(x, y, col); } };
     const cloud = (x, y, s) => { const B = [[-9, 0, 5], [-2, -3, 7], [6, -1, 6], [12, 1, 4]].map(p => [x + p[0] * s, y + p[1] * s, p[2] * s]), sh = num(mixHex(L.ray[0], W3, .62)); B.forEach(b => disc(b[0], b[1] + 1, b[2], b[2] * .8, sh)); for (const b of B) disc(b[0], b[1] - .5, b[2] - .4, b[2] * .72, c.w); for (let x2 = x - 13 * s; x2 < x + 15 * s; x2++) put(x2, y + 4 * s, sh); };
     const pine = (x, y, n) => { const g1 = num('#1E9E5E'), g2 = num('#157A48'); for (let r = 0; r < n; r++){ const band = r % 6, hw = 1 + r * .32 + band * .55; for (let d = -Math.round(hw) - 1; d <= Math.round(hw) + 1; d++) put(x + d, y - n + r, Math.abs(d) > hw ? c.ink : band < 2 && r > 1 ? c.w : d > hw * .3 ? g2 : g1); } for (let d = -1; d < 2; d++) for (let e = 0; e < 3; e++) put(x + d, y + e, num('#8A5230')); put(x, y - n - 1, num('#FFD23F')); put(x - 1, y - n - 1, num('#FFD23F')); put(x + 1, y - n - 1, num('#FFD23F')); put(x, y - n - 2, num('#FFD23F')); };
     if (L.cloud){ const o = k === 'gate' ? [[.13, .17, 1.1], [.9, .28, 1], [.1, .62, .8]] : [[.09, .56, 1.1], [.95, .3, 1], [.42, .57, .8]]; o.forEach(p => cloud(p[0] * w, p[1] * h, p[2])); }
     if (L.pine){ (k === 'home' ? [[.07, 1, 24], [.15, 3, 16], [.44, 1, 22], [.97, 3, 26]] : [[.09, 1, 30], [.19, 3, 20], [.92, 1, 32], [.82, 3, 19]]).forEach(p => pine(Math.round(w * p[0]), hz + p[1], p[2])); }
-    const bulbs = []; if (py) stand(disc, put, bulbs, cx, py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : 54, k === 'done' ? 15 : 9, 12);
+    // the plate under the bowl; on the item page it shrinks together with the bowl (z = 1 … .68, about the foot of the bowl)
+    const deco = fixed, plate = z => { const bulbs = []; fixed = deco.slice(); if (py) stand(disc, put, bulbs, cx, k === 'item' ? Math.round(h - 12.5 - 10.5 * z) : py, k === 'done' ? Math.min(w * .45, 92) : k === 'home' ? Math.min(46, w * .23) : Math.round(54 * z), k === 'done' ? 15 : z < .85 ? 7 : 9, Math.round(12 * z), Math.round(6 * z)); return { z, fixed, bulbs }; };
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, stars = Array.from({ length: k === 'gate' ? 12 : 8 }, (_, i) => { let x = rnd() * w, y = 6 + rnd() * (hz - 20); if (Math.abs(x - cx) < 36) x = x < cx ? x * .4 : w - (w - x) * .4; return [Math.round(x), Math.round(y), i * 5 % 16]; });
-    const im = new ImageData(w, h); return cv._s = { cw, ch, sx, w, h, base, ang, c, fixed, bulbs, stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
-  function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h, fixed } = s, p = f & 63;
+    const im = new ImageData(w, h); return cv._s = { cw, ch, sx, w, h, base, ang, c, plate, pl: plate(+cv.dataset.z || 1), stars, im, px: new Uint32Array(im.data.buffer), g: cv.getContext('2d') }; }
+  function paint(cv){ const s = setup(cv); if (!s) return; const { px, base, ang, c, w, h } = s, p = f & 63, z = +cv.dataset.z || 1; if (s.pl.z !== z) s.pl = s.plate(z); const { fixed, bulbs } = s.pl;
     for (let i = 0; i < px.length; i++) px[i] = ang[i] ? ((ang[i] - 1 + p) & 63) < 32 ? c.r0 : c.r1 : base[i];
     for (let i = 0; i < fixed.length; i += 2) px[fixed[i]] = fixed[i + 1];
     const dot = (x, y, col) => { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = col; };
     s.stars.forEach(t => { const q = (f + t[2]) % 16, n = q > 5 ? -1 : [0, 1, 2, 3, 1, 0][q]; for (let e = 0; e <= n; e++){ dot(t[0] + e, t[1], c.w); dot(t[0] - e, t[1], c.w); dot(t[0], t[1] + e, c.w); dot(t[0], t[1] - e, c.w); } if (n > 1) [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(d => dot(t[0] + d[0], t[1] + d[1], c.w)); });
-    s.bulbs.forEach(b => { const on = (b[2] + (f >> 1)) % 3 === 0, a = on ? c.w : num('#FFD23F'); dot(b[0], b[1], a); dot(b[0] + 1, b[1], a); dot(b[0], b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); dot(b[0] + 1, b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); });
+    bulbs.forEach(b => { const on = (b[2] + (f >> 1)) % 3 === 0, a = on ? c.w : num('#FFD23F'); dot(b[0], b[1], a); dot(b[0] + 1, b[1], a); dot(b[0], b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); dot(b[0] + 1, b[1] + 1, on ? num('#FFF6C2') : num('#F0860C')); });
     s.g.putImageData(s.im, 0, 0); }
   function tick(all){ clearTimeout(timer); const list = [...document.querySelectorAll('canvas.sc-cv')]; if (!list.length) return;
     if (!document.hidden){ f++; list.forEach(cv => { if (all !== 1 && REDUCE && cv._s && cv._s.cw === cv.clientWidth) return; if (sheetOpen && !cv.closest('.sheet') && cv._s) return; const r = cv.getBoundingClientRect(); if (cv._s && (r.bottom < 0 || r.top > innerHeight)) return; paint(cv); }); }
     timer = setTimeout(tick, 125); }
+  // scrolled down (small) or back up: the plate goes with the bowl, in the same six steps
+  function plate(hero, small){ const cv = hero.querySelector('canvas.sc-cv'); if (!cv) return; clearTimeout(cv._z); const to = small ? .68 : 1; (function go(){ const z = +cv.dataset.z || 1, d = to - z; if (!cv.isConnected || Math.abs(d) < .01) return; cv.dataset.z = REDUCE || Math.abs(d) < .07 ? to : (z + Math.sign(d) * .064).toFixed(3); paint(cv); cv._z = setTimeout(go, 40); })(); }
   // a small still burst for cards and pop-ups: rays + dots + floor in the menu's colour
   const still = {}; function burst(c){ if (still[c]) return still[c]; const T = tint(c), w = 54, h = 36, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), hz = h - 7;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const dx = x + .5 - w / 2, dy = y + .5 - hz + 9, q = Math.hypot(dx, dy); g.fillStyle = y === hz ? T.line : y > hz ? ((Math.floor(dx / (5 + (y - hz)) + 50) + ((y - hz - 1) / 3 | 0)) & 1 ? T.floor[0] : T.floor[1]) : q < 13 ? T.core[1] : q < 19 ? T.core[0] : ((Math.atan2(dy, dx) / 6.28318 + 1) * 13 + .25) % 1 < .5 ? T.ray[0] : T.ray[1]; g.fillRect(x, y, 1, 1); }
     return still[c] = cv.toDataURL(); }
   addEventListener('resize', () => tick(1));
-  return { html, tick, paint, burst, standPic };
+  return { html, tick, paint, plate, burst, standPic };
 })();
 
 /* ---- Stage: the big bowl on the item page.  Toppings drop in, slide over, flash and hop out; drag to spin it (in sprite-like steps) ---- */
@@ -228,9 +231,11 @@ const Stage = (() => {
     for (let k = 0; k < (pcs >= 4 ? 4 : pcs ? 2 : 0); k++) out.push({ key: 'san' + k, kind: 'san', k, order: [2, 3, 0, 1].indexOf(k) });
     const sc = Math.min(5, scoopCount()); for (let k = 0; k < sc; k++) out.push({ key: 'sc' + k, kind: 'scoop', k, order: 0 });
     const names = draft.fruits.slice(), groups = names.map(n => ({ n, L: Art.looksOf([n])[0] }));
-    if (on('banana')) groups.push({ n: '~bn', L: { shape: 'banana', color: '#FFF0A8' } });
     const extra = on('xfruit') ? (names.length ? names : availFruits().slice(0, 3).map(f => f.name)) : [];
     if (extra.length && !names.length) extra.forEach(n => groups.push({ n: 'x' + n, L: Art.looksOf([n])[0], only: 1 }));
+    // banana never joins the ring of fruit: three slices, fanned, in a free spot
+    if (on('banana')){ const L = { shape: 'banana', color: '#FFF0A8' }, S = BAN_AT[pcs >= 4 ? 'four' : pcs ? 'two' : m.sizes && m.sizes.length ? 'front' : names.length || extra.length ? 'side' : 'front'];
+      S.forEach((s, j) => { const a = Math.atan2(s[1], s[0]); out.push({ key: '~bn:' + j, kind: 'fruit', L, a, r: Math.hypot(s[0], s[1]), order: j, up: s[2], spin: s[3] - (Math.PI / 2 - a), tilt: s[4], z: s[5] || 1 }); }); }
     const wide = !(id === 'BIS' || id === 'ORE'), from = pcs ? 0 : wide ? -.55 : .1, to = pcs ? 0 : wide ? Math.PI + .55 : Math.PI + .5, step = (to - from) / Math.max(1, groups.length);
     groups.forEach((gr, i) => { const add = (j, a, r, o) => out.push(Object.assign({ key: gr.n + ':' + j, kind: 'fruit', L: gr.L, a, r, order: j }, o));
       if (pcs || (m.sizes && m.sizes.length)){ const A = [Math.PI, 0, FR - .2, FR + .35][i % 4]; add(0, A, 27.5, {}); if (pcs < 4) add(1, A + (i % 2 ? -.62 : .62), 24, { spin: .5 }); else add(1, i % 2 ? FR - .28 : FR + .22, 28.5, { spin: .5 }); return; }
@@ -239,6 +244,8 @@ const Stage = (() => {
       if (groups.length === 1){ add(3, c - w * 2.2, 22, { spin: .3 }); add(4, c + w * 2.2, 22.5, { spin: .9 }); }
       if (extra.indexOf(gr.n) >= 0) [[-.5, 28.2, 0], [.5, 27.6, .6], [0, 25.5, 1.2]].forEach((e, j) => add('x' + j, c + e[0] * w * 1.6, e[1] - (j === 2 ? 4.5 : 0), { spin: e[2], up: j === 2 ? 5.2 : 1.4, z: .92, x: 1 })); });
     return out; }
+  // x, z, height above the yogurt, turn, lean, size
+  const BAN_AT = { side: [[-22, -9, 4, -.35, .2], [-16.5, -14, 5.2, -.2, .2], [-10, -18, 6.4, -.05, .2]], front: [[-9, 19, 0, -.2, 0], [0, 21, .8, 0, 0], [9, 19, 1.6, .2, 0]], four: [[-7, 3, 15, -.2, .1], [0, 4, 16.5, 0, .1], [7, 3, 18, .2, .1]], two: [[-9, -10, 5, -.2, .1], [0, -11, 6, 0, .1], [9, -10, 7, .2, .1]] };
   const SC = [[-12.5, -5, 5], [12.5, -4, 5], [-6, -5, 15.5], [6.5, -5, 15.5], [0, -6, 24]];
   function solid(p, t){           // piece → its description at this moment
     const d = { y: 0, z: 1 }; if (p.kind === 'san'){ d.f = 'sandwich'; d.a = [p.k]; } else if (p.kind === 'scoop'){ const s = SC[p.k]; d.f = 'scoop'; d.a = [s[0], s[1], s[2], 9, p.k * 1.7]; }

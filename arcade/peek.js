@@ -1,3 +1,12 @@
+/* small speech-bubble signs, like in old role-playing games: Emote(dot, x, y, kind, age in seconds, side); the tail points to side */
+const Emote = (() => {
+  const SIGN = { heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], note: ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'], bang: ['..##..', '..##..', '..##..', '......', '..##..'], drop: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '..###..'], dots: ['.......', '.......', '#..#..#', '.......', '.......'] };
+  const TINT = { heart: 0xFF3F86, star: 0xF5A81C, note: 0x8A5CF0, bang: 0xF0304C, drop: 0x38A8F2, dots: 0x3A1F4E };
+  return (dot, x, y, kind, u, s) => { const up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up); if (u < 0) return;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const e = Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j); if (e < 2) continue; dot(X + i, Y + j, e === 2 || !i || !j || i === w - 1 || j === h - 1 ? 0x3A1F4E : 0xFFFFFF); }
+    const tx = X + (s > 0 ? w - 5 : 4); [[0, 0], [0, 1], [s, 1], [s, 2]].forEach(q => dot(tx + q[0], Y + h - 1 + q[1], q[1] ? 0x3A1F4E : 0xFFFFFF)); dot(tx + s, Y + h - 1, 0xFFFFFF); dot(tx + 2 * s, Y + h, 0x3A1F4E); dot(tx + 2 * s, Y + h + 1, 0x3A1F4E);
+    const R = SIGN[kind], c = TINT[kind], n = kind === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (kind !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); };
+})();
 /* ---- Peek: the bear sneaks up beside the bowl on the item page and reacts to what goes in and out ----
    He stands behind the table, so only what is above its edge shows; the bowl is drawn in front of him.
    Peek.open(hero) · Peek.react(what, info) · Peek.close().  Tracks are written for his place on the right (the bowl is to his left) and mirrored on the left. */
@@ -47,13 +56,8 @@ const Peek = (() => {
   const make = (k, n) => { calm = side < 0; try { return ACTS[k](n); } finally { calm = false; } };
   function play(a, e, when){ const from = act || t ? at(t) : Act.over(Act.BASE, O({ y: 116 }, UNDER)); act = { f: a.f, len: a.len, t0: t, from }; emote = e ? { k: e, t0: t + (when || 0) } : null; wake(); }
 
-  /* small speech-bubble signs, like in old role-playing games */
-  const SIGN = { heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '.#...#.'], note: ['...###.', '...#.#.', '...#...', '...#...', '.###...', '.###...'], bang: ['..##..', '..##..', '..##..', '......', '..##..'], drop: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '..###..'], dots: ['.......', '.......', '#..#..#', '.......', '.......'] };
-  const TINT = { heart: 0xFF3F86, star: 0xF5A81C, note: 0x8A5CF0, bang: 0xF0304C, drop: 0x38A8F2, dots: 0x3A1F4E }, abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16;
-  function sign(x, y){ const u = t - emote.t0, up = u < .1 ? 3 - Math.round(u * 30) : u > 1.25 ? -Math.round((u - 1.25) * 12) : Math.round(Math.sin(u * 7)), w = 15, h = 13, X = Math.round(x - w / 2), Y = Math.round(y - h + up), bub = new ImageData(W, 40), bp = new Uint32Array(bub.data.buffer), Y0 = Math.max(0, Y - 4), dot = (i, j, c) => { j -= Y0; if (i >= 0 && j >= 0 && i < W && j < 40) bp[j * W + i] = abgr(c); };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const e = Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j); if (e < 2) continue; dot(X + i, Y + j, e === 2 || !i || !j || i === w - 1 || j === h - 1 ? 0x3A1F4E : 0xFFFFFF); }
-    const s = side, tx = X + (s > 0 ? w - 5 : 4); [[0, 0], [0, 1], [s, 1], [s, 2]].forEach(q => dot(tx + q[0], Y + h - 1 + q[1], q[1] ? 0x3A1F4E : 0xFFFFFF)); dot(tx + s, Y + h - 1, 0xFFFFFF); dot(tx + 2 * s, Y + h, 0x3A1F4E); dot(tx + 2 * s, Y + h + 1, 0x3A1F4E);
-    const R = SIGN[emote.k], c = TINT[emote.k], n = emote.k === 'dots' ? Math.min(3, 1 + Math.floor(u * 3)) : 9; R.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#' && (emote.k !== 'dots' || i / 3 < n)) dot(X + Math.round((w - r.length) / 2) + i, Y + Math.round((h - R.length) / 2) + j, c); })); g2.putImageData(bub, 0, Y0); }
+  const abgr = c => 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16;
+  function sign(x, y){ const bub = new ImageData(W, 40), bp = new Uint32Array(bub.data.buffer), Y0 = Math.max(0, Math.round(y) - 18); Emote((i, j, c) => { j -= Y0; if (i >= 0 && j >= 0 && i < W && j < 40) bp[j * W + i] = abgr(c); }, x, y, emote.k, t - emote.t0, side); g2.putImageData(bub, 0, Y0); }
 
   // he needs NEED pixels to the edge of the picture; on narrow screens the bowl steps aside for him
   const place = () => Math.round(W / 2 + side * Math.min(74, W / 2 - NEED)), aside = () => Math.max(0, Math.min(14, Math.ceil(74 + NEED - W / 2)));
