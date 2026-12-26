@@ -149,6 +149,7 @@ const Logo = (() => {
   const SPEC = {
     // the shop's name: small first words, the last word big and arched
     shop: t => { const [a, b] = cut(t), l = [{ t: b, s: fit(b, 112), c: SUN, arch: b.length > 3 ? 4 : 0 }]; if (a) l.unshift({ t: a, s: 8, c: CREAM, arch: b.length > 3 ? 4 : 0 }); return [l, { gap: b.length > 3 ? 2 : 6 }]; },
+    line: t => [[{ t, s: 8, c: SUN }], {}],
     big: t => { const w = String(t).split(' '); return [w.map((x, i) => ({ t: x, s: 12, c: i ? SUN : CREAM })), { gap: 7 }]; } };
   return { img, ready: fonts };
 })();
@@ -162,6 +163,7 @@ const Scene = (() => {
     home: () => xmas() ? { ray: ['#7FDDF2', '#A3E9F7'], core: ['#CFF5FB', '#F2FDFF'], floor: ['#EE4458', '#FFFFFF'], line: '#A3122C', cloud: 1, pine: 1 } : { ray: ['#4CCBFF', '#74D9FF'], core: ['#A9EAFF', '#DDF8FF'], floor: ['#FF6FA8', '#FFC2DA'], line: '#C22D72', cloud: 1 },
     gate: () => xmas() ? { ray: ['#2FB673', '#4CC98A'], core: ['#8FE3B7', '#D3F7E3'], floor: ['#EE4458', '#FFFFFF'], line: '#A3122C', pine: 1 } : { ray: ['#FF72AB', '#FF8DBC'], core: ['#FFBAD6', '#FFE6F0'], floor: ['#38BDF8', '#A9E6FF'], line: '#1B7FC0', cloud: 1 },
     done: () => xmas() ? { ray: ['#F25A6A', '#F9808C'], core: ['#FFC0C4', '#FFEDEC'], floor: ['#22A565', '#FFFFFF'], line: '#0E5434', pine: 1 } : { ray: ['#FFC928', '#FFDA5C'], core: ['#FFEDA6', '#FFFBE6'], floor: ['#FF6FA8', '#FFC2DA'], line: '#C22D72' },
+    chef: () => LOOK.done(),
     item: c => Object.assign(tint(c), xmas() ? { floor: ['#22A565', '#FFFFFF'], line: '#0E5434', pine: 1 } : {}) };
   const html = (kind, color) => `<div class="sc-in" aria-hidden="true"><canvas class="sc-cv" data-k="${kind}" data-c="${color || ''}"></canvas></div>`;
   let f = 0, timer = 0;
@@ -176,7 +178,7 @@ const Scene = (() => {
     b.forEach(q => { [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(d => put(q[0] + d[0], q[1] + d[1], num(d[1] ? '#F0860C' : '#FFF6C2'))); }); c.getContext('2d').putImageData(im, 0, 0); return c; }
   function setup(cv){
     const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return null; if (cv._s && cv._s.cw === cw && cv._s.ch === ch) return cv._s;
-    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : 30, hz = h - fl, py = k === 'gate' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2, cy = k === 'gate' ? h * .40 : hz - 22, N = 14;
+    const k = cv.dataset.k, PX = k === 'gate' ? 3 : 2, w = cv.width = Math.ceil(cw / PX), h = cv.height = Math.ceil(ch / PX), L = LOOK[k](cv.dataset.c), fl = k === 'gate' ? Math.round(h * .24) : k === 'home' ? 42 : k === 'done' ? 48 : k === 'chef' ? 50 : 30, hz = h - fl, py = k === 'gate' || k === 'chef' ? 0 : k === 'home' ? h - 35 : k === 'done' ? h - 38 : h - 23, cx = k === 'home' ? Math.round(w * .76) : w / 2, cy = k === 'gate' ? h * .40 : k === 'chef' ? hz - 46 : hz - 22, N = 14;
     const base = new Uint32Array(w * h), ang = new Uint8Array(w * h), R0 = 26, R1 = 42, c = { r0: num(L.ray[0]), r1: num(L.ray[1]), c0: num(L.core[0]), c1: num(L.core[1]), f0: num(L.floor[0]), f1: num(L.floor[1]), ln: num(L.line), w: num(W3), ink: num(INK) };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y * w + x, dx = x + .5 - cx, dy = y + .5 - cy, q = Math.hypot(dx, dy);
       if (y >= hz){ const z = 60 / (y - hz + 5); base[i] = y === hz ? c.ln : y === hz + 1 ? c.w : (Math.floor(dx * z / 34 + 100) + Math.floor(z * 2.2)) & 1 ? c.f0 : c.f1; continue; }

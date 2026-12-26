@@ -314,8 +314,16 @@ function uatPanel(){
       <button class="mini ${C.promo ? 'pink' : ''}" onclick="uatSet({on: !C.promo})">${C.promo ? 'ปิดโปร' : 'เปิดโปร -15%'}</button>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">วันรับที่ลด (ไม่เลือกเลย = ทุกวัน)</div>
       <div class="uat-days">${C.rounds.map(r => `<button class="mini ${(st.days || []).indexOf(r) >= 0 ? 'pink' : ''}" onclick="uatDay(${C.rounds.indexOf(r)})">${esc(r)}</button>`).join('')}</div>
+      <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · ลูกค้าสั่งครั้งที่</div>
+      <div class="uat-days">${[1, 2, 3, 4].map(k => `<button class="mini" onclick="uatChef(${k})">${k}</button>`).join('')}</div>
+      <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · จำนวนเมนูในออเดอร์</div>
+      <div class="uat-days">${[1, 2, 3, 4, 5].map(k => `<button class="mini" onclick="uatChef(0,${k})">${k}</button>`).join('')}</div>
     </div>` : ''}</div>`;
 }
+// try the mascot without ordering: which order this is for the customer, and how many menus are in it
+function uatChef(no, n){ const s = load('uat_chef') || { no: 1, n: 1 }; if (no) s.no = no; if (n) s.n = n; save('uat_chef', s); uatSet({ open: false });
+  const fr = availFruits().map(f => f.name), all = [{ id: 'ORI', qty: 1, fruits: fr.slice(0, 4) }, { id: 'ORE', qty: 2, fruits: fr.slice(0, 3) }, { id: 'SAN#4', qty: 1, fruits: fr.slice(0, 2) }, { id: 'BAN', qty: 1, fruits: [] }, { id: 'BIS', qty: 1, fruits: fr.slice(1, 3) }].slice(0, s.n);
+  renderDone({ orderId: 'TEST' + Date.now() % 1000, name: 'ลองดูหมีเชฟ', cups: all.reduce((t, x) => t + x.qty, 0), total: 0, payLater: true, menus: all, no: s.no }); }
 function uatSet(ch){
   const st = Object.assign({ on: !!C.promo, pct: 15, days: (C.promo && C.promo.days) || [] }, load('uat_promo') || {}, ch);
   save('uat_promo', st); demoPromo(); closeSheets({stay: true}); render();
@@ -650,17 +658,23 @@ const Results = (() => {
   function mount(stage, items, opts){
     if (!stage || !items || !items.length) return;
     const gift = !!(opts && opts.gift) && !REDUCE, cups = items.reduce((t, x) => t + x.qty, 0);
+    if (!xmas()) return Chef.mount(stage, { items: (items.length > 4 ? items.slice(0, 3) : items).map(it => ({ id: it.id, qty: it.qty, fruits: it.fruits || [], label: label(it) })), more: items.length > 4 ? items.length - 3 : 0, cups, no: (opts && opts.no) || 1, seen: !!(opts && opts.seen),
+      hud: hud(cups), onDone: quiet => { if (!quiet) confetti(stage); } });
     const shown = items.length > 4 ? items.slice(0, 3) : items, more = items.length - shown.length, n = shown.length, room = (stage.clientWidth || 340) - 20;
     const cols = n === 4 ? 2 : n, w = n < 4 && (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 132 ? 132 : (room - (more ? 46 : 0) - (cols - 1) * 4) / cols >= 99 ? 99 : 82;      // whole steps of the 66 px picture stay crisp
     stage.classList.toggle('tall', n === 4);
     stage.innerHTML = Scene.html('done') + `<div class="rs-title">${Logo.img('big', 'ORDER COMPLETE!')}</div><div class="rs-items${n === 4 ? ' grid2' : ''}">
-      ${shown.map((it, i) => { const k = String(it.id).split('#'), nm = NAMES[k[0]] ? NAMES[k[0]] + (k[1] ? ' ' + k[1] + 'p' : '') : String(it.name || it.id).slice(0, 12);
+      ${shown.map((it, i) => { const nm = label(it);
         return `<div class="rs-item${gift ? ' gx' : ''}" style="--i:${i};width:${w}px"><div class="rs-drop">${Art.bowlImg(it.id, it.fruits || [], w, 'rs-bowl')}</div>
           ${gift ? `<div class="gb"><img class="gb-box" src="${Art.giftURL()}" alt=""><img class="gb-lid" src="${Art.lidURL()}" alt=""></div>` : ''}
           ${n > 1 ? `<span class="rs-name">${esc(nm)}</span>` : ''}${it.qty > 1 ? `<span class="rs-qty">×${it.qty}</span>` : ''}</div>`; }).join('')}
       ${more ? `<div class="rs-more">+${more}</div>` : ''}</div>
-      <div class="rs-hud">${stampHud(cups) || `<span>+${cups} ถ้วย</span><div class="g-bar"><i></i></div>`}</div>`;
-    Scene.tick(1); if (REDUCE) return;
+      <div class="rs-hud">${hud(cups)}</div>`;
+    Scene.tick(1); confetti(stage);
+  }
+  const label = it => { const k = String(it.id).split('#'); return NAMES[k[0]] ? NAMES[k[0]] + (k[1] ? ' ' + k[1] + 'p' : '') : String(it.name || it.id).slice(0, 12); };
+  const hud = cups => stampHud(cups) || `<span>+${cups} ถ้วย</span><div class="g-bar"><i></i></div>`;
+  function confetti(stage){ if (REDUCE) return;
     const p = document.createElement('div'); p.className = 'petals';
     p.innerHTML = Array.from({ length: 22 }, (_, k) => `<i style="left:${(k * 61 % 100)}%;--d:${(k * .37 % 2.6).toFixed(2)}s;--t:${(3.4 + k * .53 % 2).toFixed(2)}s;--x:${(k * 37 % 60) - 30}px" class="p${k % 5}"></i>`).join('');
     stage.appendChild(p);
@@ -711,10 +725,10 @@ function renderDone(r){
       <button class="btn center" onclick="render()">${payNow ? 'กลับหน้าเมนู' : 'สั่งเพิ่ม'}</button>
     </div>`;
   window.scrollTo(0,0);
-  const gift = xmas() && !GIFTED.has(r.orderId); GIFTED.add(r.orderId);
-  Results.mount($('gStage'), orderMenus(r), { gift });
+  const seen = GIFTED.has(r.orderId), all = history_(), at = all.findIndex(h => h.orderId === r.orderId); GIFTED.add(r.orderId);
+  Results.mount($('gStage'), orderMenus(r), { gift: xmas() && !seen, seen, no: r.no || (at < 0 ? all.length + 1 : all.length - at) }); Scene.tick(1);
 }
-const GIFTED = new Set();   // the Christmas present opens once per order, not every time the page is shown again
+const GIFTED = new Set();   // the cooking show plays once per order; opening the page again goes straight to the last pose
 // one entry per menu in the order (qty summed), for the game scene
 function orderMenus(r){
   if (r.menus && r.menus.length) return r.menus;
