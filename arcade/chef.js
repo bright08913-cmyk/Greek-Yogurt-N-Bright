@@ -49,10 +49,10 @@ const Chef = (() => {
   function mount(stage, o){
     if (cur) cur.dead = true; stage.classList.add('chef', 'cooking'); stage.classList.remove('tall');        // first: the class sets the height measured below
     const N = o.items.length, S = SIZE[N], me = cur = { dead: false }, W = Math.ceil((stage.clientWidth || 390) / 2), H = Math.ceil((stage.clientHeight || 344) / 2), B = H - 71, mid = Math.round(W / 2), half = W / 2;
-    stage.innerHTML = Scene.html('chef') + `<div class="rs-title"></div><canvas class="ch-cv" width="${W}" height="${H}"></canvas><div class="ch-now"></div><div class="ch-tags"></div><div class="ch-say" hidden></div><div class="rs-hud">${o.hud}</div>`;
+    stage.innerHTML = Scene.html('chef') + `<div class="rs-title"></div><canvas class="ch-cv" width="${W}" height="${H}"></canvas><div class="ch-now"></div><div class="ch-tags"></div><div class="ch-say" hidden></div><div class="ch-skip">แตะเพื่อข้าม<i></i></div><div class="rs-hud">${o.hud}</div>`;
     const cv = stage.querySelector('.ch-cv'), g = cv.getContext('2d'), im = new ImageData(W, H), px = new Uint32Array(im.data.buffer), title = stage.querySelector('.rs-title'), now = stage.querySelector('.ch-now'), tags = stage.querySelector('.ch-tags'), say = stage.querySelector('.ch-say');
-    const T0 = 1.15, D = [0, 3, 2.25, 1.8, 1.5][N], F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
-    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 59) : 0, cheerAt = { t: -9 }; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
+    const T0 = 1.15, D = [0, 3, 2.25, 1.8, 1.5][N] * (o.no >= 3 ? .5 : 1), F = T0 + N * D, gap = Math.min(N === 4 ? 47 : 62, (W - S[0] - 4) / Math.max(1, N - 1)), slot = i => N === 1 ? Math.min(38, half - 38) : N === 2 ? (i ? 1 : -1) * Math.min(66, half - S[0] / 2 - 2) : Math.round((i - (N - 1) / 2) * gap);
+    const flying = o.items.map(toss), pose = Math.min(4, Math.max(1, o.no)), bx1 = N === 1 ? -Math.min(39, half - 59) : 0, cheerAt = { t: -9 }; me.duck = 0; me.away = false; me.say = say; let t = -.2, last = 0, held = 0, shown = '', fin = false, f = 0;
     o.items.forEach((it, i) => { for (let n = 0; n <= LAST; n++) bowlPic(it, n, WORK); }); o.items.forEach(it => bowlPic(it, LAST, S));
 
     /* --- pixels --- */
@@ -170,23 +170,26 @@ const Chef = (() => {
       }
       g.putImageData(im, 0, 0); }
     // he stands behind the counter: only paws come in front of it, and not while he is still coming up
-    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; return bear(p, x); }
+    function him(x){ const p = Act.alive(poseAt, t); if (REDUCE && /blink|half/.test(p.eye)) p.eye = 'happy'; return bear(me.duck > 0 ? Act.mix(p, Act.over(Act.BASE, Object.assign({ y: 118 }, UNDER)), io(me.duck)) : p, x); }
 
     /* --- running it --- */
     function finale(quiet){ if (fin) return; fin = true; t = Math.max(t, F); if (quiet) t = F + 9;
       stage.classList.remove('cooking'); now.innerHTML = ''; title.innerHTML = Logo.img('line', 'ORDER COMPLETE!'); title.classList.remove('soft');
       tags.className = 'ch-tags n' + N; tags.innerHTML = o.items.map((it, i) => `<span style="left:${(mid + slot(i)) * 2}px;--i:${i}"><b class="rs-name">${esc(it.label)}</b>${it.qty > 1 ? `<em class="rs-qty" style="margin-left:${S[0] * .5}px">×${it.qty}</em>` : ''}</span>`).join('') + (o.more ? `<u class="rs-more">+${o.more}</u>` : '');
-      say.innerHTML = esc(SAY(o.no, o.cups)).replace('\n', '<br>'); say.className = 'ch-say' + (N === 1 ? ' solo' : ''); say.hidden = false; place(); if (o.onDone) o.onDone(quiet); }
+      say.innerHTML = esc(SAY(o.no, o.cups)).replace('\n', '<br>'); say.className = 'ch-say' + (N === 1 ? ' solo' : ''); say.hidden = false; place(); if (o.onDone) o.onDone(quiet);
+      requestAnimationFrame(() => { const R = stage.getBoundingClientRect(); tags.querySelectorAll('.rs-qty').forEach(e => { const over = e.offsetWidth + e.parentElement.getBoundingClientRect().left + parseFloat(e.style.marginLeft || 0) - (R.right - 10); if (over > 0) e.style.marginLeft = parseFloat(e.style.marginLeft || 0) - over + 'px'; }); }); }
     const place = () => { const w = stage.clientWidth, x = w / 2 + (N === 1 ? bx1 * 2 : 0) + 58; say.style.left = Math.max(4, Math.min(x, w - 6 - say.offsetWidth)) + 'px'; };        // beside his head, never off the screen
     function step(){
       if (me.dead || !stage.isConnected || !cv.isConnected) return; const n = performance.now(), dt = Math.min(.13, (n - last) / 1000); last = n;
       const r = stage.getBoundingClientRect(), seen = !document.hidden && r.bottom > 0;
       if (seen){ const i = Math.min(N - 1, Math.floor(Math.max(0, t - T0) / D)); let go = true;
         if (!fin && t >= T0 && held < 2){ if (!bowlPic(o.items[i], 0, WORK) || !bowlPic(o.items[i], 1, WORK)){ held += dt; go = false; } }          // slow phone: wait for the cup to be painted
-        if (go) t += dt; if (!fin && t >= F) finale(); draw(); }
+        if (go) t += dt; if (!fin && t >= F) finale(); const d0 = me.duck; me.duck = clamp(me.duck + (me.away ? dt : -dt) / .24); if (!(me.away && d0 === 1)) draw(); }      // hidden behind a pop-up: nothing to draw
       setTimeout(step, seen ? fin && t - F > 2 && t - cheerAt.t > 1.6 ? 80 : 45 : 400); }
     stage.onclick = () => { if (!fin) return finale(); if (t - F > 1.7 && t - cheerAt.t > 1.5){ cheerAt.t = t; say.textContent = HI[f % HI.length]; say.classList.remove('hi'); void say.offsetWidth; say.classList.add('hi'); place(); } };
     title.innerHTML = Logo.img('line', 'NOW COOKING'); title.classList.add('soft'); last = performance.now();
     if (REDUCE || o.seen){ finale(true); const wait = () => { if (me.dead || !stage.isConnected) return; draw(); if (o.items.some(it => !bowlPic(it, LAST, S))) setTimeout(wait, 80); else if (!REDUCE) step(); }; wait(); } else step(); }
-  return { mount };
+  // only one bear at a time: while another one is on a pop-up he ducks behind the counter
+  function away(on){ if (!cur || cur.dead) return; cur.away = on && !REDUCE; if (cur.say) cur.say.style.visibility = on ? 'hidden' : ''; }
+  return { mount, away };
 })();
