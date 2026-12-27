@@ -15,7 +15,7 @@ function ppPayload(id, amount){
 }
 function ppQR(amount){
   try { if (typeof qrcode !== 'function' || !(amount > 0)) return '';
-    const q = qrcode(0, 'M'); q.addData(ppPayload(PROMPTPAY_ID, amount)); q.make(); return q.createDataURL(8, 2);
+    const q = qrcode(0, 'M'); q.addData(ppPayload(PROMPTPAY_ID, amount)); q.make(); return q.createDataURL(8, 4);      // 4 = the white edge scanners need, also on a dark page
   } catch(e){ return ''; }
 }
 const QR_IMG = '/*@QRIMG*/';
@@ -279,6 +279,14 @@ function fruitLook(f){
 const xBowl = (m, o) => m.id + (o.pcs ? '#' + o.pcs : '');
 // a picture of a menu's bowl (menu cards, cart, popups)
 function cup(m, o){ o = o || {}; return Art.bowlImg(xBowl(m, o), o.fruits || [], o.size || 132, 'bowl', { syrup: o.syrup }); }
+// cart pictures of cups with a scoop / banana / extra fruit: drawn whole, the way the item page shows them, one at a time so the sheet never stutters
+const FullCup = (() => { const got = {}; let run = 0;
+  const key = it => { const on = Object.keys(it.addons || {}).filter(k => it.addons[k] > 0 && addonKind(C.addons.find(a => a.id === k) || { id: k, name: k }) !== 'syrup').sort(); return on.length ? [it.menuId, it.size || '', (it.fruits || []).join(','), Object.keys(it.addons).filter(k => it.addons[k] > 0).sort().map(k => k + it.addons[k]).join(','), xmas() ? 'x' : ''].join('|') : ''; };
+  const put = (im, u) => { im.removeAttribute('data-art'); im.src = u; };
+  function fill(box){ const mine = ++run, todo = []; box.querySelectorAll('.thumb[data-i]').forEach(t => { const it = cart[+t.dataset.i], im = t.querySelector('img'), k = it && im ? key(it) : ''; if (!k) return; if (got[k]) put(im, got[k]); else todo.push([k, it, im]); });
+    const next = () => { if (mine !== run || !todo.length) return; const [k, it, im] = todo.shift(); try { if (!got[k]){ const c = Stage.still(it, { w: 66, h: 58, k: .84, cx: 33, cy: 31 }); if (c) got[k] = c.toDataURL(); } if (got[k]) put(im, got[k]); } catch (e) {} setTimeout(next, 30); };
+    if (todo.length) setTimeout(next, 260); }                                                                                    // after the sheet has slid up
+  return { fill }; })();
 const chipIcon = f => `<img class="pxi" src="${Art.fruitURL(fruitLook(f))}" width="36" height="36" alt="" aria-hidden="true">`;
 // the little bowl used as the logo
 const oriFruits = () => { const m = C && menuOf('ORI'); return availFruits().slice(0, m ? m.fruitPick : 4).map(f => f.name); };
@@ -331,6 +339,8 @@ function uatPanel(){
       <div class="uat-days">${C.rounds.map(r => `<button class="mini ${(st.days || []).indexOf(r) >= 0 ? 'pink' : ''}" onclick="uatDay(${C.rounds.indexOf(r)})">${esc(r)}</button>`).join('')}</div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">ลองเหตุการณ์จริง</div>
       <div class="uat-days"><button class="mini ${C.open ? '' : 'pink'}" onclick="uatShop()">${C.open ? 'ปิดร้าน' : 'เปิดร้าน'}</button><button class="mini ${soldOutNow() ? 'pink' : ''}" onclick="uatFruit()">องุ่นแดง${soldOutNow() ? 'มีแล้ว' : 'หมด'}</button><button class="mini" onclick="uatNet('order')">เน็ตหลุดตอนกดสั่ง</button><button class="mini" onclick="uatNet('order3')">เน็ตหลุดยาวตอนสั่ง</button><button class="mini" onclick="uatNet('slip')">เน็ตหลุดตอนส่งสลิป</button></div>
+      <div class="sub" style="font-size:12px;margin:8px 0 4px">โหมดมืด: ${esc(Night.info())}</div>
+      <div class="uat-days"><button class="mini" onclick="Night.toggle()">${Night.on() ? 'ใช้ชุดสีปกติ' : 'ลองชุดสีกลางคืน'}</button></div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · ลูกค้าสั่งครั้งที่</div>
       <div class="uat-days">${[1, 2, 3, 4].map(k => `<button class="mini" onclick="uatChef(${k})">${k}</button>`).join('')}</div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · จำนวนเมนูในออเดอร์</div>
@@ -392,7 +402,7 @@ function render(){
           <div class="prow"><div class="prs">${cardPriceHTML(m)}</div><span class="plus${C.open ? '' : ' lockd'}" aria-hidden="true"></span></div>
           ${cardSaleLine(m)}
         </button>`).join('')}
-    </div></div>`;
+    </div>${Night.offer() ? `<button class="link night-t" onclick="Night.toggle()">${Night.on() ? 'กลับไปใช้สีปกติ' : 'สีเพี้ยนหรืออ่านยาก? แตะเพื่อปรับสี'}</button>` : ''}</div>`;
   Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
@@ -611,7 +621,7 @@ function renderCart(){
   cart.forEach(it => { if (!okRound(it.round)) { const live = liveRounds(); it.round = live.length === 1 ? live[0] : ''; } });   // a day that has passed needs a new day
   const groups = (C.rounds.length ? liveRounds().concat(['']) : ['']).map(r => ({ r, items: cart.map((it,i) => ({it, i})).filter(x => (x.it.round || '') === r) })).filter(g => g.items.length);
   const itemRow = ({it, i}) => { const m = menuOf(it.menuId); return `
-        <div class="ci"><div class="thumb" style="background-color:${mixHex(mainOf(m), '#FFFFFF', .62)}">${cup(m, {size:76, fruits: it.fruits, syrup: !!(it.addons && it.addons.HER), pcs: pcsOf(m, it.size)})}</div>
+        <div class="ci"><div class="thumb" data-i="${i}" style="background-color:${mixHex(mainOf(m), '#FFFFFF', .62)}">${cup(m, {size:76, fruits: it.fruits, syrup: !!(it.addons && it.addons.HER), pcs: pcsOf(m, it.size)})}</div>
           <div class="info"><div class="nm">${esc(m.name)} <span style="white-space:nowrap">×${it.qty}</span></div>
             <div class="opt">${esc(describe(it)) || esc(m.desc || '')}</div>
             ${soldOut(it).length ? `<div class="gone">${esc(soldOut(it).join(', '))} หมดแล้ว · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
@@ -647,6 +657,7 @@ function renderCart(){
     </div>
     <div class="err" id="err" role="alert"></div>
     <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : 'ร้านปิดรับออเดอร์อยู่'}</span><span>${baht(foodTotal())}</span></button></div>`;
+  FullCup.fill($('cartInner'));
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
 function need(id, on){ const b = $(id); if (b) b.classList.toggle('need', !!on); }
@@ -1050,7 +1061,7 @@ function openHistory(){
   histLive = null; renderHistory(); show('histSheet');
   refreshConfig().then(() => { if (sheetOpen === 'histSheet') renderHistory(); }).catch(() => {});
   const list = history_().map(h => ({ orderId: h.orderId, token: h.token }));
-  call('myOrders', { orders: list }).then(m => { if (m && m.__v) save('greek_live', m); if (syncHistory(m) && !document.querySelector('.done')) render(); histLive = m || {}; renderHistory(); })
+  call('myOrders', { orders: list }).then(m => { const moved = !!(m && m.__v) && JSON.stringify(load('greek_live')) !== JSON.stringify(m); if (moved) save('greek_live', m); if ((syncHistory(m) || moved) && !document.querySelector('.done')) render(); histLive = m || {}; renderHistory(); })      // the home card must show the same status
     .catch(() => { histLive = {}; renderHistory('อัปเดตสถานะไม่ได้ตอนนี้ — แสดงข้อมูลที่จำไว้'); });
 }
 // the sheet is the truth: an order that is no longer in the Orders tab is dropped from this phone too.
@@ -1175,7 +1186,7 @@ function hideSheets(){ Stage.stop(); ['itemSheet','cartSheet','histSheet'].forEa
 function closeSheets(opts){
   const toCart = sheetOpen === 'itemSheet' && editIndex >= 0 && !(opts && opts.stay);
   hideSheets();
-  if (history.state && history.state.sheet){ ignorePop = true; history.back(); }
+  if (history.state && history.state.sheet && !ignorePop){ ignorePop = true; history.back(); }      // one step only: closing twice in a hurry must not leave the app
   if (toCart) setTimeout(openCart, 260);
 }
 window.addEventListener('popstate', () => {
@@ -1390,10 +1401,26 @@ function themeName(){
 }
 const xmas = () => themeName() === 'xmas';
 let skinNow = null;
+/* Samsung Internet repaints pages dark when the phone is in dark mode, ignores color-scheme, and still reports "light".  What gives it away: a white vector picture
+   comes out of a canvas not white any more.  Then the frames switch to a set made for that (Skin NIGHT).  The customer can also switch by hand: greek_night = on / off. */
+const Night = (() => {
+  const SVG = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="white"/></svg>'), UA = navigator.userAgent, samsung = /Samsung/i.test(UA), maybe = samsung || /Android/i.test(UA);      // other Android browsers have their own night modes
+  let seen = !!load('greek_night_auto') && maybe, asked = false;
+  const on = () => { const m = load('greek_night'); return m ? m === 'on' : seen; };
+  const look = () => new Promise(ok => { if (!maybe) return ok(false); const im = new Image(); im.onerror = () => ok(false); im.onload = () => { let dark = false;
+    [undefined, { willReadFrequently: true }].forEach(o => { try { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d', o); g.drawImage(im, 0, 0); const d = g.getImageData(1, 1, 6, 6).data; let same = true; for (let i = 4; i < d.length; i++) if (d[i] !== d[i % 4]) same = false;      // uneven = a privacy browser adding noise, not a repaint
+      if (same && d[3] > 200 && Math.min(d[0], d[1], d[2]) < 245) dark = true; } catch (e) {} }); ok(dark); }; im.src = SVG; });
+  const redo = () => { try { applyTheme(); } catch (e) {} if (C && !sheetOpen && !document.querySelector('.done')) render(); };
+  const check = () => look().then(d => { asked = true; if (d === seen) return; seen = d; if (d) save('greek_night_auto', 1); else forget('greek_night_auto'); redo(); });
+  const toggle = () => { save('greek_night', on() ? 'off' : 'on'); redo(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });          // the phone may have changed over at sunset
+  return { on, check, toggle, offer: () => samsung || seen || !!load('greek_night'), info: () => ((/SamsungBrowser\/\d+/.exec(UA) || /(EdgA|OPR|Firefox|MiuiBrowser|HeyTapBrowser|VivoBrowser|Line|FBAV|Chrome|Version)\/\d+/.exec(UA) || [''])[0].replace('/', ' ') + ' · ').replace(/^ · /, '') + (!asked ? 'กำลังตรวจ' : seen ? 'ตรวจพบว่าถูกเปลี่ยนเป็นสีมืด' : 'ไม่พบการเปลี่ยนสี') + ' · ชุดสีตอนนี้: ' + (on() ? 'กลางคืน' : 'ปกติ') };
+})();
 function applyTheme(){
   const on = xmas();
   document.body.classList.toggle('xmas', on);
-  if (skinNow !== themeName()){ skinNow = themeName(); Skin.apply(skinNow); document.documentElement.style.setProperty('--pearl', 'url(' + Art.pearlURL() + ')'); }
+  const night = Night.on(), skin = themeName() + (night ? '|night' : ''); document.documentElement.classList.toggle('night', night);
+  if (skinNow !== skin){ skinNow = skin; Skin.apply(themeName(), night); document.documentElement.style.setProperty('--pearl', 'url(' + Art.pearlURL() + ')'); }
   let sn = document.getElementById('snow');
   if (on && !sn){
     sn = document.createElement('div'); sn.id = 'snow'; sn.setAttribute('aria-hidden', 'true');
@@ -1481,7 +1508,7 @@ const Gate = (() => {
 })();
 const cached = !IS_GAS && API_URL ? load('greek_cfg') : null;
 if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // ready behind the loading screen (and as a fallback)
-Gate.start(cached);
+Gate.start(cached); Night.check();
 function loadFresh(){
   call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); })
     .catch(e => { if (cached) boot(cached); Gate.fail(e.message || String(e), loadFresh, !!cached); });

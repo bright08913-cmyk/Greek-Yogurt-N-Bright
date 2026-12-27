@@ -16,7 +16,16 @@ const Skin = (() => {
       put(x, y, o.lip && !has(x, y + o.lip, 1) ? o.lo : o.hi && !has(x, y - 1, 1) ? o.hi : o.a); }
     if (o.gl) [[2, 2], [3, 2], [2, 3]].forEach(p => put(p[0], p[1], o.gl));
     return `url(${c.toDataURL()}) ${m * Z} fill / ${m * u}px / 0 0 ${sh * u}px`; }
-  function apply(theme){
+  /* Night set, for browsers that repaint every page dark (Samsung Internet does, and a page can't refuse).  They turn text light and plain colours dark,
+     but only dim pictures to half — and these frames are pictures: a white panel ends up mid-grey under light text.  So these colours are twice as bright as what should be seen. */
+  const NIGHT = (() => { const line = '#D0A8FF', soft = '#8A70A8', face = '#584270', gold = '#A07818', goldL = '#FFD23F', pink = '#FF78B4'; return {
+    panel: { ol: line, a: face, lo: '#7C5CA0' }, need: { ol: pink, a: face, lo: '#B04878' }, warm: { ol: goldL, a: '#7A5E30', lo: '#C89018' }, armed: { ol: goldL, hi: '#C8A040', a: gold, lo: '#D8A020' }, rose: { ol: pink, a: '#6A3C5C', lo: '#D84888' },
+    cta: { ol: '#FFB4D4' }, ctaD: { ol: '#FFB4D4' }, ctaS: { ol: '#FFB4D4' }, gold: { ol: '#FFE48A', hi: '#D8B050', a: gold, lo: '#C07A10', gl: '#FFF0B0' }, goldS: { ol: '#FFE48A', hi: '#D8B050', a: gold, lo: '#C07A10' },
+    soft: { ol: line, a: '#6C5488', lo: '#A080C8' }, softD: { ol: line, a: '#584270' }, softS: { ol: line, a: '#6C5488', lo: '#A080C8' }, softSD: { ol: line, a: '#584270' }, off: { ol: '#7A6C8C', a: '#4A4056', lo: '#5C5068' },
+    opt: { ol: soft, a: '#4C3A62', lo: '#5C4676' }, optOn: { ol: goldL, a: gold, lo: '#E0A820' }, optX: { ol: '#5A4C6C', a: '#40344E' }, field: { ol: '#A888C8', hi: '#302444', a: '#3C2E50' }, fieldOn: { ol: pink, hi: '#302444', a: '#3C2E50' },
+    tag: { ol: line, a: '#6C5488' }, tagGold: { ol: goldL, a: gold, lo: '#C89018' }, tagRed: { ol: '#FF9CAC' }, tagPink: { ol: '#FFB4D4' }, tagMint: { ol: '#7CF0C0', a: '#2A7C58', lo: '#3CA878' }, tagSky: { ol: '#8CD8FF', a: '#246C94', lo: '#3C94C4' },
+    slot: { ol: soft, a: '#4C3A62' }, slotOn: { ol: goldL, a: gold, lo: '#E0A820' }, track: { ol: line, hi: '#3C2E50', a: '#584C6C' }, trackOn: { ol: '#7CF0C0', hi: '#1FA874', a: '#2FB880' }, gauge: { ol: line, a: '#2A1840' }, hud: { ol: line } }; })();
+  function apply(theme, night){
     const X = theme === 'xmas', C = X ? { a: '#EE2F47', hi: '#FF8A94', lo: '#A3122C', on: '#FFE3E0', line: '#CFE3D8', hud: '#17784C', hudHi: '#4DBD86', hudLo: '#0E5434' } : { a: '#F5357F', hi: '#FF93BE', lo: '#B0145A', on: '#FFF0A6', line: '#E6CFEA', hud: '#6A3FD0', hudHi: '#A282F5', hudLo: '#4A25A0' };
     const F = {
       panel: { ol: INK, a: '#FFFFFF', lo: X ? '#DDEFE6' : '#FFDDEB', lip: 1, sh: 2 },
@@ -51,6 +60,7 @@ const Skin = (() => {
       track: { u: 2, m: 6, r: 2, ol: INK, hi: '#B7A6C6', a: '#D8CCE3' },
       trackOn: { u: 2, m: 6, r: 2, ol: INK, hi: '#1FA874', a: '#3BD89C' },
       gauge: { u: 2, m: 4, r: 1, ol: INK, a: X ? '#0F4A30' : '#4A2A78' } };
+    if (night) Object.keys(NIGHT).forEach(k => Object.assign(F[k], NIGHT[k]));
     const st = document.documentElement.style; Object.keys(F).forEach(k => { st.setProperty('--f-' + k, nine(F[k])); st.setProperty('--b-' + k, F[k].a); });      // --b- = the face colour behind it, so no hairline shows between slices
     st.setProperty('--tile1', 'url(' + tile(X ? '#EE2F47' : '#FF5C98', X ? '#FF7F8C' : '#FF8FB9') + ')'); st.setProperty('--tile2', 'url(' + tile(X ? '#1FA25C' : '#FFD23F', X ? '#5FCB8E' : '#FFE680') + ')');
     if (X) st.setProperty('--snowcap', 'url(' + snowcap() + ')');
