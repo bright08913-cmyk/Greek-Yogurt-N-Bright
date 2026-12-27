@@ -352,7 +352,7 @@
   .pickup{border-image:var(--f-warm);background:var(--b-warm) padding-box;margin:14px 0 0;padding:4px 7px 8px}
   .pickup.today{border-image:var(--f-rose);background:var(--b-rose) padding-box}
   .pk-head{display:flex;align-items:center;gap:10px}
-  .pk-kick{font-family:var(--num);font-size:19px;line-height:.9;color:var(--pink-dark)}
+  .pk-kick{font-family:var(--num);font-size:19px;line-height:.9;color:var(--pink-dark);margin-bottom:4px}
   .pk-head b{display:block;font-size:16px;line-height:1.3}.pk-head small{color:var(--muted);font-size:12px}
   .pk-x{align-self:flex-start;margin:-4px -4px 0 0}
   .pk-row{display:flex;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:2px dashed rgba(58,31,78,.2);font-size:14px}
@@ -548,7 +548,7 @@
   .pk-head small{display:block}
   .pk-info{align-self:stretch;margin-top:12px;font-size:14px;font-weight:600;line-height:1.5;background:#E8FBF3;border:2px solid #9BE3C6;padding:8px 12px}
   .my-bowl{margin-top:14px}
-  .face{width:44px;height:44px;flex:none;object-fit:contain}
+  .face{width:50.67px;height:56px;flex:none;display:block;image-rendering:auto}
   .sp-pic img{display:block;width:calc(100% + 6px);margin:-3px -3px 0;max-width:none}
   .sp-hero.bear{height:156px;padding:0;align-items:flex-end}
   .sp-bear{width:248px;height:156px;image-rendering:pixelated}
@@ -572,6 +572,9 @@
   .night #qrPic{filter:brightness(1.34)}
   .night .pl-go::before{content:'▶';background:none;clip-path:none;left:0;right:0;top:0;bottom:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;line-height:1}
   .night .payopt .dot{background:none}
+  /* it also turns yellow writing to mud, and dark writing to light: so these start dark (or white, where they carry their own outline) */
+  .night .ppz em,.night .hp-lv,.night .step i{color:#6B5200}
+  .night .mk-pop,.night .pop3.word,.night .gt-lbl{color:#fff}
   .night-t{display:block;margin:26px auto 0;font-size:13px}
 
   /* ---------- loading screen ---------- */
