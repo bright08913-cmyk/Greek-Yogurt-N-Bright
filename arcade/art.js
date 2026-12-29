@@ -323,6 +323,11 @@ const Stage = (() => {
   function still(it, o){ const m = menuOf(it.menuId); if (!m) return null; const keep = draft; draft = Object.assign({ addons: {}, fruits: [], qty: 1 }, it);
     try { const b = Bowls.base(m.id, true), items = b.items.concat(wanted().map(p => real(Bowls, solid(Object.assign({}, p, { ca: p.a, cr: p.r, cup: p.up || 0 }), 0)))), sy = addonsFor(m).some(a => addonKind(a) === 'syrup' && (it.addons || {})[a.id]);
       return Art.toCanvas(R32.render(Object.assign({ bowl: Art.cupOf(m.id), ss: 3, pitch: 24, dish: b.dish, items, syrup: b.syrup || (sy ? { t: 1 } : null) }, o))); } finally { draft = keep; } }
-  function pop(txt, word){ if (!cv) return; cv.parentElement.querySelectorAll('.pop3').forEach(x => x.remove()); const e = document.createElement('div'); e.className = 'pop3' + (word ? ' word' : ''); e.textContent = txt; cv.parentElement.appendChild(e); setTimeout(() => e.remove(), 1000); }
+  function pop(txt, word){ if (!cv) return; document.querySelectorAll('.pop3').forEach(x => x.remove()); const e = document.createElement('div'); e.className = 'pop3' + (word ? ' word' : ''); e.textContent = txt; const box = cv.parentElement; box.appendChild(e);
+    // scrolled down, the top of the stage sits hidden above the sheet: the word goes in the part that shows, between the back button and the edge
+    const h = box.getBoundingClientRect(), sh = box.closest('.sheet'), hid = sh ? Math.max(0, sh.getBoundingClientRect().top - h.top) : 0, half = e.offsetWidth * .64 + 8, bk = box.querySelector('.back-btn'), free = bk ? bk.getBoundingClientRect().right - h.left + 6 : 0;
+    if (hid > h.height - 110){ document.body.appendChild(e); Object.assign(e.style, { position: 'fixed', zIndex: 30, left: '50%', top: sh.getBoundingClientRect().top + 24 + 'px' }); setTimeout(() => e.remove(), 1000); return; }      // short screen, stage scrolled away
+    e.style.top = Math.max(46, hid + 24) + 'px'; e.style.left = Math.max(half, Math.min(h.width - half, Math.max(free + half, e.offsetLeft))) + 'px';
+    setTimeout(() => e.remove(), 1000); }
   return { open, sync, stop, pop, still, wobble, hearts, state: () => ({ pieces: pieces.length, turn, cost, busy: !!raf, syT }) };
 })();
