@@ -7,8 +7,9 @@
 | ไฟล์ | ใช้ทำอะไร |
 |---|---|
 | `Code.gs` | วางใน Apps Script ของ Sheet — รับออเดอร์, เก็บสลิป, ส่งเมนูให้แอป |
-| `Index.html` | หน้าแอป (วางใน Apps Script เป็นไฟล์ HTML ชื่อ `Index` ด้วย ใช้เป็นสำรอง) |
-| `build.py` | สร้างหน้าเว็บใน `docs/` จาก `Index.html` + ลิงก์ใน `api_url.txt` |
+| `arcade/` | หน้าแอปตัวจริง (Arcade) แก้ที่นี่ |
+| `Index.html` | หน้าแอปรุ่นก่อน Arcade ยังใช้เป็นที่เก็บเลขพร้อมเพย์/รูป QR และเป็นตัวสำรองใน Apps Script |
+| `build.py` | สร้างหน้าเว็บใน `docs/` จาก `arcade/` + ลิงก์ใน `api_url.txt` |
 | `api_url.txt` | ลิงก์ `/exec` ของ Apps Script |
 
 ## แก้โค้ดแล้ว

@@ -1,25 +1,25 @@
 {
-  "name": "Bright Greek — สั่ง Greek Yogurt",
-  "short_name": "Bright Greek",
+  "name": "Greek Nong Bright",
+  "short_name": "Greek Nong Bright",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FFF4EF",
-  "theme_color": "#FFF4EF",
+  "background_color": "#FF72AB",
+  "theme_color": "#4CCBFF",
   "lang": "th",
   "icons": [
     {
-      "src": "icon-192.png?v=16bit",
+      "src": "icon-192.png?v=495c408e",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png?v=16bit",
+      "src": "icon-512.png?v=495c408e",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icon-maskable-512.png?v=16bit",
+      "src": "icon-maskable-512.png?v=495c408e",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
