@@ -46,7 +46,7 @@ module.exports=function make(opt={}){
     ScriptApp:{getProjectTriggers:()=>[],newTrigger:()=>({timeBased:()=>({after:()=>({create(){}})})}),deleteTrigger(){}},
     ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}},HtmlService:{}};
   const folder={getId:()=>'F',createFile:()=>({getId:()=>'FILEID_'+'x'.repeat(20),getUrl:()=>'https://drive.google.com/file/d/FILEIDxxxxxxxxxxxxxxxxxxxxxx/view'})};
-  vm.createContext(ctx); vm.runInContext(fs.readFileSync(opt.file||require('path').join(__dirname,'..','Code.next.gs'),'utf8'),ctx);
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(opt.file||require('path').join(__dirname,'..','..','Code.gs'),'utf8'),ctx);
   const post=b=>JSON.parse(vm.runInContext('doPost',ctx)({postData:{contents:JSON.stringify(b)}}).t);
   return {ctx,sheets,props,cache,log,clock,post,days,run:c=>vm.runInContext(c,ctx)};
 };

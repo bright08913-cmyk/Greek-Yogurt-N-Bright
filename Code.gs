@@ -323,6 +323,9 @@ function getConfig() {
     bankName: String(s.bank_name || ''),
     salePeriod: String(s.sale_period || '').trim() || period_(rounds),
     maxCups: limit_(s.max_cups_per_order, 10),
+    maxPerHour: limit_(s.max_orders_per_hour, 60),
+    rid: true,                                                              // บอกแอปว่ากดสั่งซ้ำได้โดยไม่เกิดออเดอร์ซ้ำ
+    pickupInfo: String(s.pickup_info || '').trim().slice(0, 120),            // จุดรับ/เวลา โชว์หลังสั่งและในการ์ดวันรับ (ว่าง = ไม่โชว์)
     lineGroupUrl: /^https:\/\/(line\.me|lin\.ee)\//.test(String(s.line_group_url || '').trim()) ? String(s.line_group_url).trim() : '',
     menu, addons, fruits
   };
@@ -334,6 +337,13 @@ function getConfig() {
  * แต่ละถ้วยมีวันรับของตัวเอง → ออเดอร์เดียวแยกเป็นแถวตามวันรับ (G0041-1, G0041-2) จ่าย/แนบสลิปครั้งเดียว
  */
 function submitOrder(order) {
+  // แอปส่งเลขประจำการกดสั่ง (rid) มาด้วย: เน็ตหลุดแล้วกดใหม่ = เลขเดิม → ส่งออเดอร์เดิมกลับ ไม่สร้างซ้ำ (แอปเก่าไม่ส่ง rid ก็ใช้ได้ปกติ)
+  const rid = /^[A-Za-z0-9-]{8,64}$/.test(String(order && order.rid || '')) ? String(order.rid) : '';
+  if (rid) { const had = ridGet_(rid); if (had) return had; }
+  if (order && order.check) {                       // แอปถามว่า "ออเดอร์ที่กดไปเมื่อกี้เข้าไหม" — รอคิวที่กำลังบันทึกอยู่ให้เสร็จก่อนตอบ
+    const wait = LockService.getScriptLock(); wait.waitLock(20000);
+    try { return (rid && ridGet_(rid)) || { found: false }; } finally { wait.releaseLock(); }
+  }
   const cfg = getConfig();
   if (!cfg.open) throw new Error(cfg.closedMsg);
   if (!order || !String(order.name || '').trim()) throw new Error('กรุณาใส่ชื่อ');
@@ -350,7 +360,7 @@ function submitOrder(order) {
   const wantRewards = order.items.filter(it => it.reward).length;
   if (wantRewards) {
     const left = rewardsLeft_(cfg, order.proof);
-    if (wantRewards > left) throw new Error('สิทธิ์ Scoop ฟรีไม่พอ (เหลือ ' + left + ' สิทธิ์)|เหรียญนับเมื่อร้านยืนยันออเดอร์แล้ว (จ่ายแล้ว/รับของแล้ว) · เอาการใช้สิทธิ์ออกจากตะกร้าแล้วสั่งใหม่ได้');
+    if (wantRewards > left) throw new Error('สิทธิ์ Scoop ฟรีไม่พอ (เหลือ ' + left + ' สิทธิ์)|ดวงนับเมื่อร้านยืนยันออเดอร์แล้ว (จ่ายแล้ว/รับของแล้ว) · เอาการใช้สิทธิ์ออกจากตะกร้าแล้วสั่งใหม่ได้');
   }
 
   const lines = order.items.map(it => {
@@ -361,7 +371,8 @@ function submitOrder(order) {
     if (isPastDay_(round, cfg.sameDayCutoff ? cutoffMin_(cfg.sameDayCutoff) : null))
       throw new Error(m.name + ': วันรับ ' + round + ' ปิดรับแล้ว' + (cfg.sameDayCutoff ? ' (ของวันเดียวกันสั่งได้ถึง ' + cfg.sameDayCutoff + ')' : '') + ' เลือกวันใหม่นะ');
     const qty = Math.max(1, Math.min(50, parseInt(it.qty, 10) || 1));
-    const fruits = (it.fruits || []).filter(f => fruitOk[f]);
+    const fruits = (it.fruits || []).map(String), gone = fruits.filter(f => !fruitOk[f]);
+    if (gone.length) throw new Error(m.name + ': ' + gone.join(', ').slice(0, 80) + ' หมดแล้ว แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่นะ');
     if (fruits.length > m.fruitPick) throw new Error(m.name + ' เลือกผลไม้ได้สูงสุด ' + m.fruitPick + ' อย่าง');
     if (m.fruitPick > 0 && !fruits.length) throw new Error(m.name + ': กรุณาเลือกผลไม้อย่างน้อย 1 อย่าง');
     // "ไม่เอา" only means something for cups that normally get every fruit (e.g. Original 4 of 4)
@@ -404,9 +415,11 @@ function submitOrder(order) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  let result, alert;
+  let result, alert, busy = 0;
   try {
+    if (rid) { const had = ridGet_(rid); if (had) return had; }      // the first try was saved while this one waited
     const dev = deviceCheck_(order.device);          // per-phone limits (inside the lock so two taps can't race)
+    busy = hourCount_(cfg.maxPerHour);               // the whole shop's limit, against made-up phones
     const ss = SpreadsheetApp.getActive();
     const ordSh = ss.getSheetByName(SH.ORD);
     const base = 'G' + ('000' + nextOrderNo_(ordSh)).slice(-4);
@@ -446,11 +459,13 @@ function submitOrder(order) {
       total: parts.reduce((s, p) => s + p.total, 0), cups: parts.reduce((s, p) => s + p.cups, 0),
       bankAccount: cfg.bankAccount, accountName: cfg.accountName, bankName: cfg.bankName };
     alert = { base, name: name.replace(/^'/, ''), note: note.replace(/^'/, ''), payLater: !!order.payLater, rows, total: result.total, cups: result.cups };
+    if (rid) ridPut_(rid, result);
     deviceRecord_(dev, base);
   } finally {
     lock.releaseLock();
   }
-  alertOrder_(alert);
+  if (busy <= 30) alertOrder_(alert);              // more than 30 orders in an hour: one summary mail instead of hundreds
+  else if (busy === 31) sendAlert_('order', '🛎️ ออเดอร์เข้าเยอะกว่าปกติ (เกิน 30 ในชั่วโมงนี้)', '<h2 style="margin:0 0 6px">ออเดอร์เข้าเยอะกว่าปกติ</h2><p>ชั่วโมงนี้จะไม่ส่งอีเมลทีละออเดอร์แล้ว ดูในแท็บ Orders ได้เลย ถ้าไม่ใช่ลูกค้าจริง ปิดร้านก่อนได้ที่ Settings order_open</p>');
   try { liveOrder_(order.device, result.orderId, result.total, name); } catch (e) {}   // Live Log: this visit ended in an order
   return result;
 }
@@ -488,7 +503,7 @@ function myOrders(req) {
 function dayText_(v) { return v instanceof Date ? Utilities.formatDate(v, 'Asia/Bangkok', 'd MMM') : String(v); }
 
 /**
- * ลูกค้ายกเลิกเอง: ได้เฉพาะแถวที่ยังไม่แนบสลิป / ยังไม่จ่าย / ยังไม่รับของ
+ * ลูกค้ายกเลิกเอง: ได้เฉพาะแถวที่ยังไม่แนบสลิป / ยังไม่จ่าย / ร้านยังไม่เริ่มทำ (สถานะ "ใหม่")
  * req = { orderId, token, partId? }  (partId = เช่น G0041-2 เพื่อยกเลิกเฉพาะวันนั้น; ไม่ส่ง = ทั้งออเดอร์)
  */
 function cancelOrder(req) {
@@ -510,8 +525,8 @@ function cancelOrder(req) {
       if (arch && arch.vals.some(r => base_(at_(r, COL.ID)) === base && String(at_(r, COL.TOKEN)) === tok)) throw new Error('ออเดอร์นี้ปิดรอบไปแล้ว ยกเลิกเองไม่ได้ ทักร้านได้เลยนะ');
       throw new Error('ไม่พบออเดอร์');
     }
-    const blocked = rows.find(x => String(at_(x.r, COL.PAY)) !== 'ยังไม่จ่าย' || String(at_(x.r, COL.SLIP)) || String(at_(x.r, COL.STATUS)) === 'ส่งแล้ว');
-    if (blocked) throw new Error('ออเดอร์ ' + at_(blocked.r, COL.ID) + ' แนบสลิปหรือจ่ายแล้ว ยกเลิกเองไม่ได้ ทักร้านได้เลยนะ');
+    const blocked = rows.find(x => String(at_(x.r, COL.PAY)) !== 'ยังไม่จ่าย' || String(at_(x.r, COL.SLIP)) || ['', 'ใหม่', 'ยกเลิก'].indexOf(String(at_(x.r, COL.STATUS))) < 0);
+    if (blocked) throw new Error('ออเดอร์ ' + at_(blocked.r, COL.ID) + (String(at_(blocked.r, COL.PAY)) !== 'ยังไม่จ่าย' || String(at_(blocked.r, COL.SLIP)) ? ' แนบสลิปหรือจ่ายแล้ว' : ' ร้านทำแล้ว') + ' ยกเลิกเองไม่ได้ ทักร้านได้เลยนะ');
     const stamp = 'ลูกค้ายกเลิกเอง ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM HH:mm');
     const stamped = {};
     cancelled = rows.filter(x => String(at_(x.r, COL.STATUS)) !== 'ยกเลิก').map(x => x.r);
@@ -617,11 +632,35 @@ function deviceCheck_(id) {
   if (max && st.orders.length >= max) throw new Error('วันนี้มือถือเครื่องนี้สั่งครบ ' + max + ' ออเดอร์แล้ว ถ้าอยากสั่งเพิ่มทักร้านได้เลยนะ');
   return key;
 }
+/* เลขประจำการกดสั่ง → ออเดอร์ที่ได้ (เก็บ ~1 วันครึ่ง) · ไม่เก็บเลขบัญชีซ้ำ เติมจาก Settings ตอนส่งกลับ */
+function ridPut_(rid, result) {
+  try {
+    const keep = Object.assign({}, result); ['bankAccount', 'accountName', 'bankName'].forEach(k => delete keep[k]);
+    let s = JSON.stringify(keep); if (s.length > 8000) { keep.parts = keep.parts.map(p => Object.assign({}, p, { summary: String(p.summary).slice(0, 60) })); s = JSON.stringify(keep); }
+    PropertiesService.getScriptProperties().setProperty('RID_' + rid, Date.now() + '|' + s);
+  } catch (e) { console.error('ridPut_: ' + e); }
+}
+function ridGet_(rid) {
+  const raw = String(PropertiesService.getScriptProperties().getProperty('RID_' + rid) || ''), i = raw.indexOf('|');
+  if (i < 0) return null;
+  try { const s = settings_(); return Object.assign(JSON.parse(raw.slice(i + 1)), { bankAccount: String(s.bank_account || ''), accountName: String(s.account_name || ''), bankName: String(s.bank_name || ''), again: true }); } catch (e) { return null; }
+}
+/* ทั้งร้านรับได้กี่ออเดอร์ต่อชั่วโมง (Settings max_orders_per_hour, ไม่มี = 60, 0 = ไม่จำกัด) — กันคนปลอมเป็นหลายเครื่อง */
+function hourCount_(max) {
+  const props = PropertiesService.getScriptProperties(), h = Utilities.formatDate(new Date(Date.now()), 'Asia/Bangkok', 'yyyyMMddHH');
+  const [k, n0] = String(props.getProperty('HOUR_COUNT') || '').split('|'), n = (k === h ? Number(n0) || 0 : 0) + 1;
+  if (max && n > max) {
+    const c = CacheService.getScriptCache(); if (!c.get('HOUR_FULL')) { c.put('HOUR_FULL', '1', 3600); sendAlert_('order', '⚠️ ออเดอร์เต็มเพดานต่อชั่วโมง (' + max + ')', '<p>มีออเดอร์เข้าเกิน ' + max + ' ในชั่วโมงเดียว ระบบหยุดรับชั่วคราวจนขึ้นชั่วโมงใหม่ · ปรับเพดานได้ที่ Settings max_orders_per_hour</p>'); }
+    throw new Error('ตอนนี้มีออเดอร์เข้ามาเยอะมาก รอสักครู่แล้วกดใหม่นะ ถ้ารีบทักร้านในไลน์ได้เลย');
+  }
+  props.setProperty('HOUR_COUNT', h + '|' + n); return n;
+}
 // runs after the order is saved: it must never turn a saved order into an error for the customer
 // per-phone counters (DEV_) only matter today → drop older ones. Used-slip records (SLIP_) stay: they stop a slip being reused.
 function cleanProps_() {
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), d = today_();
   const old = Object.keys(all).filter(k => k.indexOf('DEV_') === 0 && String(all[k]).split('|')[0] !== d);
+  Object.keys(all).forEach(k => { if (k.indexOf('RID_') === 0 && Date.now() - Number(String(all[k]).split('|')[0]) > 36 * 3600e3) old.push(k); });
   old.forEach(k => props.deleteProperty(k));
   return old.length;
 }
@@ -707,7 +746,7 @@ function attachSlip(req) {
     [ref, v.transRef].forEach(r => { if (r) props.setProperty('SLIP_' + r, base); });
     const tail = (v.transRef || ref).slice(-6);
     const label = v.state === 'ok' ? '✅ ธนาคารยืนยัน ' + baht_(v.amount) + ' · …' + tail
-      : (v.state === 'pending' ? '⏳ รอร้านตรวจ · ' : 'เปิดสลิป · ') + String(req.slipBank || '').replace(/["\\]/g, '').slice(0, 20) + (tail ? ' …' + tail : '');
+      : (v.state === 'pending' ? '⏳ รอร้านตรวจ · ' : v.state === 'doubt' ? '👀 เช็คผู้รับ · ' : 'เปิดสลิป · ') + String(req.slipBank || '').replace(/["\\]/g, '').slice(0, 20) + (tail ? ' …' + tail : '');
     rows.forEach(x => {
       if (String(at_(x.vals, COL.STATUS)) === 'ยกเลิก') return;
       const cell = sh.getRange(x.row, COL.SLIP);
@@ -748,7 +787,7 @@ function easySlipKey_() {
 }
 function propNames_() {
   return Object.keys(PropertiesService.getScriptProperties().getProperties())
-    .filter(k => !/^(SLIP_|DEV_|ORDER_SEQ|LIVE_|SLIP_FOLDER_ID)/.test(k));
+    .filter(k => !/^(SLIP_|DEV_|RID_|RC_|HOUR_COUNT|ORDER_SEQ|LIVE_|SLIP_FOLDER_ID)/.test(k));
 }
 function verifySlip_(req, bytes, mime, base, total, orderTime, recheck) {
   const key = easySlipKey_();
@@ -796,17 +835,19 @@ function verifySlip_(req, bytes, mime, base, total, orderTime, recheck) {
   v.receiver = v.names.filter(Boolean).join(' / ') || '-';
 
   // money went to the shop?
-  if (!receiverIsShop_(v)) throw new Error('🚫 สลิปนี้ไม่ได้โอนเข้าบัญชีร้าน|ผู้รับในสลิปคือ "' + v.receiver + '" ต้องโอนเข้า ' + shopAccountText_());
+  const who = receiverIsShop_(v);
+  if (!who) throw new Error('🚫 สลิปนี้ไม่ได้โอนเข้าบัญชีร้าน|ผู้รับในสลิปคือ "' + v.receiver + '" ต้องโอนเข้า ' + shopAccountText_());
   // enough money?
   if (v.amount + 0.001 < total) throw new Error('🚫 ยอดในสลิปไม่ครบ|สลิป ' + baht_(v.amount) + ' แต่ออเดอร์นี้ ' + baht_(total) + ' โอนเพิ่มแล้วส่งสลิปใบใหม่ หรือทักร้านนะ');
   // made after the order (an old slip can't pay a new order)
   const ot = orderTime instanceof Date ? orderTime.getTime() : Date.parse(orderTime);
   const st = Date.parse(v.date);
   if (ot && st && st < ot - 15 * 60 * 1000) throw new Error('🚫 สลิปนี้โอนก่อนสั่งออเดอร์|ต้องเป็นสลิปที่โอนหลังกดสั่ง ' + base);
-  v.state = 'ok';
+  // the first name fits but the account number or the surname doesn't: the shop looks at it, nobody is told "paid"
+  v.state = who === 'doubt' ? 'doubt' : 'ok'; if (who === 'doubt') v.why = 'ชื่อผู้รับคล้ายร้าน แต่เลขบัญชีหรือนามสกุลไม่ตรง (' + v.receiver + ')';
   return v;
 }
-// receiver = shop: account / PromptPay digits fit the masked number, or the Thai first name is there
+// receiver = shop: account / PromptPay digits fit the masked number, or the Thai first name is there.  'doubt' = the first name fits but something else speaks against it
 function receiverIsShop_(v) {
   const s = settings_();
   const targets = [String(s.bank_account || ''), SHOP_PROMPTPAY_].map(t => t.replace(/\D/g, '')).filter(t => t.length >= 6);
@@ -819,9 +860,16 @@ function receiverIsShop_(v) {
   if (v.accts.some(a => targets.some(t => fits(a, t)))) return true;
   const first = String(s.account_name || '').replace(/^(นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/, '').trim().split(/\s+/)[0] || '';
   const extra = String(s.slip_receiver || '').split(',').map(x => x.trim()).filter(Boolean);
-  const keys = (first.length >= 2 ? [first] : []).concat(extra).map(k => k.toLowerCase().replace(/\s+/g, ''));
-  const names = v.names.filter(Boolean).map(n => String(n).toLowerCase().replace(/\s+/g, ''));
-  return keys.some(k => names.some(n => n.indexOf(k) >= 0));
+  const flat = x => String(x).toLowerCase().replace(/\s+/g, ''), names = v.names.filter(Boolean).map(String);
+  if (extra.some(k => names.some(n => flat(n).indexOf(flat(k)) >= 0))) return true;             // ชื่อที่ร้านใส่เองใน slip_receiver
+  const PRE = /^(นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/;
+  if (first.length < 2 || !names.some(n => flat(n).indexOf(flat(first)) >= 0)) return false;
+  // same first name: is there anything on the slip that says it's somebody else?
+  const digits = a => String(a || '').toLowerCase().replace(/[^0-9x]/g, '');
+  const otherAcct = v.accts.some(a => { const m = digits(a); return (m.match(/\d/g) || []).length >= 3 && targets.some(t => t.length === m.length); });
+  const last = String(s.account_name || '').replace(PRE, '').trim().split(/\s+/)[1] || '', th = /^[ก-ฮเแโใไ]/;
+  const otherLast = !!last && names.some(n => { const w = n.replace(PRE, '').trim().split(/\s+/); return w[0] === first && !!w[1] && th.test(w[1]) && th.test(last) && w[1][0] !== last[0]; });
+  return otherAcct || otherLast ? 'doubt' : true;
 }
 function shopAccountText_() {
   const s = settings_();
@@ -917,7 +965,7 @@ function alertOrder_(a) {
 function alertSlip_(x) {
   if (!x) return;
   const total = x.total, v = x.v || {};
-  const head = v.state === 'ok' ? '✅ จ่ายแล้ว (ธนาคารยืนยัน)' : v.state === 'pending' ? '⏳ สลิปเข้า · รอร้านตรวจ' : '📎 สลิปเข้า';
+  const head = v.state === 'ok' ? '✅ จ่ายแล้ว (ธนาคารยืนยัน)' : v.state === 'pending' ? '⏳ สลิปเข้า · รอร้านตรวจ' : v.state === 'doubt' ? '👀 สลิปเข้า · ช่วยเช็คผู้รับ' : '📎 สลิปเข้า';
   const check = v.state === 'ok'
     ? '<p style="margin:6px 0;padding:8px;background:#E6F7EC;border:2px solid #2E8B57">✅ <b>EasySlip ตรวจกับธนาคารแล้ว</b><br>ยอดโอน <b>' + baht_(v.amount) + '</b> · ' + h_(v.bank) + (v.sender ? ' · จาก ' + h_(v.sender) : '') +
       '<br>ผู้รับ: ' + h_(v.receiver) + '<br>ระบบเปลี่ยนเป็น "จ่ายแล้ว" ให้แล้ว ไม่ต้องเช็คเอง' + (v.amount > total + 0.001 ? '<br>⚠️ โอนเกินมา ' + baht_(v.amount - total) : '') + '</p>'
@@ -925,6 +973,8 @@ function alertSlip_(x) {
     ? '<p style="margin:6px 0;padding:8px;background:#FFF6D6;border:2px solid #C9A227">⏳ ตรวจอัตโนมัติไม่ได้ตอนนี้: ' + h_(v.why) +
       (x.auto ? '<br>🔁 ระบบจะตรวจซ้ำให้เองในอีกประมาณ 6 นาที ผ่านแล้วจะเปลี่ยนเป็น "จ่ายแล้ว" และส่งอีเมลบอก ไม่ต้องทำอะไร'
               : '<br>เช็คยอดในแอปธนาคารเอง แล้วเปลี่ยน "สถานะจ่าย" เป็น "จ่ายแล้ว" (หรือกดเมนู 🔁 ตรวจสลิปที่ "รอร้านตรวจ")') + '</p>'
+    : v.state === 'doubt'
+    ? '<p style="margin:6px 0;padding:8px;background:#FFE3DC;border:2px solid #D1495B">👀 <b>' + h_(v.why) + '</b><br>ดูในแอปธนาคารว่าเงินเข้าจริงไหม ถ้าเข้าแล้วเปลี่ยน "สถานะจ่าย" เป็น "จ่ายแล้ว"</p>'
     : '<p style="color:#7A6A7E">เช็คยอดในแอปธนาคารก่อน แล้วเปลี่ยน "สถานะจ่าย" เป็น "จ่ายแล้ว" ในแท็บ Orders</p>';
   sendAlert_('slip', head + ' ' + x.base + ' · ' + x.name + ' · ' + baht_(total),
     '<h2 style="margin:0 0 6px">' + head + ' ' + h_(x.base) + '</h2>' +
@@ -1032,6 +1082,8 @@ function setup() {
     ['promo_days', 'Fri', 'ลดเฉพาะวันรับไหน: Fri / ศุกร์ = ทุกศุกร์ · 13 Nov = วันนั้น · คั่นด้วย , ได้ · เว้นว่าง = ทุกวัน'],
     ['max_cups_per_order', 10, 'สั่งได้สูงสุดกี่ถ้วยต่อออเดอร์ (0 = ไม่จำกัด)'],
     ['max_orders_per_phone_per_day', 3, 'มือถือเครื่องเดียวสั่งได้กี่ออเดอร์ต่อวัน (ยกเลิกเองไม่นับ · 0 = ไม่จำกัด)'],
+    ['pickup_info', '', 'จุดรับและเวลา เช่น "รับที่หน้าคอนโด A 17:00-19:00" (เว้นว่าง = ไม่โชว์)'],
+    ['max_orders_per_hour', 60, 'ทั้งร้านรับได้กี่ออเดอร์ต่อชั่วโมง กันออเดอร์ปลอม (0 = ไม่จำกัด)'],
     ['order_cooldown_sec', 30, 'ต้องรอกี่วินาทีก่อนสั่งออเดอร์ถัดไปจากเครื่องเดิม (0 = ไม่ต้องรอ)'],
     ['notify_events', 'order, slip, cancel', 'แจ้งเตือนเมื่อ: order = ออเดอร์ใหม่, slip = แนบสลิป, cancel = ลูกค้ายกเลิก · off = ปิดทั้งหมด']
   ]);
@@ -1307,59 +1359,65 @@ function recheckSlipsNow() {
 }
 function recheckSlips_() {
   if (!easySlipKey_()) return { summary: 'ยังไม่ได้ใส่ EASYSLIP_KEY' };
-  const props = PropertiesService.getScriptProperties();
+  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.ORD);
   if (!sh || sh.getLastRow() < 2) return { summary: '' };
-  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { summary: 'ระบบกำลังทำงานอยู่ ลองใหม่อีกครั้ง' };
+  if (cache.get('RC_BUSY')) return { summary: 'กำลังตรวจอยู่แล้ว ลองใหม่อีกสักครู่' };
+  cache.put('RC_BUSY', '1', 300);
   const out = []; let stillWaiting = 0;
+  // the rows of one order as they are now, or null when nothing is waiting any more
+  const look = base => {
+    const n = sh.getLastRow() - 1, vals = sh.getRange(2, 1, n, ORD_HEAD.length).getValues(), links = sh.getRange(2, COL.LINK, n, 1).getFormulas(), groups = {}, order = [];
+    vals.forEach((r, i) => { const b = base_(at_(r, COL.ID)); if (!b || (base && b !== base)) return; if (!groups[b]) { groups[b] = []; order.push(b); } groups[b].push({ row: i + 2, vals: r, link: String(links[i][0] || '') }); });
+    return order.map(b => { const live = groups[b].filter(x => String(at_(x.vals, COL.STATUS)) !== 'ยกเลิก'), w = live.find(x => x.link.indexOf('⏳') >= 0);
+      if (!w || live.every(x => at_(x.vals, COL.PAY) === 'จ่ายแล้ว')) return null;
+      const id = (w.link.match(/\/d\/([A-Za-z0-9_-]{20,})/) || [])[1], url = (w.link.match(/HYPERLINK\("([^"]+)"/) || [])[1];
+      return id && url ? { base: b, live, id, url, wallet: /TrueMoney/i.test(w.link) } : null; }).filter(Boolean);
+  };
   try {
-    const n = sh.getLastRow() - 1;
-    const vals = sh.getRange(2, 1, n, ORD_HEAD.length).getValues(), links = sh.getRange(2, COL.LINK, n, 1).getFormulas();
-    const groups = {}, order = [];
-    vals.forEach((r, i) => { const base = base_(at_(r, COL.ID)); if (!base) return;
-      if (!groups[base]) { groups[base] = []; order.push(base); } groups[base].push({ row: i + 2, vals: r, link: String(links[i][0] || '') }); });
     let asked = 0;
-    order.forEach(base => {
-      if (asked >= 10) return;                                              // a few per run, keeps each run short
-      const live = groups[base].filter(x => String(at_(x.vals, COL.STATUS)) !== 'ยกเลิก');
-      const waiting = live.find(x => x.link.indexOf('⏳') >= 0);
-      if (!waiting || live.every(x => at_(x.vals, COL.PAY) === 'จ่ายแล้ว')) return;
-      const id = (waiting.link.match(/\/d\/([A-Za-z0-9_-]{20,})/) || [])[1], url = (waiting.link.match(/HYPERLINK\("([^"]+)"/) || [])[1];
-      if (!id || !url) return;
-      const tk = 'RC_' + base, tries = Number(props.getProperty(tk) || 0);
-      if (tries >= 12) return;
+    look('').forEach(o => {
+      const tk = 'RC_' + o.base, tries = Number(props.getProperty(tk) || 0);
+      if (asked >= 10 || tries >= 12) return;                               // a few per run, keeps each run short
       props.setProperty(tk, String(tries + 1)); asked++;
-      const total = live.reduce((t, x) => t + (Number(at_(x.vals, COL.TOTAL)) || 0), 0), name = at_(live[0].vals, COL.NAME);
-      const setLink = label => live.forEach(x => sh.getRange(x.row, COL.LINK).setFormula('=HYPERLINK("' + url + '","' + label.replace(/"/g, '') + '")'));
-      let v;
+      const total = o.live.reduce((t, x) => t + (Number(at_(x.vals, COL.TOTAL)) || 0), 0), name = at_(o.live[0].vals, COL.NAME);
+      let v = null, why = '';
       try {
-        const blob = DriveApp.getFileById(id).getBlob();
-        v = verifySlip_({}, blob.getBytes(), blob.getContentType() || 'image/jpeg', base, total, at_(live[0].vals, COL.TIME), true);
+        const blob = DriveApp.getFileById(o.id).getBlob();
+        v = verifySlip_({ slipKind: o.wallet ? 'truemoney' : '' }, blob.getBytes(), blob.getContentType() || 'image/jpeg', o.base, total, at_(o.live[0].vals, COL.TIME), true);
         if (v.state === 'ok' && v.transRef) { const by = props.getProperty('SLIP_' + v.transRef);
-          if (by && by !== base) throw new Error('🚫 สลิปนี้เคยใช้แล้วกับออเดอร์ ' + by); }
-      } catch (err) {
-        const why = String(err.message || err).replace(/^🚫\s*/, '').replace('|', ' — ');
-        setLink('❌ ตรวจซ้ำไม่ผ่าน · ' + why.slice(0, 40)); props.setProperty(tk, '99');
-        sendAlert_('slip', '❌ สลิปไม่ผ่าน (ตรวจซ้ำ) ' + base + ' · ' + name,
-          '<h2 style="margin:0 0 6px">❌ ตรวจสลิปซ้ำแล้วไม่ผ่าน ' + h_(base) + '</h2><p>👤 <b>' + h_(name) + '</b> · ยอดออเดอร์ ' + baht_(total) + '</p><p>' + h_(why) +
-          '</p><p><a href="' + url + '">เปิดสลิป</a> · ทักลูกค้าเพื่อเช็คอีกครั้ง</p>');
-        out.push('❌ ' + base + ' ' + name + ': ' + why); return;
-      }
-      if (v.state === 'ok') {
-        if (v.transRef) props.setProperty('SLIP_' + v.transRef, base);
-        live.forEach(x => sh.getRange(x.row, COL.PAY).setValue('จ่ายแล้ว'));
-        setLink('✅ ธนาคารยืนยัน ' + baht_(v.amount) + ' · ตรวจซ้ำ · …' + String(v.transRef || '').slice(-6));
-        props.deleteProperty(tk);
-        sendAlert_('slip', '✅ จ่ายแล้ว (ตรวจซ้ำผ่าน) ' + base + ' · ' + name + ' · ' + baht_(v.amount),
-          '<h2 style="margin:0 0 6px">✅ ตรวจสลิปซ้ำผ่านแล้ว ' + h_(base) + '</h2><p>👤 <b>' + h_(name) + '</b> · ยอดโอน <b>' + baht_(v.amount) + '</b> · ' + h_(v.bank) +
+          if (by && by !== o.base) throw new Error('🚫 สลิปนี้เคยใช้แล้วกับออเดอร์ ' + by); }
+      } catch (err) { v = null; why = String(err.message || err).replace(/^🚫\s*/, '').replace('|', ' — '); }
+      // the answer is here: lock only for writing, and look again — the shop may have settled it meanwhile
+      const lock = LockService.getScriptLock(); if (!lock.tryLock(15000)) { props.setProperty(tk, String(tries)); stillWaiting++; return; }
+      let now = null;
+      try {
+        now = look(o.base)[0]; if (!now) return;
+        const setLink = label => now.live.forEach(x => sh.getRange(x.row, COL.LINK).setFormula('=HYPERLINK("' + now.url + '","' + label.replace(/"/g, '') + '")'));
+        if (!v) { setLink('❌ ตรวจซ้ำไม่ผ่าน · ' + why.slice(0, 40)); props.setProperty(tk, '99'); }
+        else if (v.state === 'ok') { if (v.transRef) props.setProperty('SLIP_' + v.transRef, o.base); now.live.forEach(x => sh.getRange(x.row, COL.PAY).setValue('จ่ายแล้ว'));
+          setLink('✅ ธนาคารยืนยัน ' + baht_(v.amount) + ' · ตรวจซ้ำ · …' + String(v.transRef || '').slice(-6)); props.deleteProperty(tk); }
+        else if (v.state === 'doubt') { setLink('👀 เช็คผู้รับ · ' + String(v.receiver).slice(0, 30)); props.setProperty(tk, '99'); }
+        else if (tries + 1 >= 12) setLink('⏳ รอร้านตรวจ · ตรวจอัตโนมัติไม่ได้ (' + String(v.why || '').slice(0, 30) + ')');
+      } finally { lock.releaseLock(); }
+      if (!now) return;
+      if (!v) {
+        sendAlert_('slip', '❌ สลิปไม่ผ่าน (ตรวจซ้ำ) ' + o.base + ' · ' + name,
+          '<h2 style="margin:0 0 6px">❌ ตรวจสลิปซ้ำแล้วไม่ผ่าน ' + h_(o.base) + '</h2><p>👤 <b>' + h_(name) + '</b> · ยอดออเดอร์ ' + baht_(total) + '</p><p>' + h_(why) +
+          '</p><p><a href="' + now.url + '">เปิดสลิป</a> · ทักลูกค้าเพื่อเช็คอีกครั้ง</p>');
+        out.push('❌ ' + o.base + ' ' + name + ': ' + why);
+      } else if (v.state === 'ok') {
+        sendAlert_('slip', '✅ จ่ายแล้ว (ตรวจซ้ำผ่าน) ' + o.base + ' · ' + name + ' · ' + baht_(v.amount),
+          '<h2 style="margin:0 0 6px">✅ ตรวจสลิปซ้ำผ่านแล้ว ' + h_(o.base) + '</h2><p>👤 <b>' + h_(name) + '</b> · ยอดโอน <b>' + baht_(v.amount) + '</b> · ' + h_(v.bank) +
           '</p><p>เปลี่ยนเป็น "จ่ายแล้ว" ให้แล้ว</p>');
-        out.push('✅ ' + base + ' ' + name + ': จ่ายแล้ว ' + baht_(v.amount));
-      } else if (tries + 1 >= 12) {
-        setLink('⏳ รอร้านตรวจ · ตรวจอัตโนมัติไม่ได้ (' + String(v.why || '').slice(0, 30) + ')');
-        out.push('⏳ ' + base + ' ' + name + ': ตรวจอัตโนมัติไม่ได้ ' + (v.why || ''));
-      } else { stillWaiting++; out.push('⏳ ' + base + ' ' + name + ': ยังตรวจไม่ได้ (' + (v.why || '') + ') จะลองใหม่รอบหน้า'); }
+        out.push('✅ ' + o.base + ' ' + name + ': จ่ายแล้ว ' + baht_(v.amount));
+      } else if (v.state === 'doubt') {
+        sendAlert_('slip', '👀 ช่วยเช็คผู้รับในสลิป ' + o.base + ' · ' + name, '<p>👀 <b>' + h_(v.why) + '</b></p><p>👤 ' + h_(name) + ' · ยอดออเดอร์ ' + baht_(total) + ' · <a href="' + now.url + '">เปิดสลิป</a></p>');
+        out.push('👀 ' + o.base + ' ' + name + ': ' + v.why);
+      } else if (tries + 1 >= 12) out.push('⏳ ' + o.base + ' ' + name + ': ตรวจอัตโนมัติไม่ได้ ' + (v.why || ''));
+      else { stillWaiting++; out.push('⏳ ' + o.base + ' ' + name + ': ยังตรวจไม่ได้ (' + (v.why || '') + ') จะลองใหม่รอบหน้า'); }
     });
-  } finally { lock.releaseLock(); }
+  } finally { cache.remove('RC_BUSY'); }
   return { summary: out.join('\n'), waiting: stillWaiting };
 }
 
@@ -1464,9 +1522,9 @@ function liveWrite_(list) {
   const rows = list.sort((a, b) => a.start - b.start).map(ss => {
     const path = []; ss.steps.forEach(st => { const label = st[1] === 'item' ? (st[2] || 'เลือกเมนู') : LOG_STEP[st[1]] + (st[2] && st[1] !== 'item' ? ' ' + st[2] : '');
       if (!path.length || path[path.length - 1][1] !== label) path.push([st[0], label]); });
-    return [new Date(ss.start), new Date(ss.last), Math.max(1, Math.round((ss.last - ss.start) / 60000)), ss.n || '(ไม่ได้ใส่ชื่อ)',
+    return [new Date(ss.start), new Date(ss.last), Math.max(1, Math.round((ss.last - ss.start) / 60000)), safeText_(ss.n || '(ไม่ได้ใส่ชื่อ)'),
       '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), liveFinal_(ss), ss.c > 0 && !ss.orders.length ? ss.c + ' ถ้วย · ' + baht_(ss.t) : '',
-      path.map(x => hm(x[0]) + ' ' + x[1]).join(' → '), ss.orders.join(', ')];
+      safeText_(path.map(x => hm(x[0]) + ' ' + x[1]).join(' → ')), safeText_(ss.orders.join(', '))];
   });
   const r0 = sh.getLastRow() + 1;
   sh.getRange(r0, 1, rows.length, LOG_HEAD.length).setValues(rows);

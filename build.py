@@ -3,7 +3,7 @@
    order page   arcade/ (page.html, style.css, app.js, …)  through  arcade/build.py live
    Live page    Live.html  ->  docs/live/  (PIN protected, same backend)
    Index.html is the page from before the arcade version: arcade/build.py still takes the QR code library, the PromptPay number and the QR picture from it,
-   and Apps Script keeps a copy as a spare.  To go back: git revert the go-live commit (tag before-arcade is the last state of the old page)."""
+   and Apps Script keeps a copy as a spare.  To go back: git revert the go-live commit (commit 78158f9 is the last state of the old page)."""
 import json, pathlib, shutil, subprocess, sys
 root = pathlib.Path(__file__).parent
 api = (root / 'api_url.txt').read_text().strip()
