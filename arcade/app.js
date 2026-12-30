@@ -201,6 +201,7 @@ function unitPrice(it, day){ const m = menuOf(it.menuId); let p = m ? menuPrice(
 const scoopAddon = m => addonsFor(m).find(a => addonKind(a) === 'scoop');
 const linePrice = it => unitPrice(it) * it.qty;
 const foodTotal = () => cart.reduce((s,it) => s + linePrice(it), 0);
+const goneTxt = it => `รอบนี้ไม่มี ${soldOut(it).join(', ')} แล้ว`;
 const soldOut = it => (it.fruits || []).filter(f => !availFruits().some(x => x.name === f));      // fruit that ran out after it went into the cart
 const cupCount = () => cart.reduce((s,it) => s + it.qty, 0);
 function describe(it){
@@ -210,7 +211,7 @@ function describe(it){
   if (m.fruitPick > 0){
     const miss = availFruits().map(f => f.name).filter(f => it.fruits.indexOf(f) < 0);
     const has = it.fruits.filter(f => soldOut(it).indexOf(f) < 0); if (has.length || !it.fruits.length) parts.push(has.length ? has.join(' · ') : 'ยังไม่ได้เลือกผลไม้');      // all of them gone: the red line below says so
-    if (has.length && miss.length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
+    if (has.length && miss.length && !soldOut(it).length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
   }
   Object.keys(it.addons).forEach(id => { const a = addonOf(id), n = it.addons[id]; if (!a || !n) return;
     parts.push(a.type === 'count' ? '+' + n + ' scoop' : '+' + a.name); });
@@ -410,7 +411,7 @@ function render(){
   Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {} try { Walk.mount(); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
-  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : (Poll.voting() ? 'กำลังโหวตผลไม้' : 'ร้านปิดรับอยู่')}</span>`;
+  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span>${C.open ? `<span>${baht(foodTotal())}</span>` : `<span class="bar-st">${C.checking ? 'กำลังเช็คร้าน…' : Poll.voting() ? 'รอโหวตจบ' : 'ร้านปิดรับอยู่'}</span>`}`;
 }
 // what "the same again" is, in a few words
 const lastTxt = () => ((history_()[0] || {}).items || []).map(it => (menuOf(it.menuId) || { name: '' }).name + (it.qty > 1 ? ' ×' + it.qty : '')).filter(Boolean).join(', ');
@@ -437,6 +438,15 @@ function openItem(menuId, idx){
   if (!okRound(draft.round)) draft.round = defaultRound();
   if (editIndex >= 0) draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f));      // sold out since: pick again
   draft.days = draft.round ? [draft.round] : []; draft.dq = {}; draft.auto = editIndex < 0 && !!draft.round && liveRounds().length > 1;
+  drawItem(m); $('itemSheet').scrollTop = 0; show('itemSheet'); startItem(m);
+  if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (sheetOpen !== 'itemSheet') return; if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
+}
+// other fruits, days or prices, or the shop opened / closed, while the sheet is open: same cup, new choices
+function redrawItem(){ const m = menuOf(draft.menuId), y = $('itemSheet').scrollTop; if (!m){ closeSheets(); return; }
+  draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f)); draft.days = (draft.days || []).filter(okRound); if (!okRound(draft.round)) draft.round = draft.days[0] || defaultRound(); if (editIndex < 0 && !draft.days.length && draft.round) draft.days = [draft.round];
+  Object.keys(draft.addons).forEach(id => { if (!addonsFor(m).some(x => x.id === id)) delete draft.addons[id]; }); if (draft.reward && !scoopCount()) draft.reward = 0;
+  drawItem(m); startItem(m); $('itemSheet').scrollTop = y; }
+function drawItem(m){
   const sizeBox = m.sizes && m.sizes.length ? `
     <div class="box" id="sizeBox">
       <h3><span>เลือกขนาด <span class="req">*</span></span><small>ราคาต่อกล่อง</small></h3>
@@ -464,7 +474,7 @@ function openItem(menuId, idx){
     <div class="title-row"><h2 class="h">${esc(m.name)}</h2><div class="prs" id="titlePrice"></div></div>
     <div id="saleHint"></div>
     ${m.desc ? `<div class="sub">${esc(m.desc)}</div>` : ''}
-    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">${Poll.voting() ? 'ดูเมนูได้ตามสบาย ผลไม้ให้เลือกจะเปลี่ยนตามผลโหวต' : 'ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่'}</div></div>`}
     ${sizeBox}
     ${fruitsBox}
     ${addonsFor(m).length ? `<div class="box" id="addonBox" style="padding-top:6px;padding-bottom:6px">${rewardRow(m)}${addons}</div>` : ''}
@@ -474,10 +484,8 @@ function openItem(menuId, idx){
     <div class="box" id="qtyBox" style="padding-top:6px;padding-bottom:6px"><div class="row"><div class="lbl">จำนวน<small id="unitTxt"></small></div>
       <div class="stepper"><button id="qm" aria-label="ลดจำนวน" onclick="setQty(-1)">−</button><span id="qv">1</span><button aria-label="เพิ่มจำนวน" onclick="setQty(1)">+</button></div></div></div>
     <div class="sheet-bar"><button class="btn" id="addBtn" onclick="commitItem()"><span id="addLbl"></span><span id="addPrice"></span></button></div>`;
-  $('itemSheet').scrollTop = 0; show('itemSheet');
-  Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {}
-  if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
 }
+function startItem(m){ Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {} }
 let stageQuiet = false;
 function refreshItem(){
   const m = menuOf(draft.menuId);
@@ -612,28 +620,33 @@ function commitItem(){
 function openCart(){
   renderCart(); show('cartSheet');
   // re-check the shop (open/closed, days) so a phone left open since earlier can't order into a closed shop
-  refreshConfig().then(() => { if (sheetOpen === 'cartSheet') renderCart(); }).catch(() => {});
+  refreshConfig().catch(() => {});
 }
-function refreshConfig(){
-  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now();
+const cfgSig = () => C ? JSON.stringify([C.open, C.closedMsg, !!C.checking, C.fruits, C.rounds, C.menu, C.addons, C.promo, C.maxCups, C.poll && [C.poll.id, C.poll.open, C.poll.counting, C.poll.until, C.poll.options]]) : '';
+const sending = () => { const b = $('submitBtn'); return !!(b && b.querySelector('.spin')); };      // an order is on its way: hands off the cart
+// quiet = by itself, in the background: the first page is only drawn again when something is different
+function refreshConfig(quiet){
+  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); const was = cfgSig();
     C = cfg; C.addons = C.addons || []; C.rounds = C.rounds || []; C.fruits = C.fruits || []; cleanConfig(C); demoPromo(); allPastClosed(); applyTheme();
-    if (!sheetOpen && !document.querySelector('.done')) render();
-    else if (sheetOpen === 'itemSheet' && C.open){ const x = $('itemClosed'); if (x) x.remove(); if (typeof refreshItem === 'function') refreshItem(); } });
+    const gone = cart.filter(it => !menuOf(it.menuId)); if (gone.length && !sending()){ cart = cart.filter(it => menuOf(it.menuId)); save('greek_cart', cart); pxToast('มีเมนูที่รอบนี้ไม่มีแล้ว', 'เอาออกจากตะกร้าให้แล้วนะ'); if (sheetOpen === 'itemSheet' && editIndex >= 0) closeSheets({ stay: true }); }
+    const changed = cfgSig() !== was; if (!document.querySelector('.done') && (sheetOpen ? changed : !quiet || changed)) render();
+    if (sheetOpen === 'pollSheet') Poll.changed(); else if (changed && sheetOpen === 'itemSheet') redrawItem(); else if (changed && sheetOpen === 'cartSheet' && !sending()){ const e = $('err'), said = C.open && e && e.style.display === 'block' ? e.innerHTML : ''; renderCart(); if (said && $('err')){ $('err').innerHTML = said; $('err').style.display = 'block'; } } });
 }
 function renderCart(){
   if (!cart.length){ closeSheets(); render(); return; }
+  const at = document.activeElement, keep = at && /^(fName|fNote)$/.test(at.id) ? [at.id, at.selectionStart] : null;      // drawn again while somebody types: stay in the field
   cart.forEach(it => { if (!okRound(it.round)) { const live = liveRounds(); it.round = live.length === 1 ? live[0] : ''; } });   // a day that has passed needs a new day
   const groups = (C.rounds.length ? liveRounds().concat(['']) : ['']).map(r => ({ r, items: cart.map((it,i) => ({it, i})).filter(x => (x.it.round || '') === r) })).filter(g => g.items.length);
   const itemRow = ({it, i}) => { const m = menuOf(it.menuId); return `
         <div class="ci"><div class="thumb" data-i="${i}" style="background-color:${mixHex(mainOf(m), '#FFFFFF', .62)}">${cup(m, {size:76, fruits: it.fruits, syrup: !!(it.addons && it.addons.HER), pcs: pcsOf(m, it.size)})}</div>
           <div class="info"><div class="nm">${esc(m.name)} <span style="white-space:nowrap">×${it.qty}</span></div>
             <div class="opt">${esc(describe(it)) || esc(m.desc || '')}</div>
-            ${soldOut(it).length ? `<div class="gone">${esc(soldOut(it).join(', '))} หมดแล้ว · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
+            ${soldOut(it).length ? `<div class="gone">${esc(goneTxt(it))} · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
             <div class="ci-act"><button class="mini" onclick="editItem(${i})">แก้ไข</button><button class="mini del" onclick="removeItem(${i})" aria-label="ลบ ${esc(m.name)}">ลบ</button></div></div>
           <div class="pr">${baht(linePrice(it))}${isPromoDay(it.round) ? `<span class="saletag" style="display:block;margin-top:4px">-${C.promo.pct}%</span>` : ''}</div></div>`; };
   $('cartInner').innerHTML = `
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับไปเลือกเมนู</span></button></div>
-    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">${Poll.voting() ? 'ของในตะกร้ายังอยู่ครบ แต่ผลไม้จะเปลี่ยนตามผลโหวต เช็คอีกทีก่อนสั่งนะ' : 'ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย'}</div></div>`}
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ตะกร้าของคุณ</h2><div class="sub" style="font-size:13px">${cupCount()} ถ้วย · แตะ "แก้ไข" เพื่อเปลี่ยนผลไม้ จำนวน หรือวันรับ</div>
     ${groups.map(g => `<div class="box" style="padding-top:10px">
       <div class="dayhead">${g.r ? `${esc(roundLabel(g.r))}${isPromoDay(g.r) ? ` <span class="saletag">SALE -${C.promo.pct}%</span>` : ''}` : '<span style="color:var(--danger)">รับวันไหนดี?</span>'}
@@ -662,6 +675,7 @@ function renderCart(){
     <div class="err" id="err" role="alert"></div>
     <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับออเดอร์อยู่')}</span><span>${baht(foodTotal())}</span></button></div>`;
   FullCup.fill($('cartInner'));
+  if (keep){ const f = $(keep[0]); f.focus({ preventScroll: true }); try { f.setSelectionRange(keep[1], keep[1]); } catch (e) {} }
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
 function need(id, on){ const b = $(id); if (b) b.classList.toggle('need', !!on); }
@@ -693,7 +707,7 @@ function submit(){
   if ([...info.name.trim()].length < 2) { fail('ชื่อสั้นไป ใส่อย่างน้อย 2 ตัวอักษรนะ'); bump('nameBox'); return; }
   if (cart.some(it => menuOf(it.menuId).fruitPick > 0 && !(it.fruits || []).length)) { fail('มีถ้วยที่ยังไม่ได้เลือกผลไม้ แตะ "แก้ไข" ที่ถ้วยนั้น'); return; }
   if (C.rounds.length && cart.some(it => !okRound(it.round))) { fail('เลือกวันรับก่อนนะ'); bump('noDay'); return; }
-  { const it = cart.find(x => soldOut(x).length); if (it){ fail(soldOut(it).join(', ') + ' หมดแล้ว แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่'); return; } }
+  { const it = cart.find(x => soldOut(x).length); if (it){ fail(goneTxt(it) + ' แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่นะ'); return; } }
   const btn = $('submitBtn'); btn.disabled = true; btn.innerHTML = '<span>กำลังส่งออเดอร์…</span><span class="spin"></span>';
   save('greek_form', {name: info.name});
   const payload = { name: info.name.trim(), note: info.note, payLater: !!info.payLater, items: cart, device: deviceId() };
@@ -997,7 +1011,7 @@ function slipPopup(r, slip, img){
   setTimeout(() => { const b = w.querySelector('.btn'); if (b) b.focus(); }, 50);
 }
 // swap = another pop-up takes its place; otherwise what should happen after it (w._after) happens now
-function closeSlipPopup(swap){ const w = $('slipPop'); if (!w) return; if (w._bye) w._bye(); if (w._after && swap !== true) setTimeout(w._after, 240); if (w.dataset.pic) setTimeout(() => URL.revokeObjectURL(w.dataset.pic), 1000); w.remove(); if (!sheetOpen) unlockPage(); }
+function closeSlipPopup(swap){ const w = $('slipPop'); if (!w) return; if (w._bye) w._bye(); if (w._after && swap !== true) setTimeout(w._after, 240); if (w.dataset.pic) setTimeout(() => URL.revokeObjectURL(w.dataset.pic), 1000); w.remove(); if (!sheetOpen) unlockPage(); if (w.dataset.step && !swap && history.state && history.state.pop && !ignorePop){ ignorePop = true; history.back(); } }
 // a small copy of an image (data URL) — the preview kept inside the sheet
 function shrinkTo(dataUrl, maxW, q){
   return new Promise(ok => { const im = new Image(); im.onload = () => {
@@ -1100,7 +1114,7 @@ function renderHistory(note){
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div>
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ออเดอร์ของฉัน</h2>
     <div class="sub" style="font-size:13px">${histLive === null ? '<span class="spin"></span> กำลังอัปเดตสถานะ…' : esc(note || 'สถานะล่าสุดจากร้าน')}</div>
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
     ${hs.map((h, k) => { const live = histLive && histLive[h.orderId];
       const rows = live || (h.parts || []).map(p => ({ id: p.orderId, round: p.round, total: p.total }));
       const alive = live ? live.filter(r => r.status !== 'ยกเลิก') : rows;
@@ -1156,7 +1170,7 @@ function reorder(k){
     Object.keys(c.addons || {}).forEach(id => { if (!addonOf(id)) delete c.addons[id]; }); return c; };
   const add = (h.items || []).filter(it => { const m = menuOf(it.menuId); return m && !(m.sizes && m.sizes.length && !sizeOf(m, it.size)); }).map(it => Object.assign(free(it), {
     round: okRound(it.round) ? it.round : (liveRounds().length === 1 ? liveRounds()[0] : ''),
-    fruits: (it.fruits || []).filter(f => availFruits().some(x => x.name === f)) }));
+    fruits: (it.fruits || []).slice() }));      // a fruit that is gone stays on the line, so the cart asks for another one instead of quietly making a smaller cup
   if (!add.length) { pxToast('เมนูในออเดอร์นั้นไม่มีในรอบนี้', 'ลองเลือกเมนูอื่นดูนะ'); return; }
   cart = cart.concat(add); save('greek_cart', cart);
   closeSheets({stay: true}); render(); setTimeout(openCart, 260);
@@ -1196,6 +1210,7 @@ function closeSheets(opts){
 }
 window.addEventListener('popstate', () => {
   if (ignorePop){ ignorePop = false; return; }
+  { const w = $('slipPop'); if (w && w.dataset.step){ closeSlipPopup('back'); return; } }
   if (sheetOpen) closeSheets();                                   // phone back button on a sheet
   else if (document.querySelector('.done')) render();             // back from the "ordered" screen
 });
@@ -1305,8 +1320,9 @@ const coinWord = () => xmas() ? 'ลูกบอล' : 'ดวง';
 function stampCard(){
   const st = stampState(); if (!st) return '';
   const left = rewardsLeft(), prize = `<b>${esc(st.reward)}</b>`;
-  return Walk.html(st, left > 0, rewardArmed ? 'แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : cart.some(it => it.reward) && left <= 0 ? `ใส่ ${prize} ในตะกร้าแล้ว กดยืนยันสั่งได้เลย`
-    : left > 0 ? `มี <b>${left} สิทธิ์</b> ${prize} แตะเพื่อใช้` : st.pend >= st.left ? `ครบแล้ว! รอร้านยืนยัน ${st.pend} ถ้วย` : `อีก <b>${st.left} ถ้วย</b> ได้ ${prize}${st.pend ? ` <i>รอร้านยืนยัน ${st.pend}</i>` : ''}`);
+  const inCart = cart.some(it => it.reward) && left <= 0, can = C.open || C.checking;
+  return Walk.html(st, left > 0, rewardArmed && C.open ? 'แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : inCart ? `ใส่ ${prize} ในตะกร้าแล้ว ${can ? 'กดยืนยันสั่งได้เลย' : 'รอร้านเปิดนะ'}`
+    : left > 0 ? `มี <b>${left} สิทธิ์</b> ${prize} ${can ? 'แตะเพื่อใช้' : 'เก็บไว้ใช้ตอนร้านเปิดนะ'}` : st.pend >= st.left ? `ครบแล้ว! รอร้านยืนยัน ${st.pend} ถ้วย` : `อีก <b>${st.left} ถ้วย</b> ได้ ${prize}${st.pend ? ` <i>รอร้านยืนยัน ${st.pend}</i>` : ''}`);
 }
 function openStamps(){
   const st = stampState(); if (!st) return;
@@ -1332,15 +1348,15 @@ function openStamps(){
         ${grid}</div>
       <div class="sp-body">
         <h2 id="spT" class="h" style="text-align:center;margin:0;font-size:28px">${left > 0 ? `มี ${left} สิทธิ์ ${esc(st.reward)}!` : `${st.k} / ${st.g} ${coinWord()}`}</h2>
-        <div class="sub" style="text-align:center">${left > 0 ? `กดใช้สิทธิ์ แล้วเลือกเมนู (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>อีก ${st.left} ถ้วยเท่านั้น!`}</div>
+        <div class="sub" style="text-align:center">${left > 0 ? `${C.open ? 'กดใช้สิทธิ์ แล้วเลือกเมนู' : 'ร้านเปิดเมื่อไหร่ ใช้ได้กับ'} (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>${st.pend >= st.left ? 'ครบแล้ว! รอร้านยืนยันก่อนนะ' : `อีก ${st.left} ถ้วยเท่านั้น!`}`}</div>
         ${st.pend ? `<div class="st-note">${coinImg(0, 'wait')} ${coinWord()}จาง = รอร้านยืนยัน ${st.pend} ถ้วย (นับเมื่อจ่ายแล้วหรือรับของแล้ว)</div>` : ''}
         ${st.earned ? `<div class="st-earned">🏆 สะสมครบมาแล้ว ${st.earned} ครั้ง · ใช้ไปแล้ว ${st.used} ครั้ง</div>` : ''}
-        ${left > 0 ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
+        ${left > 0 && C.open ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
         ${demo ? `<div class="uat-row"><button class="mini" onclick="uatStamp(1)">+1 ถ้วย</button><button class="mini" onclick="uatConfirm()">ร้านยืนยันทุกออเดอร์</button><button class="mini" onclick="uatStamp(0)">ล้าง</button></div><div class="sub" style="text-align:center;font-size:11px">ปุ่มเทสเฉพาะ UAT</div>` : ''}
-        <button class="${left > 0 ? 'link' : 'btn center'}" ${left > 0 ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
+        <button class="${left > 0 && C.open ? 'link' : 'btn center'}" ${left > 0 && C.open ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 && C.open ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
       </div></div>`;
   w.addEventListener('click', e => { if (e.target === w) closeSlipPopup(); });
-  document.body.appendChild(w); lockPage();
+  w.dataset.step = 1; document.body.appendChild(w); lockPage(); try { if (!(history.state && history.state.pop)) history.pushState({ pop: 1 }, ''); } catch (e) {}
 }
 // "use it": highlight the menus that can take a free scoop; opening one switches the reward on
 function armReward(){
@@ -1591,9 +1607,11 @@ function freshen(){
   if (!C.open && !C.checking){ C.checking = true; C._closedMsg = C.closedMsg; C.closedMsg = CHECKING_MSG;
     if (!sheetOpen && !document.querySelector('.done')) render(); }
   cfgAt = Date.now();
-  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!sheetOpen && !document.querySelector('.done')) render(); } });
+  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!document.querySelector('.done')) render(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
+// while people vote the page looks by itself whether the vote is over (once a minute, only when it is on the screen; every 15 s while the votes are counted)
+setInterval(() => { if (document.hidden || IS_GAS || !API_URL || !C || !C.poll || !(C.poll.open || C.poll.counting) || sending() || Date.now() - cfgAt < (C.poll.counting ? 15000 : 60000)) return; cfgAt = Date.now(); refreshConfig(true).catch(() => {}); }, 5000);
 $('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (!h) return; const was = h.classList.contains('slim'), now = innerHeight > 640 && e.target.scrollTop > (was ? 26 : 58); if (was !== now){ h.classList.toggle('slim', now); Scene.plate(h, now); } }, { passive: true });

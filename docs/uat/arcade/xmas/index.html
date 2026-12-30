@@ -189,6 +189,7 @@
   .sheet h2.h{font-family:var(--th)!important;font-weight:700;font-size:23px!important}
   .sheet h2.h + .sub{margin-top:4px}
   body.typing .sheet-bar{position:static}
+  .bar .btn .bar-st{font-family:var(--th);font-size:15px;line-height:1.3;white-space:nowrap}
   body.typing .bar{display:none !important}
   .sheet-bar{position:sticky;bottom:0;z-index:4;margin:16px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -3px 0 var(--line)}
 
@@ -425,6 +426,7 @@
   .walk-t > span{min-width:0;text-wrap:balance}
   .walk-t i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
   .walk-n{flex:none;font-style:normal;font-family:var(--num);font-size:20px;line-height:.85;color:#E9DEFF;border:4px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;padding:2px 4px 4px;white-space:nowrap}
+  .walk-n small{font-family:var(--th);font-size:11px;margin-right:5px;vertical-align:2px}
   .walk-n b{font-weight:400;font-size:22px;color:#FFE032}
   .st-slot.soft img{opacity:.55}
   .st-slot em{position:absolute;bottom:-2px;right:0;font-style:normal;font-family:var(--th);font-size:11px;font-weight:700;color:var(--ink)}
@@ -2072,12 +2074,14 @@ const Poll = (() => {
   const act = (k, ...v) => { if (S) S[k](...v); }, here = () => sheetOpen === 'pollSheet';      // the sheet can be closed while an answer is on its way
   const cfg = () => C && C.poll, mine = () => { const v = load(key), p = cfg(); return v && p && v.id === p.id ? v.picks : null; };
   const opt = n => cfg().options.find(o => o.name === n) || { name: n }, icon = (o, w) => `<img class="pxi" src="${Art.fruitURL(fruitLook(o))}" width="${w}" height="${w}" alt="" aria-hidden="true">`;
-  const voting = c => { const q = c || C; return !!(q && q.poll && q.poll.open); }, wait = p => 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (p.opens ? ' โหวตจบแล้วเปิดให้สั่งเลย' : '');
+  const voting = c => { const q = c || C; return !!(q && q.poll && q.poll.open); }, wait = p => 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (p.opens ? (p.until ? ' เปิดให้สั่งหลังโหวตจบ ' + when(p) : ' โหวตจบแล้วเปิดให้สั่งเลย') : '');
+  // "2 Jan 20:00" → "วันนี้ 20:00" / "พรุ่งนี้ 20:00" when it is
+  const when = p => { const m = String(p.until || '').match(/^(\d{1,2} [A-Z][a-z]{2})(?: (\d{2}:\d{2}))?$/); if (!m) return p.until; const day = n => { const d = new Date(Date.now() + 7 * 36e5 + n * 864e5); return d.getUTCDate() + ' ' + d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }); }, w = m[1] === day(0) ? 'วันนี้' : m[1] === day(1) ? 'พรุ่งนี้' : m[1]; return w + (m[2] ? ' ' + m[2] : ''); };
   // most votes first; the same number keeps the shop's order (that's also how the shop picks its winners)
   const rank = list => list.map((r, i) => O({ i }, r)).sort((a, b) => b.votes - a.votes || a.i - b.i);
   const clean = p => { if (!p || !Array.isArray(p.options) || !p.id) return null; const num = (v, d, m) => Math.max(1, Math.min(m, Math.round(Number(v)) || d)), n = p.options.length; if (n < 2) return null;
     const list = r => Array.isArray(r) ? r.map(x => ({ name: String(x.name), votes: Math.max(0, Number(x.votes) || 0) })) : null;
-    return { id: String(p.id), open: !!p.open, title: String(p.title || 'โหวตผลไม้รอบหน้า').slice(0, 40), pick: num(p.pick, 4, n), top: num(p.top, 4, n), until: String(p.until || '').slice(0, 24), voters: Math.max(0, Number(p.voters) || 0), opens: !!p.opens, options: p.options.map(o => ({ name: String(o.name), shape: String(o.shape || ''), color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '' })), results: list(p.results) }; };
+    return { id: String(p.id), open: !!p.open, counting: !p.open && !!p.counting, title: String(p.title || 'โหวตผลไม้รอบหน้า').slice(0, 40), pick: num(p.pick, 4, n), top: num(p.top, 4, n), until: String(p.until || '').slice(0, 24), voters: Math.max(0, Number(p.voters) || 0), opens: !!p.opens, options: p.options.map(o => ({ name: String(o.name), shape: String(o.shape || ''), color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '' })), results: list(p.results) }; };
 
   /* ---------- the picture: he stands at the counter, the box next to him ---------- */
   const px = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, INKC = '#3A1F4E';
@@ -2133,14 +2137,14 @@ const Poll = (() => {
   /* ---------- the card on the first page ---------- */
   function card(){
     const p = cfg(); if (!p) return ''; const v = mine(), over = !p.open, win = over && p.results ? rank(p.results).filter(r => r.votes > 0).slice(0, p.top) : []; if (over && !win.length) return '';
-    const row = (list, n) => `<span class="pollc-row">${list.map((o, i) => `<span>${n ? `<i>${i + 1}</i>` : ''}${icon(o, 30)}</span>`).join('')}</span>`, inApp = win.length && win.every(r => (C.fruits || []).some(f => f.name === r.name && f.available));
+    const row = (list, n) => `<span class="pollc-row">${list.map((o, i) => `<span>${n ? `<i>${i + 1}</i>` : ''}${icon(o, 30)}</span>`).join('')}</span>`, got = win.filter(r => (C.fruits || []).some(f => f.name === r.name && f.available)).length;
     const people = p.voters > 2 ? `โหวตแล้ว ${p.voters} คน` : '', t = over ? 'ผลโหวตออกแล้ว!' : v ? 'โหวตเรียบร้อย~' : p.title;
-    const s = over ? (inApp ? `Top ${win.length} มาอยู่ในแอปแล้ว` : `Top ${win.length} ได้ไปต่อรอบหน้า`) : v ? 'แตะดูคะแนน หรือเปลี่ยนใจได้' : `เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาอยู่ในแอป`;
-    return `<button class="pollc${v || over ? ' seen' : ''}" onclick="Poll.open()"><img class="pollc-art" src="${cardPic(win.length ? win.map(r => opt(r.name)) : v ? v.map(opt) : p.options)}" alt=""><span class="pollc-t"><b>${esc(t)}</b><small>${esc(s)}</small>${over ? row(win.map(r => opt(r.name)), 1) : v ? row(v.map(opt)) : people || p.until ? `<em>${esc([people, p.until ? 'ปิดโหวต ' + p.until : p.opens ? 'โหวตจบแล้วเปิดขายเลย' : ''].filter(Boolean).join(' · '))}</em>` : ''}</span><span class="pollc-go">${v || over ? 'ดูผล' : 'โหวต'}</span></button>`; }
+    const s = over ? (C.checking ? `Top ${win.length} มาแล้ว~` : !C.open ? `ได้ Top ${win.length} ของรอบหน้าแล้ว รอร้านเปิดรับนะ` : got === win.length ? `สั่งได้แล้ว! Top ${got} อยู่ในเมนูแล้ว` : got ? 'สั่งได้แล้ว! แต่บางอย่างหมดแล้วน้า' : `Top ${win.length} ได้ไปต่อรอบหน้า`) : v ? 'แตะดูคะแนน หรือเปลี่ยนใจได้' : `เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาอยู่ในแอป`;
+    return `<button class="pollc${v || over ? ' seen' : ''}" onclick="Poll.open()"><img class="pollc-art" src="${cardPic(win.length ? win.map(r => opt(r.name)) : v ? v.map(opt) : p.options)}" alt=""><span class="pollc-t"><b>${esc(t)}</b><small>${esc(s)}</small>${over ? row(win.map(r => opt(r.name)), 1) : v ? row(v.map(opt)) : people || p.until ? `<em>${esc([people, p.until ? 'ปิดโหวต ' + when(p) : p.opens ? 'โหวตจบแล้วเปิดขายเลย' : ''].filter(Boolean).join(' · '))}</em>` : ''}</span><span class="pollc-go">${v || over ? 'ดูผล' : 'โหวต'}</span></button>`; }
 
   /* ---------- the sheet ---------- */
   function open(){ const p = cfg(); if (!p) return; const v = mine(); picks = (v || []).filter(n => p.options.some(o => o.name === n)); res = p.results || (v && load('greek_vote_res')) || null; busy = false; naming = false; view = !p.open || v ? 'res' : 'pick'; if (view === 'res' && !res) res = [];
-    $('pollInner').innerHTML = `<div class="poll-st"><canvas class="poll-cv" aria-hidden="true"></canvas><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div><div id="pollBody"></div>`; body(); show('pollSheet'); if (S) S.stop(); S = scene(document.querySelector('.poll-cv')); S.calm(view === 'res'); S.hello(); if (view === 'res') refresh(); }
+    shown = sig(); $('pollInner').innerHTML = `<div class="poll-st"><canvas class="poll-cv" aria-hidden="true"></canvas><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div><div id="pollBody"></div>`; body(); show('pollSheet'); if (S) S.stop(); S = scene(document.querySelector('.poll-cv')); S.calm(view === 'res'); S.hello(); if (view === 'res') refresh(); }
   function body(){ const p = cfg(), b = $('pollBody'); if (!p || !b) return; b.innerHTML = view === 'pick' ? pickHTML(p) : resHTML(p); if (view === 'pick') sync(); else grow(); }
   // who is voting: the name this phone already uses for orders; without one it is asked here, once, and the order form has it afterwards
   const named = () => [...info.name.trim()].length >= 2, nameHTML = () => named() && !naming
@@ -2148,7 +2152,7 @@ const Poll = (() => {
     : `<div class="box poll-name${named() ? '' : ' need'}" id="pollName"><label class="f" for="pName">ชื่อ <span class="req">*</span></label><input id="pName" maxlength="30" value="${esc(info.name)}" placeholder="เช่น Ice, Nitcha" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" oninput="info.name=this.value;$('pollErr').style.display='none';need('pollName',!this.value.trim())" onkeydown="if(event.key==='Enter')this.blur()"><div class="sub">ใช้ชื่อเดียวกับใน LINE กลุ่ม แอปจำไว้ให้ ตอนสั่งไม่ต้องพิมพ์อีก<br>ร้านเห็นชื่อ คนอื่นเห็นแค่คะแนนรวม</div></div>`;
   const askName = () => { naming = true; const b = $('pollName'); if (b) b.outerHTML = nameHTML(); bump('pollName'); const i = $('pName'); if (i) i.focus({ preventScroll: true }); }, rename = () => { askName(); const i = $('pName'); if (i) i.select(); };
   const oops = t => { const x = $('pollErr'); if (x){ x.innerHTML = t; x.style.display = 'block'; } };
-  const pickHTML = p => `<h2 class="h poll-h">${esc(p.title)}</h2><div class="sub">เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาเป็นตัวเลือกในแอป${p.until || p.opens ? '<br>' + esc([p.until ? 'ปิดโหวต ' + p.until : '', p.opens ? 'โหวตจบแล้วเปิดให้สั่งเลย' : ''].filter(Boolean).join(' · ')) : ''}</div>
+  const pickHTML = p => `<h2 class="h poll-h">${esc(p.title)}</h2><div class="sub">เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาเป็นตัวเลือกในแอป${p.until || p.opens ? '<br>' + esc([p.until ? 'ปิดโหวต ' + when(p) : '', p.opens ? 'โหวตจบแล้วเปิดให้สั่งเลย' : ''].filter(Boolean).join(' · ')) : ''}</div>
     <div class="box poll-box"><h3><span>อยากกินอะไร~</span><small id="pollN" aria-live="polite"></small></h3><div class="fchips">${p.options.map((o, i) => `<button class="fchip" id="pv${i}" aria-pressed="false" onclick="Poll.tap(${i})">${icon(o, 36)}<span>${esc(o.name)}</span></button>`).join('')}</div></div>
     ${nameHTML()}
     <div class="err" id="pollErr" role="alert"></div><div class="sheet-bar"><button class="btn center" id="pollBtn" onclick="Poll.send()"><span></span></button></div>`;
@@ -2157,17 +2161,26 @@ const Poll = (() => {
   function tap(i){ const p = cfg(), o = p && p.options[i]; if (!o || busy) return; $('pollErr').style.display = 'none'; const k = picks.indexOf(o.name);
     if (k >= 0){ picks.splice(k, 1); act('out', o); } else if (picks.length >= p.pick){ act('no'); pxToast(`ครบ ${p.pick} อย่างแล้ว`, 'แตะอันที่เลือกไว้เพื่อเอาออกก่อนนะ'); return; } else { picks.push(o.name); const full = picks.length === p.pick; act('put', o, full); word(full ? 'PERFECT!' : ['NICE!', 'GREAT!', 'SUPER!'][(picks.length - 1) % 3]); } sync(); }
   function send(){ const p = cfg(); if (!p || busy || !picks.length) return; if (!named()){ act('no'); oops(info.name.trim() ? 'ชื่อสั้นไป ใส่อย่างน้อย 2 ตัวอักษรนะ' : 'ใส่ชื่อก่อนส่งโหวตนะ'); askName(); return; } busy = true; sync(); $('pollErr').style.display = 'none'; act('send');
-    call('vote', { device: deviceId(), poll: p.id, picks, name: info.name.trim() }).then(r => { busy = false; naming = false; info.name = info.name.trim(); save('greek_form', { name: info.name }); took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
+    const nm = info.name.trim(); call('vote', { device: deviceId(), poll: p.id, picks, name: nm }).then(r => { busy = false; naming = false; info.name = nm; save('greek_form', { name: nm }); took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); if (!document.querySelector('.done')) render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
       .catch(e => { busy = false; const m = String(e && e.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').split('|'); if (!here()){ pxToast('โหวตยังไม่ถึงร้าน', 'เปิดการ์ดโหวตแล้วส่งอีกครั้งนะ'); return; } act('oops'); sync(); const x = $('pollErr'); if (x && view === 'pick'){ x.innerHTML = esc(e && e.lost ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต' : m[0]) + `<br>${esc(e && e.lost ? 'กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ' : m[1] || '')}`; x.style.display = 'block'; if (/^ชื่อ/.test(m[0])) askName(); else x.scrollIntoView({ block: 'nearest' }); }
-        if (e && !e.lost && /ปิดแล้ว|รอบใหม่|ไม่อยู่ในโหวต/.test(m[0])) refreshConfig().then(() => { if (sheetOpen !== 'pollSheet') return; const q = cfg(); if (!q) return; if (!q.open){ res = q.results; view = 'res'; body(); act('calm', true); } else { picks = []; const err = $('pollErr').innerHTML; body(); $('pollErr').innerHTML = err; $('pollErr').style.display = 'block'; } render(); }).catch(() => {}); }); }
-  const took = r => { if (!r || !cfg() || r.id !== cfg().id) return; if (r.results){ res = r.results; save('greek_vote_res', res); } cfg().voters = r.voters; if (!r.open && cfg().open){ cfg().open = false; cfg().results = r.results; } };
+        if (e && !e.lost && /ปิดแล้ว|รอบใหม่|ไม่อยู่ในโหวต/.test(m[0])) refreshConfig().catch(() => {}); }); }
+  const took = r => { if (!r || !cfg() || r.id !== cfg().id) return; if (r.results){ res = r.results; save('greek_vote_res', res); } if (Array.isArray(r.mine)) save(key, { id: r.id, picks: r.mine });      // what the shop has is what counts
+     cfg().voters = r.voters;
+    if (!r.open && cfg().open){ cfg().open = false; cfg().results = r.results; C.checking = true; C.closedMsg = CHECKING_MSG; const sad = () => { if (C.checking){ C.checking = false; C.closedMsg = 'โหวตจบแล้ว รอร้านเปิดรับนะ'; if (!document.querySelector('.done')) render(); } }; refreshConfig().catch(sad); } };      // over: is the shop open already?
+  // the shop's settings are new while the sheet is open: called off, over, another poll, other fruits
+  let shown = ''; const sig = () => { const p = cfg(); return p ? JSON.stringify([p.id, p.open, p.options, p.pick, p.until, C.open]) : ''; };
+  function changed(){ if (busy || !here() || sig() === shown) return; const p = cfg(), was = shown && JSON.parse(shown); shown = sig();
+    if (!p){ closeSheets(); pxToast('ร้านยกเลิกโหวตรอบนี้แล้ว', C.open ? 'สั่งได้ตามปกติเลย~' : 'รอร้านเปิดรับนะ'); return; }
+    if (was && was[0] !== p.id){ picks = []; res = null; view = 'pick'; pxToast('ร้านเปิดโหวตรอบใหม่แล้ว', 'เลือกผลไม้อีกครั้งนะ'); }
+    if (!p.open){ if (p.results) res = p.results; view = 'res'; act('calm', true); } picks = picks.filter(n => p.options.some(o => o.name === n));
+    const e = $('pollErr'), t = e && e.style.display === 'block' && view === 'pick' ? e.innerHTML : ''; body(); if (t) oops(t); }
   // the score as it is now (other people vote too)
-  function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id && r.id !== cfg().id) return refreshConfig().then(() => { render(); if (cfg()) open(); else closeSheets(); });
+  function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id !== cfg().id) return refreshConfig();
       if (r.open && !r.mine){ forget(key); view = 'pick'; picks = []; body(); act('calm', false); return; } took(r); body(); render(); }).catch(() => { const e = $('pollLive'); if (e) e.textContent = 'อัปเดตคะแนนไม่ได้ตอนนี้'; }); }
   const again = () => { const p = cfg(); if (!p || !p.open) return; view = 'pick'; picks = (mine() || []).slice(); act('calm', false); body(); $('pollSheet').scrollTop = 0; };
-  const resHTML = p => { const list = rank(res || []), max = Math.max(1, ...list.map(r => r.votes)), v = mine() || [], n = Math.min(p.top, list.filter(r => r.votes > 0).length);
-    return `<h2 class="h poll-h">${p.open ? 'คะแนนตอนนี้' : 'ผลโหวตผลไม้'}</h2><div class="sub"><span id="pollLive">${p.voters ? `โหวตแล้ว ${p.voters} คน` : res && res.length ? 'คะแนนจากลูกค้า' : 'กำลังโหลดคะแนน…'}</span>${p.open ? (p.until ? ' · ปิดโหวต ' + esc(p.until) : '') : ` · Top ${n} ได้ไปต่อ`}</div>
-    <div class="box poll-box"><ol class="poll-rank">${list.map((r, i) => `<li class="${i < n ? 'win' : ''}${v.indexOf(r.name) >= 0 ? ' me' : ''}">${i === n && n ? `<div class="poll-cut"><span>Top ${n} ได้ไปต่อ</span></div>` : ''}<div class="poll-r"><b class="poll-no">${i + 1}</b>${icon(opt(r.name), 36)}<div class="poll-m"><div class="poll-nm"><span>${esc(r.name)}</span>${v.indexOf(r.name) >= 0 ? '<i>คุณเลือก</i>' : ''}</div><div class="poll-bar"><s data-w="${Math.round(r.votes / max * 100)}"></s></div></div><b class="poll-v">${r.votes}</b></div></li>`).join('')}</ol></div>
+  const resHTML = p => { const list = rank(res || []), max = Math.max(1, ...list.map(r => r.votes)), v = mine() || [], n = Math.min(p.top, list.filter(r => r.votes > 0).length), tie = !p.open && n && list[n] && list[n].votes === list[n - 1].votes, lost = !p.open && n && v.length && !list.slice(0, n).some(r => v.indexOf(r.name) >= 0);
+    return `<h2 class="h poll-h">${p.open ? 'คะแนนตอนนี้' : 'ผลโหวตผลไม้'}</h2><div class="sub"><span id="pollLive">${p.voters ? `โหวตแล้ว ${p.voters} คน` : res && res.length ? 'คะแนนจากลูกค้า' : 'กำลังโหลดคะแนน…'}</span>${p.open ? (p.until ? ' · ปิดโหวต ' + esc(when(p)) : '') : ` · Top ${n} ได้ไปต่อ`}${lost ? `<br>รอบนี้ที่คุณเลือกยังไม่ติด Top ${n} ไว้ลุ้นรอบหน้านะ~` : ''}</div>
+    <div class="box poll-box"><ol class="poll-rank">${list.map((r, i) => `<li class="${i < n ? 'win' : ''}${v.indexOf(r.name) >= 0 ? ' me' : ''}">${i === n && n ? `<div class="poll-cut"><span>${tie ? 'คะแนนเท่ากัน ใช้ลำดับในรายการตัดสิน' : `Top ${n} ได้ไปต่อ`}</span></div>` : ''}<div class="poll-r"><b class="poll-no">${i + 1}</b>${icon(opt(r.name), 36)}<div class="poll-m"><div class="poll-nm"><span>${esc(r.name)}</span>${v.indexOf(r.name) >= 0 ? '<i>คุณเลือก</i>' : ''}</div><div class="poll-bar"><s data-w="${Math.round(r.votes / max * 100)}"></s></div></div><b class="poll-v">${r.votes}</b></div></li>`).join('')}</ol></div>
     <div class="sheet-bar poll-end">${p.open ? `<button class="btn soft center" onclick="Poll.again()"><span>เปลี่ยนใจ โหวตใหม่</span></button>` : `<button class="btn center" onclick="closeSheets()"><span>${C.open ? 'ไปเลือกเมนูกัน~' : 'กลับหน้าเมนู'}</span></button>`}</div>`; };
   const grow = () => { const go = () => document.querySelectorAll('.poll-bar s').forEach(s => s.style.width = s.dataset.w + '%'); if (REDUCE) go(); else setTimeout(go, 60); };
   const stop = () => { if (S) S.stop(); S = null; };
@@ -2182,7 +2195,7 @@ const Poll = (() => {
   function uatDo(k){ const u = uat(); if (k === 'open'){ u.n++; u.id = 'UAT' + u.n; u.mode = 'open'; u.use = false; forget('uat_poll_mine'); } else if (k === 'use'){ u.mode = 'result'; u.use = true; } else { u.mode = k; u.use = false; } save('uat_poll', u); demoFruits(); C.poll = demoCfg(); C.fruits = DEMO_CONFIG.fruits; C.open = DEMO_CONFIG.open; C.closedMsg = DEMO_CONFIG.closedMsg; cleanConfig(C); uatSet({ open: false }); if (k === 'use') pxToast('โหวตจบแล้ว ร้านเปิดเองเลย~', 'Top 4 ไปอยู่ในแท็บ Fruits และเป็นตัวเลือกในแอปแล้ว'); }
   function demoFruits(){ const u = uat(), names = u.use ? rank(uatScore()).slice(0, 4).map(r => r.name) : USUAL; if (DEMO_CONFIG.fruits.map(f => f.name).join() !== names.join()) DEMO_CONFIG.fruits = names.map(name => ({ name, available: true })); if (u.mode === 'open') DEMO_CONFIG.held = true; else if (DEMO_CONFIG.held || u.use){ DEMO_CONFIG.held = false; DEMO_CONFIG.open = true; DEMO_CONFIG.closedMsg = ''; } }
   const uatHTML = () => { const u = uat(), b = (k, t, on) => `<button class="mini ${on ? 'pink' : ''}" onclick="Poll.uatDo('${k}')">${t}</button>`; return `<div class="sub" style="font-size:12px;margin:8px 0 4px">โหวตผลไม้ (แทนเมนูในชีทของร้าน)</div><div class="uat-days">${b('open', '1. เปิดโหวต (หยุดรับออเดอร์)', u.mode === 'open')}${b('use', '2. ถึงเวลาโหวตจบ', u.mode === 'result')}${b('off', 'ซ่อนโหวต', u.mode === 'off')}</div>`; };
-  return { voting, wait, card, open, tap, send, again, rename, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
+  return { voting, wait, changed, card, open, tap, send, again, rename, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
 })();
 
 /* ---- Walk: the stamp card on the first page ----
@@ -2215,7 +2228,7 @@ const Walk = (() => {
     ell(g, x, y + 13, 15, 3, INK); ell(g, x, y + 12, 14, 3, '#E8860C'); ell(g, x, y + 11, 14, 3, '#FFD23F'); const c = giftPic(); g.drawImage(c, x - 15, y + 13 - c.height); }
 
   let cur = null, gen = 0;
-  const html = (st, full, text) => { cur = Object.assign({ full }, st); return `<button class="stamp walk${full ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}"><canvas class="walk-cv" aria-hidden="true"></canvas><span class="walk-t"><span>${text}</span><em class="walk-n"><b>${st.k}</b>/${st.g}</em></span></button>`; };
+  const html = (st, full, text) => { cur = Object.assign({ full }, st); return `<button class="stamp walk${full ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}"><canvas class="walk-cv" aria-hidden="true"></canvas><span class="walk-t"><span>${text}</span><em class="walk-n">${full && st.k < st.g ? '<small>ใบใหม่</small>' : ''}<b>${st.k}</b>/${st.g}</em></span></button>`; };
   function mount(){
     const cv = document.querySelector('.walk-cv'), st = cur, me = ++gen; if (!cv || !st) return; const W = Math.round((cv.parentElement.clientWidth + 6) / 2); if (W < 90) return; cv.width = W; cv.height = H; cv.style.width = W * 2 + 'px';
     const g = cv.getContext('2d'), p = plan(W, st), bg = backdrop(W, st, p), seen = load('greek_walk'), from = seen !== null && seen < st.n && !REDUCE ? Math.max(0, st.k - (st.n - seen)) : st.k; if (from === st.k) save('greek_walk', st.n);
@@ -2432,6 +2445,7 @@ function unitPrice(it, day){ const m = menuOf(it.menuId); let p = m ? menuPrice(
 const scoopAddon = m => addonsFor(m).find(a => addonKind(a) === 'scoop');
 const linePrice = it => unitPrice(it) * it.qty;
 const foodTotal = () => cart.reduce((s,it) => s + linePrice(it), 0);
+const goneTxt = it => `รอบนี้ไม่มี ${soldOut(it).join(', ')} แล้ว`;
 const soldOut = it => (it.fruits || []).filter(f => !availFruits().some(x => x.name === f));      // fruit that ran out after it went into the cart
 const cupCount = () => cart.reduce((s,it) => s + it.qty, 0);
 function describe(it){
@@ -2441,7 +2455,7 @@ function describe(it){
   if (m.fruitPick > 0){
     const miss = availFruits().map(f => f.name).filter(f => it.fruits.indexOf(f) < 0);
     const has = it.fruits.filter(f => soldOut(it).indexOf(f) < 0); if (has.length || !it.fruits.length) parts.push(has.length ? has.join(' · ') : 'ยังไม่ได้เลือกผลไม้');      // all of them gone: the red line below says so
-    if (has.length && miss.length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
+    if (has.length && miss.length && !soldOut(it).length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
   }
   Object.keys(it.addons).forEach(id => { const a = addonOf(id), n = it.addons[id]; if (!a || !n) return;
     parts.push(a.type === 'count' ? '+' + n + ' scoop' : '+' + a.name); });
@@ -2641,7 +2655,7 @@ function render(){
   Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {} try { Walk.mount(); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
-  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : (Poll.voting() ? 'กำลังโหวตผลไม้' : 'ร้านปิดรับอยู่')}</span>`;
+  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span>${C.open ? `<span>${baht(foodTotal())}</span>` : `<span class="bar-st">${C.checking ? 'กำลังเช็คร้าน…' : Poll.voting() ? 'รอโหวตจบ' : 'ร้านปิดรับอยู่'}</span>`}`;
 }
 // what "the same again" is, in a few words
 const lastTxt = () => ((history_()[0] || {}).items || []).map(it => (menuOf(it.menuId) || { name: '' }).name + (it.qty > 1 ? ' ×' + it.qty : '')).filter(Boolean).join(', ');
@@ -2668,6 +2682,15 @@ function openItem(menuId, idx){
   if (!okRound(draft.round)) draft.round = defaultRound();
   if (editIndex >= 0) draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f));      // sold out since: pick again
   draft.days = draft.round ? [draft.round] : []; draft.dq = {}; draft.auto = editIndex < 0 && !!draft.round && liveRounds().length > 1;
+  drawItem(m); $('itemSheet').scrollTop = 0; show('itemSheet'); startItem(m);
+  if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (sheetOpen !== 'itemSheet') return; if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
+}
+// other fruits, days or prices, or the shop opened / closed, while the sheet is open: same cup, new choices
+function redrawItem(){ const m = menuOf(draft.menuId), y = $('itemSheet').scrollTop; if (!m){ closeSheets(); return; }
+  draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f)); draft.days = (draft.days || []).filter(okRound); if (!okRound(draft.round)) draft.round = draft.days[0] || defaultRound(); if (editIndex < 0 && !draft.days.length && draft.round) draft.days = [draft.round];
+  Object.keys(draft.addons).forEach(id => { if (!addonsFor(m).some(x => x.id === id)) delete draft.addons[id]; }); if (draft.reward && !scoopCount()) draft.reward = 0;
+  drawItem(m); startItem(m); $('itemSheet').scrollTop = y; }
+function drawItem(m){
   const sizeBox = m.sizes && m.sizes.length ? `
     <div class="box" id="sizeBox">
       <h3><span>เลือกขนาด <span class="req">*</span></span><small>ราคาต่อกล่อง</small></h3>
@@ -2695,7 +2718,7 @@ function openItem(menuId, idx){
     <div class="title-row"><h2 class="h">${esc(m.name)}</h2><div class="prs" id="titlePrice"></div></div>
     <div id="saleHint"></div>
     ${m.desc ? `<div class="sub">${esc(m.desc)}</div>` : ''}
-    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">${Poll.voting() ? 'ดูเมนูได้ตามสบาย ผลไม้ให้เลือกจะเปลี่ยนตามผลโหวต' : 'ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่'}</div></div>`}
     ${sizeBox}
     ${fruitsBox}
     ${addonsFor(m).length ? `<div class="box" id="addonBox" style="padding-top:6px;padding-bottom:6px">${rewardRow(m)}${addons}</div>` : ''}
@@ -2705,10 +2728,8 @@ function openItem(menuId, idx){
     <div class="box" id="qtyBox" style="padding-top:6px;padding-bottom:6px"><div class="row"><div class="lbl">จำนวน<small id="unitTxt"></small></div>
       <div class="stepper"><button id="qm" aria-label="ลดจำนวน" onclick="setQty(-1)">−</button><span id="qv">1</span><button aria-label="เพิ่มจำนวน" onclick="setQty(1)">+</button></div></div></div>
     <div class="sheet-bar"><button class="btn" id="addBtn" onclick="commitItem()"><span id="addLbl"></span><span id="addPrice"></span></button></div>`;
-  $('itemSheet').scrollTop = 0; show('itemSheet');
-  Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {}
-  if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
 }
+function startItem(m){ Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {} }
 let stageQuiet = false;
 function refreshItem(){
   const m = menuOf(draft.menuId);
@@ -2843,28 +2864,33 @@ function commitItem(){
 function openCart(){
   renderCart(); show('cartSheet');
   // re-check the shop (open/closed, days) so a phone left open since earlier can't order into a closed shop
-  refreshConfig().then(() => { if (sheetOpen === 'cartSheet') renderCart(); }).catch(() => {});
+  refreshConfig().catch(() => {});
 }
-function refreshConfig(){
-  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now();
+const cfgSig = () => C ? JSON.stringify([C.open, C.closedMsg, !!C.checking, C.fruits, C.rounds, C.menu, C.addons, C.promo, C.maxCups, C.poll && [C.poll.id, C.poll.open, C.poll.counting, C.poll.until, C.poll.options]]) : '';
+const sending = () => { const b = $('submitBtn'); return !!(b && b.querySelector('.spin')); };      // an order is on its way: hands off the cart
+// quiet = by itself, in the background: the first page is only drawn again when something is different
+function refreshConfig(quiet){
+  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); const was = cfgSig();
     C = cfg; C.addons = C.addons || []; C.rounds = C.rounds || []; C.fruits = C.fruits || []; cleanConfig(C); demoPromo(); allPastClosed(); applyTheme();
-    if (!sheetOpen && !document.querySelector('.done')) render();
-    else if (sheetOpen === 'itemSheet' && C.open){ const x = $('itemClosed'); if (x) x.remove(); if (typeof refreshItem === 'function') refreshItem(); } });
+    const gone = cart.filter(it => !menuOf(it.menuId)); if (gone.length && !sending()){ cart = cart.filter(it => menuOf(it.menuId)); save('greek_cart', cart); pxToast('มีเมนูที่รอบนี้ไม่มีแล้ว', 'เอาออกจากตะกร้าให้แล้วนะ'); if (sheetOpen === 'itemSheet' && editIndex >= 0) closeSheets({ stay: true }); }
+    const changed = cfgSig() !== was; if (!document.querySelector('.done') && (sheetOpen ? changed : !quiet || changed)) render();
+    if (sheetOpen === 'pollSheet') Poll.changed(); else if (changed && sheetOpen === 'itemSheet') redrawItem(); else if (changed && sheetOpen === 'cartSheet' && !sending()){ const e = $('err'), said = C.open && e && e.style.display === 'block' ? e.innerHTML : ''; renderCart(); if (said && $('err')){ $('err').innerHTML = said; $('err').style.display = 'block'; } } });
 }
 function renderCart(){
   if (!cart.length){ closeSheets(); render(); return; }
+  const at = document.activeElement, keep = at && /^(fName|fNote)$/.test(at.id) ? [at.id, at.selectionStart] : null;      // drawn again while somebody types: stay in the field
   cart.forEach(it => { if (!okRound(it.round)) { const live = liveRounds(); it.round = live.length === 1 ? live[0] : ''; } });   // a day that has passed needs a new day
   const groups = (C.rounds.length ? liveRounds().concat(['']) : ['']).map(r => ({ r, items: cart.map((it,i) => ({it, i})).filter(x => (x.it.round || '') === r) })).filter(g => g.items.length);
   const itemRow = ({it, i}) => { const m = menuOf(it.menuId); return `
         <div class="ci"><div class="thumb" data-i="${i}" style="background-color:${mixHex(mainOf(m), '#FFFFFF', .62)}">${cup(m, {size:76, fruits: it.fruits, syrup: !!(it.addons && it.addons.HER), pcs: pcsOf(m, it.size)})}</div>
           <div class="info"><div class="nm">${esc(m.name)} <span style="white-space:nowrap">×${it.qty}</span></div>
             <div class="opt">${esc(describe(it)) || esc(m.desc || '')}</div>
-            ${soldOut(it).length ? `<div class="gone">${esc(soldOut(it).join(', '))} หมดแล้ว · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
+            ${soldOut(it).length ? `<div class="gone">${esc(goneTxt(it))} · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
             <div class="ci-act"><button class="mini" onclick="editItem(${i})">แก้ไข</button><button class="mini del" onclick="removeItem(${i})" aria-label="ลบ ${esc(m.name)}">ลบ</button></div></div>
           <div class="pr">${baht(linePrice(it))}${isPromoDay(it.round) ? `<span class="saletag" style="display:block;margin-top:4px">-${C.promo.pct}%</span>` : ''}</div></div>`; };
   $('cartInner').innerHTML = `
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับไปเลือกเมนู</span></button></div>
-    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">${Poll.voting() ? 'ของในตะกร้ายังอยู่ครบ แต่ผลไม้จะเปลี่ยนตามผลโหวต เช็คอีกทีก่อนสั่งนะ' : 'ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย'}</div></div>`}
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ตะกร้าของคุณ</h2><div class="sub" style="font-size:13px">${cupCount()} ถ้วย · แตะ "แก้ไข" เพื่อเปลี่ยนผลไม้ จำนวน หรือวันรับ</div>
     ${groups.map(g => `<div class="box" style="padding-top:10px">
       <div class="dayhead">${g.r ? `${esc(roundLabel(g.r))}${isPromoDay(g.r) ? ` <span class="saletag">SALE -${C.promo.pct}%</span>` : ''}` : '<span style="color:var(--danger)">รับวันไหนดี?</span>'}
@@ -2893,6 +2919,7 @@ function renderCart(){
     <div class="err" id="err" role="alert"></div>
     <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับออเดอร์อยู่')}</span><span>${baht(foodTotal())}</span></button></div>`;
   FullCup.fill($('cartInner'));
+  if (keep){ const f = $(keep[0]); f.focus({ preventScroll: true }); try { f.setSelectionRange(keep[1], keep[1]); } catch (e) {} }
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
 function need(id, on){ const b = $(id); if (b) b.classList.toggle('need', !!on); }
@@ -2924,7 +2951,7 @@ function submit(){
   if ([...info.name.trim()].length < 2) { fail('ชื่อสั้นไป ใส่อย่างน้อย 2 ตัวอักษรนะ'); bump('nameBox'); return; }
   if (cart.some(it => menuOf(it.menuId).fruitPick > 0 && !(it.fruits || []).length)) { fail('มีถ้วยที่ยังไม่ได้เลือกผลไม้ แตะ "แก้ไข" ที่ถ้วยนั้น'); return; }
   if (C.rounds.length && cart.some(it => !okRound(it.round))) { fail('เลือกวันรับก่อนนะ'); bump('noDay'); return; }
-  { const it = cart.find(x => soldOut(x).length); if (it){ fail(soldOut(it).join(', ') + ' หมดแล้ว แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่'); return; } }
+  { const it = cart.find(x => soldOut(x).length); if (it){ fail(goneTxt(it) + ' แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่นะ'); return; } }
   const btn = $('submitBtn'); btn.disabled = true; btn.innerHTML = '<span>กำลังส่งออเดอร์…</span><span class="spin"></span>';
   save('greek_form', {name: info.name});
   const payload = { name: info.name.trim(), note: info.note, payLater: !!info.payLater, items: cart, device: deviceId() };
@@ -3228,7 +3255,7 @@ function slipPopup(r, slip, img){
   setTimeout(() => { const b = w.querySelector('.btn'); if (b) b.focus(); }, 50);
 }
 // swap = another pop-up takes its place; otherwise what should happen after it (w._after) happens now
-function closeSlipPopup(swap){ const w = $('slipPop'); if (!w) return; if (w._bye) w._bye(); if (w._after && swap !== true) setTimeout(w._after, 240); if (w.dataset.pic) setTimeout(() => URL.revokeObjectURL(w.dataset.pic), 1000); w.remove(); if (!sheetOpen) unlockPage(); }
+function closeSlipPopup(swap){ const w = $('slipPop'); if (!w) return; if (w._bye) w._bye(); if (w._after && swap !== true) setTimeout(w._after, 240); if (w.dataset.pic) setTimeout(() => URL.revokeObjectURL(w.dataset.pic), 1000); w.remove(); if (!sheetOpen) unlockPage(); if (w.dataset.step && !swap && history.state && history.state.pop && !ignorePop){ ignorePop = true; history.back(); } }
 // a small copy of an image (data URL) — the preview kept inside the sheet
 function shrinkTo(dataUrl, maxW, q){
   return new Promise(ok => { const im = new Image(); im.onload = () => {
@@ -3331,7 +3358,7 @@ function renderHistory(note){
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div>
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ออเดอร์ของฉัน</h2>
     <div class="sub" style="font-size:13px">${histLive === null ? '<span class="spin"></span> กำลังอัปเดตสถานะ…' : esc(note || 'สถานะล่าสุดจากร้าน')}</div>
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
     ${hs.map((h, k) => { const live = histLive && histLive[h.orderId];
       const rows = live || (h.parts || []).map(p => ({ id: p.orderId, round: p.round, total: p.total }));
       const alive = live ? live.filter(r => r.status !== 'ยกเลิก') : rows;
@@ -3387,7 +3414,7 @@ function reorder(k){
     Object.keys(c.addons || {}).forEach(id => { if (!addonOf(id)) delete c.addons[id]; }); return c; };
   const add = (h.items || []).filter(it => { const m = menuOf(it.menuId); return m && !(m.sizes && m.sizes.length && !sizeOf(m, it.size)); }).map(it => Object.assign(free(it), {
     round: okRound(it.round) ? it.round : (liveRounds().length === 1 ? liveRounds()[0] : ''),
-    fruits: (it.fruits || []).filter(f => availFruits().some(x => x.name === f)) }));
+    fruits: (it.fruits || []).slice() }));      // a fruit that is gone stays on the line, so the cart asks for another one instead of quietly making a smaller cup
   if (!add.length) { pxToast('เมนูในออเดอร์นั้นไม่มีในรอบนี้', 'ลองเลือกเมนูอื่นดูนะ'); return; }
   cart = cart.concat(add); save('greek_cart', cart);
   closeSheets({stay: true}); render(); setTimeout(openCart, 260);
@@ -3427,6 +3454,7 @@ function closeSheets(opts){
 }
 window.addEventListener('popstate', () => {
   if (ignorePop){ ignorePop = false; return; }
+  { const w = $('slipPop'); if (w && w.dataset.step){ closeSlipPopup('back'); return; } }
   if (sheetOpen) closeSheets();                                   // phone back button on a sheet
   else if (document.querySelector('.done')) render();             // back from the "ordered" screen
 });
@@ -3536,8 +3564,9 @@ const coinWord = () => xmas() ? 'ลูกบอล' : 'ดวง';
 function stampCard(){
   const st = stampState(); if (!st) return '';
   const left = rewardsLeft(), prize = `<b>${esc(st.reward)}</b>`;
-  return Walk.html(st, left > 0, rewardArmed ? 'แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : cart.some(it => it.reward) && left <= 0 ? `ใส่ ${prize} ในตะกร้าแล้ว กดยืนยันสั่งได้เลย`
-    : left > 0 ? `มี <b>${left} สิทธิ์</b> ${prize} แตะเพื่อใช้` : st.pend >= st.left ? `ครบแล้ว! รอร้านยืนยัน ${st.pend} ถ้วย` : `อีก <b>${st.left} ถ้วย</b> ได้ ${prize}${st.pend ? ` <i>รอร้านยืนยัน ${st.pend}</i>` : ''}`);
+  const inCart = cart.some(it => it.reward) && left <= 0, can = C.open || C.checking;
+  return Walk.html(st, left > 0, rewardArmed && C.open ? 'แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : inCart ? `ใส่ ${prize} ในตะกร้าแล้ว ${can ? 'กดยืนยันสั่งได้เลย' : 'รอร้านเปิดนะ'}`
+    : left > 0 ? `มี <b>${left} สิทธิ์</b> ${prize} ${can ? 'แตะเพื่อใช้' : 'เก็บไว้ใช้ตอนร้านเปิดนะ'}` : st.pend >= st.left ? `ครบแล้ว! รอร้านยืนยัน ${st.pend} ถ้วย` : `อีก <b>${st.left} ถ้วย</b> ได้ ${prize}${st.pend ? ` <i>รอร้านยืนยัน ${st.pend}</i>` : ''}`);
 }
 function openStamps(){
   const st = stampState(); if (!st) return;
@@ -3563,15 +3592,15 @@ function openStamps(){
         ${grid}</div>
       <div class="sp-body">
         <h2 id="spT" class="h" style="text-align:center;margin:0;font-size:28px">${left > 0 ? `มี ${left} สิทธิ์ ${esc(st.reward)}!` : `${st.k} / ${st.g} ${coinWord()}`}</h2>
-        <div class="sub" style="text-align:center">${left > 0 ? `กดใช้สิทธิ์ แล้วเลือกเมนู (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>อีก ${st.left} ถ้วยเท่านั้น!`}</div>
+        <div class="sub" style="text-align:center">${left > 0 ? `${C.open ? 'กดใช้สิทธิ์ แล้วเลือกเมนู' : 'ร้านเปิดเมื่อไหร่ ใช้ได้กับ'} (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>${st.pend >= st.left ? 'ครบแล้ว! รอร้านยืนยันก่อนนะ' : `อีก ${st.left} ถ้วยเท่านั้น!`}`}</div>
         ${st.pend ? `<div class="st-note">${coinImg(0, 'wait')} ${coinWord()}จาง = รอร้านยืนยัน ${st.pend} ถ้วย (นับเมื่อจ่ายแล้วหรือรับของแล้ว)</div>` : ''}
         ${st.earned ? `<div class="st-earned">🏆 สะสมครบมาแล้ว ${st.earned} ครั้ง · ใช้ไปแล้ว ${st.used} ครั้ง</div>` : ''}
-        ${left > 0 ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
+        ${left > 0 && C.open ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
         ${demo ? `<div class="uat-row"><button class="mini" onclick="uatStamp(1)">+1 ถ้วย</button><button class="mini" onclick="uatConfirm()">ร้านยืนยันทุกออเดอร์</button><button class="mini" onclick="uatStamp(0)">ล้าง</button></div><div class="sub" style="text-align:center;font-size:11px">ปุ่มเทสเฉพาะ UAT</div>` : ''}
-        <button class="${left > 0 ? 'link' : 'btn center'}" ${left > 0 ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
+        <button class="${left > 0 && C.open ? 'link' : 'btn center'}" ${left > 0 && C.open ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 && C.open ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
       </div></div>`;
   w.addEventListener('click', e => { if (e.target === w) closeSlipPopup(); });
-  document.body.appendChild(w); lockPage();
+  w.dataset.step = 1; document.body.appendChild(w); lockPage(); try { if (!(history.state && history.state.pop)) history.pushState({ pop: 1 }, ''); } catch (e) {}
 }
 // "use it": highlight the menus that can take a free scoop; opening one switches the reward on
 function armReward(){
@@ -3822,11 +3851,13 @@ function freshen(){
   if (!C.open && !C.checking){ C.checking = true; C._closedMsg = C.closedMsg; C.closedMsg = CHECKING_MSG;
     if (!sheetOpen && !document.querySelector('.done')) render(); }
   cfgAt = Date.now();
-  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!sheetOpen && !document.querySelector('.done')) render(); } });
+  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!document.querySelector('.done')) render(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
+// while people vote the page looks by itself whether the vote is over (once a minute, only when it is on the screen; every 15 s while the votes are counted)
+setInterval(() => { if (document.hidden || IS_GAS || !API_URL || !C || !C.poll || !(C.poll.open || C.poll.counting) || sending() || Date.now() - cfgAt < (C.poll.counting ? 15000 : 60000)) return; cfgAt = Date.now(); refreshConfig(true).catch(() => {}); }, 5000);
 $('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (!h) return; const was = h.classList.contains('slim'), now = innerHeight > 640 && e.target.scrollTop > (was ? 26 : 58); if (was !== now){ h.classList.toggle('slim', now); Scene.plate(h, now); } }, { passive: true });
 
 </script>

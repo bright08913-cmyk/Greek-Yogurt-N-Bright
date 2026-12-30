@@ -28,7 +28,7 @@ const Walk = (() => {
     ell(g, x, y + 13, 15, 3, INK); ell(g, x, y + 12, 14, 3, '#E8860C'); ell(g, x, y + 11, 14, 3, '#FFD23F'); const c = giftPic(); g.drawImage(c, x - 15, y + 13 - c.height); }
 
   let cur = null, gen = 0;
-  const html = (st, full, text) => { cur = Object.assign({ full }, st); return `<button class="stamp walk${full ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}"><canvas class="walk-cv" aria-hidden="true"></canvas><span class="walk-t"><span>${text}</span><em class="walk-n"><b>${st.k}</b>/${st.g}</em></span></button>`; };
+  const html = (st, full, text) => { cur = Object.assign({ full }, st); return `<button class="stamp walk${full ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}"><canvas class="walk-cv" aria-hidden="true"></canvas><span class="walk-t"><span>${text}</span><em class="walk-n">${full && st.k < st.g ? '<small>ใบใหม่</small>' : ''}<b>${st.k}</b>/${st.g}</em></span></button>`; };
   function mount(){
     const cv = document.querySelector('.walk-cv'), st = cur, me = ++gen; if (!cv || !st) return; const W = Math.round((cv.parentElement.clientWidth + 6) / 2); if (W < 90) return; cv.width = W; cv.height = H; cv.style.width = W * 2 + 'px';
     const g = cv.getContext('2d'), p = plan(W, st), bg = backdrop(W, st, p), seen = load('greek_walk'), from = seen !== null && seen < st.n && !REDUCE ? Math.max(0, st.k - (st.n - seen)) : st.k; if (from === st.k) save('greek_walk', st.n);
