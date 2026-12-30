@@ -321,6 +321,7 @@
 
   /* ---------- fruit poll ---------- */
   .pollc{border-image:var(--f-armed);background:var(--b-armed) padding-box;display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:4px 6px 7px;text-align:left;cursor:pointer}
+  .poll-box .fchip span,.pollc-t b,.poll-nm span{overflow-wrap:anywhere;min-width:0}
   .pollc.seen{border-image:var(--f-panel);background:var(--b-panel) padding-box}
   .pollc:active{transform:translateY(3px)}
   .pollc-art{width:75px;height:78px;flex:none;margin:-10px 0 0 -2px;image-rendering:auto}
