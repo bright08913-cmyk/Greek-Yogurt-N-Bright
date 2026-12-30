@@ -343,6 +343,9 @@
   .poll-h{margin:24px 0 0!important}
   .poll-box{margin-top:14px}
   @media (max-width:359px){.poll-box .fchip{font-size:12px}}
+  .poll-name{margin-top:12px}.poll-name .sub{font-size:12px;margin-top:6px}
+  .pn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}.pn-row span{min-width:0;overflow-wrap:anywhere}
+  body.typing .poll-st{position:relative}
   .poll-rank{list-style:none;margin:0;padding:0}
   .poll-r{display:flex;align-items:center;gap:8px;padding:5px 0}
   .poll-no{width:20px;flex:none;text-align:center;font-family:var(--num);font-weight:400;font-size:26px;line-height:.9;color:var(--muted)}

@@ -1576,7 +1576,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     root.style.setProperty('--kb', kb + 'px');
     document.body.classList.toggle('typing', kb > 80);
   };
-  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+  // a keyboard that comes up late still leaves the field in view
+  let tall = vv.height; const typing = () => { const el = document.activeElement; return el && el.matches && el.matches('input:not([type=file]),textarea') ? el : null; };
+  vv.addEventListener('resize', () => { const h = vv.height, el = h < tall - 80 && typing(); tall = h; fit(); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }); vv.addEventListener('scroll', fit); fit();
   document.addEventListener('focusin', e => {
     const el = e.target; if (!el.matches || !el.matches('input:not([type=file]),textarea')) return;
     setTimeout(() => { fit(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320);

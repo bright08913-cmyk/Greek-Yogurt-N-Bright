@@ -1465,7 +1465,7 @@ function rewardsLeft_(cfg, proof) {
  *   อันดับต้นๆ → แท็บ Fruits (ขึ้นบนสุด ติ๊ก "มีของ") → เปิดรับออเดอร์ (ถ้าแท็บ Rounds มีวันรับที่ยังไม่ผ่าน) → อีเมลบอกร้าน */
 const POLL_SH = 'Poll', VOTE_SH = 'Poll Votes', VOTE_SEP = ' / ', POLL_MAX_VOTERS = 1000, POLL_MAX_HOUR = 200;
 const POLL_HEAD = ['ผลไม้', 'อีโมจิ', 'ให้โหวต', 'คะแนน (นับเอง)', 'รูปทรง (ไม่บังคับ)', 'สี เช่น #FF7A8A (ไม่บังคับ)'];
-const VOTE_HEAD = ['โหวตเมื่อ', 'เครื่อง', 'เลือก', 'รอบโหวต'];
+const VOTE_HEAD = ['โหวตเมื่อ', 'เครื่อง', 'เลือก', 'รอบโหวต', 'ชื่อ'];      // ชื่อ = ชื่อที่ใช้สั่งในแอป (ใส่ครั้งแรกตอนโหวตก็ได้)
 const POLL_START = [['บลูเบอร์รี่', '🫐'], ['องุ่นไชน์มัสแคท', '🍏'], ['องุ่นแดง', '🍇'], ['แอปเปิ้ลแดงฟูจิ', '🍎'], ['สตรอว์เบอร์รี่', '🍓'], ['กีวี่', '🥝'], ['มะม่วง', '🥭'], ['เมล่อน', '🍈'], ['ส้ม', '🍊'], ['กล้วยหอม', '🍌']];
 const pollKey_ = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/\//g, '-').trim().slice(0, 40);
 const pollMode_ = s => { const v = String(s.poll || '').trim().toLowerCase(); return v === 'open' || v === 'result' ? v : ''; };
@@ -1503,7 +1503,8 @@ const pollDev_ = id => { id = String(id || ''); if (!/^[A-Za-z0-9-]{8,64}$/.test
 const pollRows_ = id => (sh => sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [])(SpreadsheetApp.getActive().getSheetByName(VOTE_SH)).map((r, i) => ({ row: i + 2, dev: String(r[1]), picks: String(r[2]).split(VOTE_SEP), id: String(r[3]) })).filter(x => x.id === id);
 // one phone = one vote per poll; sending again replaces it, so a lost reply can never count twice
 function pollVote_(b) {
-  const dev = pollDev_(b.device), picks = (Array.isArray(b.picks) ? b.picks : []).map(String).filter((x, i, a) => a.indexOf(x) === i);
+  const dev = pollDev_(b.device), name = String(b.name == null ? '' : b.name).trim(); if (name) checkName_(name);
+  const picks = (Array.isArray(b.picks) ? b.picks : []).map(String).filter((x, i, a) => a.indexOf(x) === i);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const p = pollCfg_(settings_()); if (!p || !p.open) throw new Error('โหวตรอบนี้ปิดแล้ว|รอดูผลในแอปได้เลยนะ');
@@ -1511,12 +1512,13 @@ function pollVote_(b) {
     const names = p.options.map(o => o.name), gone = picks.filter(x => names.indexOf(x) < 0);
     if (gone.length) throw new Error('ผลไม้บางอย่างไม่อยู่ในโหวตแล้ว|ปิดแอปแล้วเปิดใหม่ แล้วเลือกอีกครั้งนะ');
     if (!picks.length) throw new Error('เลือกผลไม้อย่างน้อย 1 อย่างก่อนนะ'); if (picks.length > p.pick) throw new Error('เลือกได้ไม่เกิน ' + p.pick + ' อย่างนะ');
-    const sh = SpreadsheetApp.getActive().getSheetByName(VOTE_SH), all = pollRows_(p.id), mine = all.filter(x => x.dev === dev)[0], line = [new Date(), dev, picks.join(VOTE_SEP), p.id];
-    if (mine) { sh.getRange(mine.row, 1, 1, 4).setValues([line]); mine.picks = picks; }
+    const sh = SpreadsheetApp.getActive().getSheetByName(VOTE_SH), all = pollRows_(p.id), mine = all.filter(x => x.dev === dev)[0], line = [new Date(), dev, picks.join(VOTE_SEP), p.id].concat(name ? [safeText_(name)] : []);      // no name (an app from before): the one already there stays
+    if (sh.getMaxColumns() < 5) { sh.insertColumnAfter(sh.getMaxColumns()); sh.getRange(1, 5).setValue(VOTE_HEAD[4]); }
+    if (mine) { sh.getRange(mine.row, 1, 1, line.length).setValues([line]); mine.picks = picks; }
     else {
       const c = CacheService.getScriptCache(), k = 'PV_' + String(pollNow_()).slice(0, 10), n = Number(c.get(k)) || 0;      // made-up phones: no more than so many new ones an hour
       if (all.length >= POLL_MAX_VOTERS || n >= POLL_MAX_HOUR) throw new Error('ตอนนี้มีคนโหวตเยอะมาก ลองใหม่อีกสักครู่นะ');
-      c.put(k, String(n + 1), 3600); sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setValues([line]); all.push({ dev, picks });
+      c.put(k, String(n + 1), 3600); sh.getRange(sh.getLastRow() + 1, 1, 1, line.length).setValues([line]); all.push({ dev, picks });
     }
     const votes = pollCount_(all);
     return { id: p.id, open: true, voters: all.length, mine: picks, results: names.map(name => ({ name, votes: votes[name] || 0 })) };
@@ -1546,7 +1548,7 @@ function pollSheets_() {
   const sh = sheet_(ss, POLL_SH, POLL_HEAD, fruits.concat(POLL_START.filter(x => !have[x[0]]).map(x => [x[0], x[1], true, 0, '', ''])).slice(0, 14));
   if (!fresh) { const now = rows_(sh).map(r => pollKey_(r[0])), more = fruits.filter(r => now.indexOf(r[0]) < 0); if (more.length) { const n = sh.getRange(1, 1, sh.getMaxRows(), 1).getValues().reduce((k, r, i) => pollKey_(r[0]) ? i + 1 : k, 1); if (sh.getMaxRows() < n + more.length) sh.insertRowsAfter(sh.getMaxRows(), n + more.length - sh.getMaxRows()); sh.getRange(n + 1, 1, more.length, 6).setValues(more); } }
   if (fresh) { sh.getRange(2, 3, 23, 1).insertCheckboxes(); [170, 70, 80, 120, 150, 200].forEach((w, i) => sh.setColumnWidth(i + 1, w)); }
-  const v = sheet_(ss, VOTE_SH, VOTE_HEAD, []); v.getRange(2, 1, v.getMaxRows() - 1, 1).setNumberFormat('dd/MM HH:mm'); return fresh;
+  const v = sheet_(ss, VOTE_SH, VOTE_HEAD, []); v.getRange(2, 1, v.getMaxRows() - 1, 1).setNumberFormat('dd/MM HH:mm'); if (v.getMaxColumns() >= 5) v.getRange(2, 5, v.getMaxRows() - 1, 1).setNumberFormat('@'); return fresh;
 }
 function pollStart_(until) {
   const props = PropertiesService.getScriptProperties(), s = settings_();

@@ -369,6 +369,9 @@
   .poll-h{margin:24px 0 0!important}
   .poll-box{margin-top:14px}
   @media (max-width:359px){.poll-box .fchip{font-size:12px}}
+  .poll-name{margin-top:12px}.poll-name .sub{font-size:12px;margin-top:6px}
+  .pn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}.pn-row span{min-width:0;overflow-wrap:anywhere}
+  body.typing .poll-st{position:relative}
   .poll-rank{list-style:none;margin:0;padding:0}
   .poll-r{display:flex;align-items:center;gap:8px;padding:5px 0}
   .poll-no{width:20px;flex:none;text-align:center;font-family:var(--num);font-weight:400;font-size:26px;line-height:.9;color:var(--muted)}
@@ -2077,7 +2080,7 @@ const Pals = (() => {
    Poll.card()  the card on the first page     Poll.open()  the sheet: pick → vote → the score, live     Poll.demo()  a pretend shop for the UAT page */
 const Poll = (() => {
   const K = Pals.kit, O = Object.assign, P0 = 0x3A1F4E, GLAD = K.GLAD, WOW = K.WOW, key = 'greek_vote';
-  let picks = [], res = null, view = '', busy = false, S = null, asked = 0;
+  let picks = [], res = null, view = '', busy = false, naming = false, S = null, asked = 0;
   const act = (k, ...v) => { if (S) S[k](...v); }, here = () => sheetOpen === 'pollSheet';      // the sheet can be closed while an answer is on its way
   const cfg = () => C && C.poll, mine = () => { const v = load(key), p = cfg(); return v && p && v.id === p.id ? v.picks : null; };
   const opt = n => cfg().options.find(o => o.name === n) || { name: n }, icon = (o, w) => `<img class="pxi" src="${Art.fruitURL(fruitLook(o))}" width="${w}" height="${w}" alt="" aria-hidden="true">`;
@@ -2148,19 +2151,26 @@ const Poll = (() => {
     return `<button class="pollc${v || over ? ' seen' : ''}" onclick="Poll.open()"><img class="pollc-art" src="${cardPic(win.length ? win.map(r => opt(r.name)) : v ? v.map(opt) : p.options)}" alt=""><span class="pollc-t"><b>${esc(t)}</b><small>${esc(s)}</small>${over ? row(win.map(r => opt(r.name)), 1) : v ? row(v.map(opt)) : people || p.until ? `<em>${esc([people, p.until ? 'ปิดโหวต ' + p.until : p.opens ? 'โหวตจบแล้วเปิดขายเลย' : ''].filter(Boolean).join(' · '))}</em>` : ''}</span><span class="pollc-go">${v || over ? 'ดูผล' : 'โหวต'}</span></button>`; }
 
   /* ---------- the sheet ---------- */
-  function open(){ const p = cfg(); if (!p) return; const v = mine(); picks = (v || []).filter(n => p.options.some(o => o.name === n)); res = p.results || (v && load('greek_vote_res')) || null; busy = false; view = !p.open || v ? 'res' : 'pick'; if (view === 'res' && !res) res = [];
+  function open(){ const p = cfg(); if (!p) return; const v = mine(); picks = (v || []).filter(n => p.options.some(o => o.name === n)); res = p.results || (v && load('greek_vote_res')) || null; busy = false; naming = false; view = !p.open || v ? 'res' : 'pick'; if (view === 'res' && !res) res = [];
     $('pollInner').innerHTML = `<div class="poll-st"><canvas class="poll-cv" aria-hidden="true"></canvas><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div><div id="pollBody"></div>`; body(); show('pollSheet'); if (S) S.stop(); S = scene(document.querySelector('.poll-cv')); S.calm(view === 'res'); S.hello(); if (view === 'res') refresh(); }
   function body(){ const p = cfg(), b = $('pollBody'); if (!p || !b) return; b.innerHTML = view === 'pick' ? pickHTML(p) : resHTML(p); if (view === 'pick') sync(); else grow(); }
+  // who is voting: the name this phone already uses for orders; without one it is asked here, once, and the order form has it afterwards
+  const named = () => [...info.name.trim()].length >= 2, nameHTML = () => named() && !naming
+    ? `<div class="box poll-name" id="pollName"><div class="pn-row"><span>โหวตในชื่อ <b>${esc(info.name.trim())}</b></span><button class="mini" onclick="Poll.rename()">แก้ชื่อ</button></div><div class="sub">ร้านเห็นชื่อ คนอื่นเห็นแค่คะแนนรวม</div></div>`
+    : `<div class="box poll-name${named() ? '' : ' need'}" id="pollName"><label class="f" for="pName">ชื่อ <span class="req">*</span></label><input id="pName" maxlength="30" value="${esc(info.name)}" placeholder="เช่น Ice, Nitcha" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" oninput="info.name=this.value;$('pollErr').style.display='none';need('pollName',!this.value.trim())" onkeydown="if(event.key==='Enter')this.blur()"><div class="sub">ใช้ชื่อเดียวกับใน LINE กลุ่ม แอปจำไว้ให้ ตอนสั่งไม่ต้องพิมพ์อีก<br>ร้านเห็นชื่อ คนอื่นเห็นแค่คะแนนรวม</div></div>`;
+  const askName = () => { naming = true; const b = $('pollName'); if (b) b.outerHTML = nameHTML(); bump('pollName'); const i = $('pName'); if (i) i.focus({ preventScroll: true }); }, rename = () => { askName(); const i = $('pName'); if (i) i.select(); };
+  const oops = t => { const x = $('pollErr'); if (x){ x.innerHTML = t; x.style.display = 'block'; } };
   const pickHTML = p => `<h2 class="h poll-h">${esc(p.title)}</h2><div class="sub">เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาเป็นตัวเลือกในแอป${p.until || p.opens ? '<br>' + esc([p.until ? 'ปิดโหวต ' + p.until : '', p.opens ? 'โหวตจบแล้วเปิดให้สั่งเลย' : ''].filter(Boolean).join(' · ')) : ''}</div>
     <div class="box poll-box"><h3><span>อยากกินอะไร~</span><small id="pollN" aria-live="polite"></small></h3><div class="fchips">${p.options.map((o, i) => `<button class="fchip" id="pv${i}" aria-pressed="false" onclick="Poll.tap(${i})">${icon(o, 36)}<span>${esc(o.name)}</span></button>`).join('')}</div></div>
+    ${nameHTML()}
     <div class="err" id="pollErr" role="alert"></div><div class="sheet-bar"><button class="btn center" id="pollBtn" onclick="Poll.send()"><span></span></button></div>`;
   function sync(){ const p = cfg(); if (!p || view !== 'pick') return; p.options.forEach((o, i) => { const e = $('pv' + i), on = picks.indexOf(o.name) >= 0; if (!e) return; e.classList.toggle('on', on); e.classList.toggle('nope', !on && picks.length >= p.pick); e.setAttribute('aria-pressed', on); });
     $('pollN').textContent = picks.length ? `เลือกแล้ว ${picks.length} จาก ${p.pick}` : `เลือกได้ ${p.pick} อย่าง`; const b = $('pollBtn'); b.disabled = busy || !picks.length; b.firstElementChild.textContent = busy ? 'กำลังส่งโหวต…' : picks.length ? `ส่งโหวต · ${picks.length} อย่าง` : 'เลือกผลไม้ก่อนนะ'; }
   function tap(i){ const p = cfg(), o = p && p.options[i]; if (!o || busy) return; $('pollErr').style.display = 'none'; const k = picks.indexOf(o.name);
     if (k >= 0){ picks.splice(k, 1); act('out', o); } else if (picks.length >= p.pick){ act('no'); pxToast(`ครบ ${p.pick} อย่างแล้ว`, 'แตะอันที่เลือกไว้เพื่อเอาออกก่อนนะ'); return; } else { picks.push(o.name); const full = picks.length === p.pick; act('put', o, full); word(full ? 'PERFECT!' : ['NICE!', 'GREAT!', 'SUPER!'][(picks.length - 1) % 3]); } sync(); }
-  function send(){ const p = cfg(); if (!p || busy || !picks.length) return; busy = true; sync(); $('pollErr').style.display = 'none'; act('send');
-    call('vote', { device: deviceId(), poll: p.id, picks }).then(r => { busy = false; took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
-      .catch(e => { busy = false; const m = String(e && e.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').split('|'); if (!here()){ pxToast('โหวตยังไม่ถึงร้าน', 'เปิดการ์ดโหวตแล้วส่งอีกครั้งนะ'); return; } act('oops'); sync(); const x = $('pollErr'); if (x && view === 'pick'){ x.innerHTML = esc(e && e.lost ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต' : m[0]) + `<br>${esc(e && e.lost ? 'กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ' : m[1] || '')}`; x.style.display = 'block'; x.scrollIntoView({ block: 'nearest' }); }
+  function send(){ const p = cfg(); if (!p || busy || !picks.length) return; if (!named()){ act('no'); oops(info.name.trim() ? 'ชื่อสั้นไป ใส่อย่างน้อย 2 ตัวอักษรนะ' : 'ใส่ชื่อก่อนส่งโหวตนะ'); askName(); return; } busy = true; sync(); $('pollErr').style.display = 'none'; act('send');
+    call('vote', { device: deviceId(), poll: p.id, picks, name: info.name.trim() }).then(r => { busy = false; naming = false; info.name = info.name.trim(); save('greek_form', { name: info.name }); took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
+      .catch(e => { busy = false; const m = String(e && e.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').split('|'); if (!here()){ pxToast('โหวตยังไม่ถึงร้าน', 'เปิดการ์ดโหวตแล้วส่งอีกครั้งนะ'); return; } act('oops'); sync(); const x = $('pollErr'); if (x && view === 'pick'){ x.innerHTML = esc(e && e.lost ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต' : m[0]) + `<br>${esc(e && e.lost ? 'กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ' : m[1] || '')}`; x.style.display = 'block'; if (/^ชื่อ/.test(m[0])) askName(); else x.scrollIntoView({ block: 'nearest' }); }
         if (e && !e.lost && /ปิดแล้ว|รอบใหม่|ไม่อยู่ในโหวต/.test(m[0])) refreshConfig().then(() => { if (sheetOpen !== 'pollSheet') return; const q = cfg(); if (!q) return; if (!q.open){ res = q.results; view = 'res'; body(); act('calm', true); } else { picks = []; const err = $('pollErr').innerHTML; body(); $('pollErr').innerHTML = err; $('pollErr').style.display = 'block'; } render(); }).catch(() => {}); }); }
   const took = r => { if (!r || !cfg() || r.id !== cfg().id) return; if (r.results){ res = r.results; save('greek_vote_res', res); } cfg().voters = r.voters; if (!r.open && cfg().open){ cfg().open = false; cfg().results = r.results; } };
   // the score as it is now (other people vote too)
@@ -2184,7 +2194,7 @@ const Poll = (() => {
   function uatDo(k){ const u = uat(); if (k === 'open'){ u.n++; u.id = 'UAT' + u.n; u.mode = 'open'; u.use = false; forget('uat_poll_mine'); } else if (k === 'use'){ u.mode = 'result'; u.use = true; } else { u.mode = k; u.use = false; } save('uat_poll', u); demoFruits(); C.poll = demoCfg(); C.fruits = DEMO_CONFIG.fruits; C.open = DEMO_CONFIG.open; C.closedMsg = DEMO_CONFIG.closedMsg; cleanConfig(C); uatSet({ open: false }); if (k === 'use') pxToast('โหวตจบแล้ว ร้านเปิดเองเลย~', 'Top 4 ไปอยู่ในแท็บ Fruits และเป็นตัวเลือกในแอปแล้ว'); }
   function demoFruits(){ const u = uat(), names = u.use ? rank(uatScore()).slice(0, 4).map(r => r.name) : USUAL; if (DEMO_CONFIG.fruits.map(f => f.name).join() !== names.join()) DEMO_CONFIG.fruits = names.map(name => ({ name, available: true })); if (u.mode === 'open') DEMO_CONFIG.held = true; else if (DEMO_CONFIG.held || u.use){ DEMO_CONFIG.held = false; DEMO_CONFIG.open = true; DEMO_CONFIG.closedMsg = ''; } }
   const uatHTML = () => { const u = uat(), b = (k, t, on) => `<button class="mini ${on ? 'pink' : ''}" onclick="Poll.uatDo('${k}')">${t}</button>`; return `<div class="sub" style="font-size:12px;margin:8px 0 4px">โหวตผลไม้ (แทนเมนูในชีทของร้าน)</div><div class="uat-days">${b('open', '1. เปิดโหวต (หยุดรับออเดอร์)', u.mode === 'open')}${b('use', '2. ถึงเวลาโหวตจบ', u.mode === 'result')}${b('off', 'ซ่อนโหวต', u.mode === 'off')}</div>`; };
-  return { voting, wait, card, open, tap, send, again, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
+  return { voting, wait, card, open, tap, send, again, rename, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
 })();
 
 /* ---------- data ---------- */
@@ -3765,7 +3775,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     root.style.setProperty('--kb', kb + 'px');
     document.body.classList.toggle('typing', kb > 80);
   };
-  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+  // a keyboard that comes up late still leaves the field in view
+  let tall = vv.height; const typing = () => { const el = document.activeElement; return el && el.matches && el.matches('input:not([type=file]),textarea') ? el : null; };
+  vv.addEventListener('resize', () => { const h = vv.height, el = h < tall - 80 && typing(); tall = h; fit(); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }); vv.addEventListener('scroll', fit); fit();
   document.addEventListener('focusin', e => {
     const el = e.target; if (!el.matches || !el.matches('input:not([type=file]),textarea')) return;
     setTimeout(() => { fit(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320);

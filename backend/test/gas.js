@@ -20,7 +20,7 @@ module.exports=function make(opt={}){
       // like typing: "2 Jan 20:00" becomes a date of THIS year, digits become a number — unless the cell is plain text (only in the tabs that need it here)
       if(!plain&&typeof x==='string'&&/^(Settings|Poll|Poll Votes)$/.test(this.n)){const m=x.match(/^(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?(?: (\d{1,2}):(\d{2}))?$/);if(m){const t=new Date(now()+7*3600e3),y=m[3]||t.getUTCFullYear(),k=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[2]);if(k>=0)x=new D2(Date.UTC(+y,k,+m[1],+(m[4]||0)-7,+(m[5]||0)))}else if(/^\d+$/.test(x)||/^\d+e\d{1,2}$/i.test(x))x=Number(x)}
       if(typeof x==='string'&&x[0]==="'")x=x.slice(1); this.d[r-1][c-1]=x}
-    getName(){return this.n} getLastRow(){return this.d.length} getLastColumn(){return Math.max(...this.d.map(r=>r.length),1)} getMaxRows(){return 1000}
+    getName(){return this.n} getLastRow(){return this.d.length} getLastColumn(){return Math.max(...this.d.map(r=>r.length),1)} getMaxRows(){return 1000} getMaxColumns(){return this.maxC||26} insertColumnAfter(){this.maxC=(this.maxC||26)+1}
     getRange(r,c,n,m){return new Rng(this,r,c,n,m)} appendRow(r){this.d.push(r)} setRowHeight(){} setFrozenRows(){} setColumnWidth(){} hideColumns(){} getSheetId(){return 0}
     deleteRows(a,n){this.d.splice(a-1,n)}}
   const sheets={}; const mk=(n,d)=>sheets[n]=new Sh(n,d);
