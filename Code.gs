@@ -73,7 +73,10 @@ function doPost(e) {
     if (body.action === 'poll') return json_({ ok: true, data: pollState_(body) });
     throw new Error('unknown action');
   } catch (err) {
-    return json_({ ok: false, error: String(err && err.message || err) });
+    const m = String(err && err.message || err);
+    // not one of our own (Thai) answers = Google itself stumbled (busy, timeout): the app may try the same thing again
+    if (!/[\u0E00-\u0E7F]/.test(m) && m !== 'unknown action') { console.error(err); return json_({ ok: false, again: true, error: 'ระบบร้านช้าอยู่ตอนนี้ รอสักครู่แล้วกดอีกครั้งนะ' }); }
+    return json_({ ok: false, error: m });
   }
 }
 function json_(o) {
@@ -429,6 +432,7 @@ function submitOrder(order) {
   lock.waitLock(20000);
   let result, alert, busy = 0;
   try {
+    SpreadsheetApp.flush();      // what the one before us wrote, not a copy from before we waited
     if (rid) { const had = ridGet_(rid); if (had) return had; }      // the first try was saved while this one waited
     if (PropertiesService.getScriptProperties().getProperty('POLL_STATE') === 'open') { const p = pollCfg_(settings_()); if (p && p.open) throw new Error('ร้านเพิ่งเปิดโหวตผลไม้ ตอนนี้ยังสั่งไม่ได้น้า|ของในตะกร้ายังอยู่ครบ โหวตจบแล้วค่อยกดสั่งนะ'); }      // the vote began while this order was on its way
     const dev = deviceCheck_(order.device);          // per-phone limits (inside the lock so two taps can't race)
@@ -467,6 +471,7 @@ function submitOrder(order) {
     const r0 = ordSh.getLastRow() + 1;
     ordSh.getRange(r0, COL.DAY, rows.length, 1).setNumberFormat('@');      // "9 Nov" เก็บเป็นข้อความ ไม่ให้กลายเป็นวันที่
     ordSh.getRange(r0, 1, rows.length, ORD_HEAD.length).setValues(rows);
+    SpreadsheetApp.flush();      // really in the sheet before this order's number is noted as saved: if this fails, pressing again makes the order
 
     result = { orderId: base, token, payLater: !!order.payLater, parts,
       total: parts.reduce((s, p) => s + p.total, 0), cups: parts.reduce((s, p) => s + p.cups, 0),
@@ -526,6 +531,7 @@ function cancelOrder(req) {
   lock.waitLock(20000);
   let cancelled = [];
   try {
+    SpreadsheetApp.flush();      // what the one before us wrote, not a copy from before we waited
     const sh = SpreadsheetApp.getActive().getSheetByName(SH.ORD);
     const vals = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), ORD_HEAD.length).getValues();
     const rows = [];
@@ -743,6 +749,7 @@ function attachSlip(req) {
   lock.waitLock(20000);
   let slipInfo = null;
   try {
+    SpreadsheetApp.flush();      // what the one before us wrote, not a copy from before we waited
     found = findOrder_(base);                      // re-read inside the lock
     const sh = found.sh, rows = found.rows;
     usedCheck(ref); usedCheck(v.transRef);
@@ -1518,6 +1525,7 @@ function pollVote_(b) {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(15000)) throw new Error('ตอนนี้มีคนส่งพร้อมกันเยอะมาก|กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ');
   let flood = false;
   try {
+    SpreadsheetApp.flush();      // what the one before us wrote, not a copy from before we waited
     const p = pollCfg_(settings_()); if (!p) throw new Error('โหวตรอบนี้ปิดแล้ว|ร้านยกเลิกโหวตรอบนี้นะ'); if (!p.open) throw new Error('โหวตรอบนี้ปิดแล้ว|รอดูผลในแอปได้เลยนะ');
     if (String(b.poll || '') !== p.id) throw new Error('ร้านเปิดโหวตรอบใหม่แล้ว|ปิดแอปแล้วเปิดใหม่ แล้วโหวตอีกครั้งนะ');
     const names = p.options.map(o => o.name), gone = picks.filter(x => names.indexOf(x) < 0);
@@ -1577,25 +1585,26 @@ function pollHold_(props, s) { if (isOn_(s.order_open)) props.setProperty('POLL_
 function pollOpened_(props) { SpreadsheetApp.flush(); props.setProperty('POLL_STATE', 'open'); props.deleteProperty('POLL_HIDDEN_AT'); pollTimer_(true); }
 /* the drop-down "poll" is a switch: changed by hand, from the menu or by the clock, the same things happen.
    POLL_STATE (script property) = what was done last: open · done · hidden. Runs when the cell is edited, and again whenever an app asks for the settings.  → true = something changed */
-const pollState0_ = props => props.getProperty('POLL_STATE') || '', POLL_BUSY = 'ชีทกำลังบันทึกอย่างอื่นอยู่';
+const pollState0_ = props => props.getProperty('POLL_STATE') || '', POLL_BUSY = 'ชีทกำลังบันทึกอย่างอื่นอยู่', pollFresh_ = props => Date.now() - (Number(props.getProperty('POLL_HIDDEN_AT')) || 0) < 864e5;      // called off less than a day ago: can still be taken up again
 // hand = the owner changed it just now (waits longer, and hears about it when it doesn't work)
 function pollSync_(s, hand) {
   const props = PropertiesService.getScriptProperties(), mode = pollMode_(s), was = pollState0_(props);
-  if (mode === 'open' && was === 'open') { if (!hand && !props.getProperty('POLL_TIMER')) { pollTimer_(true); props.setProperty('POLL_TIMER', '1'); } return pollOver_(s) && pollTry_(hand); }      // the drop-down itself may not make a timer: the first customer does
-  if (mode === 'result' && (was === 'open' || was === 'hidden')) return pollTry_(hand);
+  if (mode === 'open' && was === 'open') { const c = CacheService.getScriptCache(); if (!hand && !props.getProperty('POLL_TIMER') && !c.get('POLL_TM')) { c.put('POLL_TM', '1', 60); pollTimer_(true); props.setProperty('POLL_TIMER', '1'); } return pollOver_(s) && pollTry_(hand); }      // the drop-down itself may not make a timer: the first customer does
+  if (mode === 'result' && (was === 'open' || (was === 'hidden' && pollFresh_(props)))) return pollTry_(hand);
   if (mode === 'open' ? !SpreadsheetApp.getActive().getSheetByName(POLL_SH) || pollOptions_().length < 2 : was !== 'open') return false;
-  const lock = LockService.getScriptLock(); if (!lock.tryLock(hand ? 15000 : 8000)) { if (hand) throw new Error(POLL_BUSY); return true; }
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(hand ? 10000 : 8000)) { if (hand) throw new Error(POLL_BUSY); return true; }
   try {
+    SpreadsheetApp.flush();      // what the one before us wrote, not a copy from before we waited
     s = settings_(); if (pollState0_(props) !== was || pollMode_(s) !== mode) return true;      // somebody else was faster, or it was changed again meanwhile
     if (mode !== 'open') pollCancel_(props);
-    else if (was === 'hidden' && Date.now() - (Number(props.getProperty('POLL_HIDDEN_AT')) || 0) < 864e5 && !pollOver_(s)) { pollHold_(props, s); pollOpened_(props); }      // "off" by mistake: within a day the same poll goes on, no vote is lost
+    else if (was === 'hidden' && pollFresh_(props) && !pollOver_(s)) { pollHold_(props, s); pollOpened_(props); }      // "off" by mistake: within a day the same poll goes on, no vote is lost
     else { const end = pollEnd_(s.poll_until); pollStart_(end && !pollOver_(s) ? end.text : ''); }
     return true;
   } finally { unlock_(lock); }
 }
 // called off: the shop goes back to how it was before the vote; the votes are kept
 function pollCancel_(props) { if (props.getProperty('POLL_WAS_OPEN')) setSetting_('order_open', true); SpreadsheetApp.flush(); props.setProperty('POLL_STATE', 'hidden'); props.setProperty('POLL_HIDDEN_AT', String(Date.now())); props.deleteProperty('POLL_WAS_OPEN'); pollTimer_(false); }
-const pollShopWhy_ = s => isOn_(s.order_open) ? '🟢 ร้านเปิดรับออเดอร์อยู่' : !pollDays_(s).length ? '⚠️ ยังไม่ได้เปิดขาย: ใส่วันรับในแท็บ Rounds แล้วติ๊ก order_open' : 'ยังไม่ได้เปิดขาย ติ๊ก order_open เมื่อพร้อม';
+const pollShopWhy_ = s => !pollDays_(s).length ? '⚠️ ร้านยังไม่เปิด: แท็บ Rounds ไม่มีวันรับที่ยังไม่ผ่าน ใส่วันรับ' + (isOn_(s.order_open) ? 'แล้วเปิดเองเลย' : 'แล้วติ๊ก order_open') : isOn_(s.order_open) ? '🟢 ร้านเปิดรับออเดอร์อยู่' : 'ร้านยังไม่เปิด ติ๊ก order_open เมื่อพร้อม';
 // the owner has just changed the drop-down in the sheet
 function pollEdited_() {
   const ss = SpreadsheetApp.getActive(), props = PropertiesService.getScriptProperties(), before = props.getProperty('POLL_ID'), was = pollState0_(props), s0 = settings_(); let done = false;
@@ -1609,7 +1618,7 @@ function pollEdited_() {
       (pollDays_(s).length ? '' : ' · ⚠️ แท็บ Rounds ยังไม่มีวันรับ ใส่ก่อนโหวตจบ ไม่งั้นร้านไม่เปิดเอง'), '🗳️ เปิดโหวตแล้ว', 20);
   } else if (mode === 'result') {
     if (!done) { ss.toast('ไม่มีโหวตที่เปิดค้างอยู่ · ในแอปโชว์ผลรอบล่าสุด ผลไม้และร้านเหมือนเดิม', '🗳️ โหวตผลไม้', 10); return; }
-    const w = pollWinners_(); ss.toast(w.win.length ? 'แท็บ Fruits: ' + w.win.map(o => o.name).join(', ') + (w.tied.length ? ' · คะแนนเท่ากันแต่ไม่ได้ไปต่อ: ' + w.tied.map(o => o.name).join(', ') : '') + ' · ' + pollShopWhy_(s) + ' · อันไหนหาซื้อไม่ได้ เอาติ๊กออกในแท็บ Fruits' : 'ไม่มีใครโหวต ผลไม้เหมือนเดิม และยังไม่ได้เปิดร้าน', '🏆 โหวตจบแล้ว', 20);
+    const w = pollWinners_(); ss.toast(w.win.length ? 'แท็บ Fruits: ' + w.win.map(o => o.name).join(', ') + (w.tied.length ? ' · คะแนนเท่ากันแต่ไม่ได้ไปต่อ: ' + w.tied.map(o => o.name).join(', ') : '') + ' · ' + pollShopWhy_(s) + ' · อันไหนหาซื้อไม่ได้ เอาติ๊กออกในแท็บ Fruits' : 'ไม่มีใครโหวต ผลไม้เหมือนเดิม · ' + pollShopWhy_(s), '🏆 โหวตจบแล้ว', 20);
   } else if (was === 'open') ss.toast('ไม่ได้ใช้ผลโหวต ผลไม้ยังเป็นชุดเดิม · ถ้าตั้งใจจะจบโหวต เลือก result ได้เลย · ' + pollShopWhy_(s), '🗳️ ยกเลิกโหวตแล้ว', 20);
   else ss.toast('การ์ดโหวตไม่โชว์ในแอปแล้ว · ผลไม้และร้านเหมือนเดิม', '🗳️ ซ่อนแล้ว', 8);
 }
@@ -1643,8 +1652,9 @@ const pollDays_ = s => { const sh = SpreadsheetApp.getActive().getSheetByName(SH
 const pollWillOpen_ = s => !('poll_open_shop' in s && s.poll_open_shop !== '' && !isOn_(s.poll_open_shop)) && pollDays_(s).length > 0;
 // again = the shop pressed the button (also works on a poll that is already over) · null = somebody else was faster
 function pollFinish_(again, hand) {
-  const lock = LockService.getScriptLock(); if (!lock.tryLock(again || hand ? 15000 : 8000)) throw new Error(POLL_BUSY); let r;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(again ? 15000 : hand ? 10000 : 8000)) throw new Error(POLL_BUSY); let r;
   try {
+    SpreadsheetApp.flush();      // what the one before us wrote, not a copy from before we waited
     const s = settings_(), props = PropertiesService.getScriptProperties(), st = pollState0_(props), mode = pollMode_(s);
     if (!again && !(mode === 'result' ? st === 'open' || st === 'hidden' : mode === 'open' && st === 'open' && pollOver_(s))) return null;
     pollCount_(pollRows_(props.getProperty('POLL_ID')));                      // the votes themselves decide: rows the shop has deleted no longer count
@@ -1663,10 +1673,10 @@ function pollFinish_(again, hand) {
 }
 const pollRank_ = r => r.list.map((o, i) => (i < r.win.length ? '✅ ' : '     ') + (i + 1) + '. ' + o.name + ' · ' + o.votes + ' คะแนน').join('\n');
 function pollText_(r) {
-  if (!r.win.length) return 'ไม่มีใครโหวต ผลไม้ในแอปเหมือนเดิม และยังไม่ได้เปิดร้านให้';
+  if (!r.win.length) return 'ไม่มีใครโหวต ผลไม้ในแอปเหมือนเดิม · ' + pollShopWhy_(settings_());
   return pollRank_(r) + '\n\n🍓 แท็บ Fruits: เปลี่ยนเป็น ' + r.win.concat(r.fill).map(o => o.name).join(', ') + ' แล้ว' + (r.fill.length ? ' (มีคนโหวตแค่ ' + r.win.length + ' อย่าง เลยเติมด้วยผลไม้เดิม)' : '') +
     (r.tied.length ? '\n⚠️ คะแนนเท่ากับอันดับสุดท้ายแต่ไม่ได้ไปต่อ: ' + r.tied.map(o => o.name).join(', ') + ' (ใช้ลำดับในแท็บ Poll ตัดสิน แก้ติ๊กในแท็บ Fruits ได้)' : '') + '\n🛒 อันไหนหาซื้อไม่ได้ เอาติ๊ก "มีของ" ออกในแท็บ Fruits ได้เลย\n🙈 ไม่อยากโชว์การ์ดผลโหวตแล้ว เลือก poll = off' +
-    '\n' + ({ opened: '🟢 เปิดรับออเดอร์แล้ว · วันรับ ' + r.days.join(', '), already: '🟢 ร้านเปิดรับอยู่แล้ว · วันรับ ' + r.days.join(', '), off: '⚪ ยังไม่ได้เปิดร้าน เพราะตั้ง poll_open_shop = FALSE', nodays: '⚠️ ยังไม่ได้เปิดร้าน เพราะแท็บ Rounds ไม่มีวันรับที่ยังไม่ผ่าน ใส่วันแล้วติ๊ก order_open ได้เลย' }[r.shop] || '');
+    '\n' + ({ opened: '🟢 เปิดรับออเดอร์แล้ว · วันรับ ' + r.days.join(', '), already: r.days.length ? '🟢 ร้านเปิดรับอยู่แล้ว · วันรับ ' + r.days.join(', ') : '⚠️ ร้านยังไม่เปิด เพราะแท็บ Rounds ไม่มีวันรับที่ยังไม่ผ่าน ใส่วันรับแล้วเปิดเองเลย', off: '⚪ ยังไม่ได้เปิดร้าน เพราะตั้ง poll_open_shop = FALSE', nodays: '⚠️ ยังไม่ได้เปิดร้าน เพราะแท็บ Rounds ไม่มีวันรับที่ยังไม่ผ่าน ใส่วันแล้วติ๊ก order_open ได้เลย' }[r.shop] || '');
 }
 /* the winners become the fruits of the app: they move to the top of the Fruits tab with "มีของ" ticked, everything else stays below, unticked */
 function pollUse_(win) {

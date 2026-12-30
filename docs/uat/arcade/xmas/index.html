@@ -2319,7 +2319,7 @@ function call(fn, arg){
           }
           return j;
         }), () => { throw lostErr('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); })
-        .then(j => j.ok ? resolve(j.data) : reject(new Error(/unknown action/i.test(j.error || '')
+        .then(j => j.ok ? resolve(j.data) : reject(j.again ? lostErr(j.error) : new Error(/unknown action/i.test(j.error || '')
           ? 'ระบบร้านยังไม่ได้อัปเดตเวอร์ชันล่าสุด ลองใหม่ภายหลังนะ' : j.error)))
         .catch(e => reject(e));
       return;
