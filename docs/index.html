@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/og.png?v=495c408e">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.GREEK_LIVE = 1; window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "cce70f5811";</script>
+<script>window.GREEK_LIVE = 1; window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "e854883b3b";</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Jersey+10&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@
   .pr .bt,.btn > span:last-child .bt,.total b .bt,.hrow em .bt,.days em .bt,.pk-row b .bt,.was .bt,.ppz em .bt,.szpr .bt,.saleline b .bt,.sp-lines b .bt{font-size:.62em;margin-right:.06em;position:relative;top:-.1em}
 
   /* anything framed: the border area is transparent, the pixel frame sits in it */
-  .box,.menu,.btn,.back-btn,.plate,.promo,.closed,.banner,.hist-btn,.stamp,.install,.pickup,.paycard,.sp,.pxtoast,.days div,.sizebtn,.round,.payopt,.fchip,.mini,.slip,.qr,.sp-receipt,.uat-body,.hid-rows,.row.reward,.rs-more
+  .box,.menu,.btn,.back-btn,.plate,.promo,.closed,.banner,.hist-btn,.stamp,.install,.pickup,.paycard,.sp,.pxtoast,.days div,.sizebtn,.round,.payopt,.fchip,.mini,.slip,.qr,.sp-receipt,.uat-body,.hid-rows,.pollc,.row.reward,.rs-more
     {border:6px solid transparent;background:none;border-radius:0}
 
   /* ---------- the title screen ---------- */
@@ -105,6 +105,7 @@
   /* notices */
   .closed{border-image:var(--f-warm);background:var(--b-warm) padding-box;padding:6px 10px 10px;margin-top:12px;text-align:center;font-weight:600;line-height:1.5}
   .closed::before{content:'❚❚ ปิดรับอยู่';display:block;font-weight:700;font-size:16px;color:var(--pink-dark)}
+  .closed.vote::before{content:'❚❚ พักรับออเดอร์'}
   .closed.checking{border-image:var(--f-panel);background:var(--b-panel) padding-box;color:var(--muted);font-weight:500}
   .closed.checking::before{content:none}
   .promo{border-image:var(--f-warm);background:var(--b-warm) padding-box;display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:4px 8px 8px}
@@ -344,6 +345,46 @@
   .err{color:var(--danger);font-size:14px;margin-top:12px;display:none;font-weight:600}
   .spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-2px;border:4px solid currentColor!important;border-right-color:transparent!important;animation:rot .8s steps(4) infinite}
   @keyframes rot{to{transform:rotate(1turn)}}
+
+  /* ---------- fruit poll ---------- */
+  .pollc{border-image:var(--f-armed);background:var(--b-armed) padding-box;display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:4px 6px 7px;text-align:left;cursor:pointer}
+  .poll-box .fchip span,.pollc-t b,.poll-nm span{overflow-wrap:anywhere;min-width:0}
+  .pollc.seen{border-image:var(--f-panel);background:var(--b-panel) padding-box}
+  .pollc:active{transform:translateY(3px)}
+  .pollc-art{width:75px;height:78px;flex:none;margin:-10px 0 0 -2px;image-rendering:auto}
+  .pollc:not(.seen) .pollc-art{animation:idle 1.6s steps(1) infinite;transform-origin:50% 96%}
+  .pollc-t{flex:1;min-width:0}
+  .pollc-t b{display:block;font-size:17px;line-height:1.3;text-wrap:balance}
+  .pollc-t small{display:block;font-size:12.5px;line-height:1.4;margin-top:1px}
+  .pollc-t em{display:block;font-style:normal;font-size:12px;font-weight:700;line-height:1.4;margin-top:3px;color:var(--pink-dark)}
+  .pollc-row{display:flex;gap:7px;margin-top:6px}
+  .pollc-row span{position:relative;display:block;height:30px}.pollc-row img{display:block}
+  .pollc-row i{position:absolute;left:-1px;bottom:-3px;z-index:1;font-style:normal;font-family:var(--num);font-size:17px;line-height:1;color:#fff;text-shadow:var(--edge)}
+  .pollc-go{flex:none;font-weight:700;font-size:15px;line-height:1.2;color:#fff;border:6px solid transparent;border-image:var(--f-ctaS);background:var(--b-ctaS) padding-box;padding:6px 6px 8px}
+  .pollc.seen .pollc-go{color:var(--ink);border-image:var(--f-softS);background:var(--b-softS) padding-box}
+  .poll-st{position:sticky;top:0;z-index:3;height:200px;margin:0 -16px;overflow:hidden;box-shadow:0 3px 0 var(--ink),0 9px 0 var(--drop);background:linear-gradient(#5FD1FF 166px,#3A1F4E 0 168px,#FFA6CB 0)}
+  @media (max-height:600px){.poll-st{position:relative}}
+  .poll-cv{position:absolute;left:50%;bottom:0;height:200px;transform:translateX(-50%);image-rendering:pixelated}
+  .poll-st .back-btn{position:absolute;left:12px;top:12px;z-index:4}
+  .poll-h{margin:24px 0 0!important}
+  .poll-box{margin-top:14px}
+  @media (max-width:359px){.poll-box .fchip{font-size:12px}}
+  .poll-rank{list-style:none;margin:0;padding:0}
+  .poll-r{display:flex;align-items:center;gap:8px;padding:5px 0}
+  .poll-no{width:20px;flex:none;text-align:center;font-family:var(--num);font-weight:400;font-size:26px;line-height:.9;color:var(--muted)}
+  .poll-rank .win .poll-no{color:var(--pink-dark)}
+  .poll-r .pxi{flex:none;width:36px;height:36px}
+  .poll-m{flex:1;min-width:0}
+  .poll-nm{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.35;margin-bottom:3px}
+  .poll-rank .win .poll-nm{font-weight:700}
+  .poll-nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .poll-nm i{flex:none;font-style:normal;font-size:11px;font-weight:700;line-height:1.3;border:4px solid transparent;border-image:var(--f-tagMint);background:var(--b-tagMint) padding-box;padding:0 3px 1px}
+  .poll-bar{border:4px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;height:18px}
+  .poll-bar s{display:block;height:10px;width:0;background:linear-gradient(#E9DCF4 0 3px,#BFA6D6 0 7px,#9576B4 0);transition:width .7s steps(14)}
+  .poll-rank .win .poll-bar s{background:linear-gradient(#FFF3A6 0 3px,#FFC93C 0 7px,#F0860C 0)}
+  .poll-v{width:34px;flex:none;text-align:right;font-family:var(--num);font-weight:400;font-size:28px;line-height:.9}
+  .poll-cut{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px;font-weight:700;color:var(--pink-dark)}
+  .poll-cut::before,.poll-cut::after{content:'';flex:1;border-top:3px dashed var(--pink)}
 
   /* ---------- history, order status ---------- */
   .hhead b{font-family:var(--num);font-weight:400;font-size:25px;line-height:.9}
@@ -688,6 +729,7 @@
 <div class="sheet" id="itemSheet" role="dialog" aria-modal="true"><div class="inner" id="itemInner"></div></div>
 <div class="sheet" id="cartSheet" role="dialog" aria-modal="true"><div class="inner" id="cartInner"></div></div>
 <div class="sheet" id="histSheet" role="dialog" aria-modal="true"><div class="inner" id="histInner"></div></div>
+<div class="sheet" id="pollSheet" role="dialog" aria-modal="true" aria-label="โหวตผลไม้"><div class="inner" id="pollInner"></div></div>
 
 <script>/* QR Code Generator for JavaScript · Copyright (c) 2009 Kazuhiko Arase · MIT license · https://github.com/kazuhikoarase/qrcode-generator (v1.4.4) */
 var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(t,r){var e=n("友");if(2!=e.length||38726!=(e[0]<<8|e[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
@@ -1935,7 +1977,7 @@ const Pals = (() => {
       if (emote){ const u = A.t - emote.t0; if (u > 1.5) emote = null; else Emote(P.dot, CX + 36, Math.max(15, 30 + p.y), emote.k, u, -1); }
       if (asleep){ const u = A.t % 2.6, Z = ['#####', '...#.', '..#..', '.#...', '#####']; [0, 1].forEach(n => { if (u < .4 + n * .7 || u > 2.4) return; const zx = CX + 27 + n * 9, zy = Math.round(36 - n * 10 - (u - .4) * 2); [1, 0].forEach(o => Z.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '#') return; if (!o) return P.dot(zx + i, zy + j, 0xFFFFFF); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) P.dot(zx + i + a, zy + j + b, 0x3A1F4E); }))); }); }
       P.show(); }
-    const shut = () => !!C && !C.open && !C.checking;
+    const vote = () => !!C && !!C.poll && C.poll.open, shut = () => !!C && !C.open && !C.checking && !vote();      // he stays awake while people vote
     const seen = () => { if (!cv || !cv.isConnected || document.hidden || sheetOpen || $('slipPop') || document.body.classList.contains('gating')) return false; const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
     function step(me){ if (me !== gen || !cv || !cv.isConnected) return; const n = clock(), dt = Math.min(.13, n - last); last = n; const go = seen();
       if (go){ if (!met){ met = true; if (shut()) asleep = shutNap = true; else A.play(ACTS.hello); greet(); } else if (shutNap && !shut()){ shutNap = false; if (asleep){ asleep = false; A.play(ACTS.hello); } } A.step(dt); idle += dt; if (!asleep && idle > (shut() ? 7 : 26) && !A.busy){ asleep = true; shutNap = shut(); } draw(); }
@@ -1945,7 +1987,7 @@ const Pals = (() => {
     function word(txt){ const top = host && host.parentElement; if (!top) return; top.querySelectorAll('.mk-pop').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'mk-pop'; e.textContent = txt; top.appendChild(e); setTimeout(() => e.remove(), 950); }
     function say(txt, ms){ const b = host && host.parentElement && host.parentElement.querySelector('.mk-say'); if (!b) return; heard = txt; b.textContent = txt; b.hidden = false; b.classList.remove('hi'); void b.offsetWidth; b.classList.add('hi'); clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms || 2600); }
     const hush = () => { const b = host && host.parentElement && host.parentElement.querySelector('.mk-say'); if (b) b.hidden = true; };
-    function greet(){ setTimeout(() => { if (!host || !host.isConnected) return; if (shut()) return say('ร้านปิดอยู่ ขอนอนก่อน~', 4200); if (!load('greek_bear_met')) say('แตะเล่นกับหมีได้นะ!', 6500); else { const h = new Date().getHours(); say(cupCount() ? 'ถ้วยในตะกร้ารออยู่น้า~' : h < 11 ? 'อรุณสวัสดิ์~ หิวยัง?' : h < 17 ? 'สวัสดี~ กินอะไรดี?' : 'ค่ำแล้ว ของหวานมั้ย~', 3600); } }, 700); }
+    function greet(){ setTimeout(() => { if (!host || !host.isConnected) return; if (shut()) return say('ร้านปิดอยู่ ขอนอนก่อน~', 4200); if (vote()) return say(load('greek_vote') ? 'ลุ้นผลโหวตกัน~' : 'มาโหวตผลไม้กัน~', 6500); if (!load('greek_bear_met')) say('แตะเล่นกับหมีได้นะ!', 6500); else { const h = new Date().getHours(); say(cupCount() ? 'ถ้วยในตะกร้ารออยู่น้า~' : h < 11 ? 'อรุณสวัสดิ์~ หิวยัง?' : h < 17 ? 'สวัสดี~ กินอะไรดี?' : 'ค่ำแล้ว ของหวานมั้ย~', 3600); } }, 700); }
 
     // where on him was the tap?
     function zone(x, y){ const dy = S ? S.y : 0, X = x - CX, Y = y - EDGE - dy, m = S && S.at && S.at.mouth || { x: 0, y: -46 }, mx = X - m.x, my = y - EDGE - m.y; if (y > NAME + 3) return 'name'; if (Math.abs(X) > 30 && Y > -62 && Y < -10) return X < 0 ? 'fiveL' : 'fiveR'; if (Y < -68 && Math.abs(X) < 24) return 'hat'; if (Y < -52 && Math.abs(X) > 17) return X < 0 ? 'earL' : 'earR'; if (Math.abs(mx) < 8 && my > -15 && my < -1) return 'nose'; if (Y > -36) return 'belly'; return 'cheek'; }
@@ -2027,7 +2069,122 @@ const Pals = (() => {
     const out = document.createElement('canvas'); out.width = out.height = N * Z; const G = out.getContext('2d'); G.imageSmoothingEnabled = false; G.drawImage(cv, 0, 0, N * Z, N * Z);
     return Logo.ready().then(() => { const t = document.createElement('div'); t.innerHTML = Logo.img('shop', name); const im = new Image(), src = t.firstChild.getAttribute('src'); return new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = src; }).then(() => { if (im.width > 4) G.drawImage(im, 14, 14, im.width * 4, im.height * 4);
       const cnt = {}; one.forEach(it => { const k = menuOf(it.menuId).name; cnt[k] = (cnt[k] || 0) + 1; }); const txt = Object.keys(cnt).map(k => k + (cnt[k] > 1 ? ' ×' + cnt[k] : '')).join(' + ') + (items.length > n ? ' +' + (items.length - n) : ''); G.font = '700 44px "Chakra Petch",sans-serif'; G.textAlign = 'center'; const w = Math.min(980, G.measureText(txt).width + 56); G.fillStyle = INK; G.fillRect(540 - w / 2 - 6, 1002, w + 12, 66); G.fillStyle = '#FFFFFF'; G.fillRect(540 - w / 2, 1008, w, 54); G.fillStyle = INK; G.fillText(txt, 540, 1050, 940); return out; }); }); }
-  return { gate, logo: LOGO, logoHTML, award, bust, poster, pawURL, scoopURL, faceURL };
+  return { gate, logo: LOGO, logoHTML, award, bust, poster, pawURL, scoopURL, faceURL, kit: { pad, bear, actor, tr, GLAD, WOW, clock } };
+})();
+
+/* ---- Poll: the customers choose the fruits of the next round ----
+   C.poll (from the shop) = { id, open, title, pick, top, until, voters, options:[{name,…}], results:[{name,votes}] | null }  or nothing.
+   Poll.card()  the card on the first page     Poll.open()  the sheet: pick → vote → the score, live     Poll.demo()  a pretend shop for the UAT page */
+const Poll = (() => {
+  const K = Pals.kit, O = Object.assign, P0 = 0x3A1F4E, GLAD = K.GLAD, WOW = K.WOW, key = 'greek_vote';
+  let picks = [], res = null, view = '', busy = false, S = null, asked = 0;
+  const act = (k, ...v) => { if (S) S[k](...v); }, here = () => sheetOpen === 'pollSheet';      // the sheet can be closed while an answer is on its way
+  const cfg = () => C && C.poll, mine = () => { const v = load(key), p = cfg(); return v && p && v.id === p.id ? v.picks : null; };
+  const opt = n => cfg().options.find(o => o.name === n) || { name: n }, icon = (o, w) => `<img class="pxi" src="${Art.fruitURL(fruitLook(o))}" width="${w}" height="${w}" alt="" aria-hidden="true">`;
+  const voting = c => { const q = c || C; return !!(q && q.poll && q.poll.open); }, wait = p => 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (p.opens ? ' โหวตจบแล้วเปิดให้สั่งเลย' : '');
+  // most votes first; the same number keeps the shop's order (that's also how the shop picks its winners)
+  const rank = list => list.map((r, i) => O({ i }, r)).sort((a, b) => b.votes - a.votes || a.i - b.i);
+  const clean = p => { if (!p || !Array.isArray(p.options) || !p.id) return null; const num = (v, d, m) => Math.max(1, Math.min(m, Math.round(Number(v)) || d)), n = p.options.length; if (n < 2) return null;
+    const list = r => Array.isArray(r) ? r.map(x => ({ name: String(x.name), votes: Math.max(0, Number(x.votes) || 0) })) : null;
+    return { id: String(p.id), open: !!p.open, title: String(p.title || 'โหวตผลไม้รอบหน้า').slice(0, 40), pick: num(p.pick, 4, n), top: num(p.top, 4, n), until: String(p.until || '').slice(0, 24), voters: Math.max(0, Number(p.voters) || 0), opens: !!p.opens, options: p.options.map(o => ({ name: String(o.name), shape: String(o.shape || ''), color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '' })), results: list(p.results) }; };
+
+  /* ---------- the picture: he stands at the counter, the box next to him ---------- */
+  const px = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, INKC = '#3A1F4E';
+  // the ballot box, 50 × 42, x/y = top left of the lid; d = how far the lid is pressed down; back = only what lies behind a falling fruit
+  function box(g, x, y, d, back){ y += d;
+    if (back){ px(g, INKC, x, y, 50, 9); px(g, '#FFD23F', x + 1, y + 1, 48, 7); px(g, '#FFF0A6', x + 1, y + 1, 48, 2); px(g, INKC, x + 12, y + 3, 26, 3); return; }
+    px(g, '#FFD23F', x + 1, y + 6, 48, 2); px(g, '#E8860C', x + 1, y + 7, 48, 1); px(g, INKC, x, y + 8, 50, 1);
+    px(g, INKC, x + 2, y + 9, 46, 33 - d); px(g, '#FF5C98', x + 3, y + 9, 44, 32 - d); px(g, '#D8206A', x + 3, y + 9, 44, 2); px(g, '#FF93BE', x + 3, y + 11, 2, 30 - d); px(g, '#D8206A', x + 44, y + 11, 3, 30 - d); px(g, '#D8206A', x + 3, y + 39 - d, 44, 2);
+    px(g, INKC, x + 14, y + 15, 22, 1); px(g, INKC, x + 14, y + 36 - d, 22, 1); px(g, INKC, x + 13, y + 16, 1, 20 - d); px(g, INKC, x + 36, y + 16, 1, 20 - d); px(g, '#FFFFFF', x + 14, y + 16, 22, 20 - d); if (paw.complete && paw.naturalWidth) g.drawImage(paw, x + 17, y + 18 - (d >> 1)); }
+  const paw = new Image(); paw.src = Pals.pawURL();
+  const fruitIm = {}, sprite = o => { const u = Art.fruitURL(fruitLook(o)); if (!fruitIm[u]){ fruitIm[u] = new Image(); fruitIm[u].src = u; } return fruitIm[u]; };
+  // the little picture on the card: the box with fruit looking out of it
+  const art = {}; function cardPic(list){ const k = list.map(o => o.name).join(); if (art[k]) return art[k]; const c = document.createElement('canvas'), Z = 4; c.width = 56 * Z; c.height = 58 * Z; const s = document.createElement('canvas'); s.width = 56; s.height = 58; const g = s.getContext('2d'); let ok = true;
+    box(g, 3, 15, 0, true); list.slice(0, 3).forEach((o, i) => { const im = sprite(o); if (im.complete && im.naturalWidth) g.drawImage(im, 5 + i * 14, i === 1 ? 0 : 4); else ok = false; }); box(g, 3, 15, 0); if (!paw.complete || !paw.naturalWidth) ok = false;
+    const h = c.getContext('2d'); h.imageSmoothingEnabled = false; h.drawImage(s, 0, 0, 56 * Z, 58 * Z); const u = c.toDataURL(); if (ok) art[k] = u; else setTimeout(() => { const im = document.querySelector('.pollc-art'); if (im && !art[k]) im.src = cardPic(list); }, 120); return u; }
+
+  function scene(cv){
+    const host = cv.parentElement, W = Math.min(290, Math.ceil(host.clientWidth / 2)), H = 100, E = 83, cx = Math.round(W / 2), BX = cx + 17, bearX = cx - 21, LID = 52, off = document.createElement('canvas'), P = K.pad(off, W, H); cv.width = W; cv.height = H; cv.style.width = W * 2 + 'px'; const g = cv.getContext('2d');
+    const bg = document.createElement('canvas'); bg.width = W; bg.height = H; { const b = K.pad(bg, W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const dx = x + .5 - bearX - 14, dy = y + .5 - 60, q = Math.hypot(dx, dy);
+      b.dot(x, y, y === E ? P0 : y > E ? (y === E + 1 ? 0xFFE1EE : (Math.floor(dx * 26 / (y - E + 9) / 9 + 99) + Math.floor(150 / (y - E + 9))) & 1 ? 0xFF7FB4 : 0xFFC2DA) : q < 46 ? 0xC9F1FF : q < 58 && ((x + y) & 1) && q < 46 + ((x * 7 + y * 3) % 12) ? 0xC9F1FF : ((Math.atan2(dy, dx) / 6.28318 + 1) * 16) % 1 < .5 ? 0x4CCBFF : 0x74D9FF); } b.show(); }
+    const tr = K.tr, REST = { y: 31, L: { x: -21, y: -2 }, R: { x: 20, y: -2 } }, at = (t, p, e) => [t, Act.over(REST, p || {}), e], UP = { L: { x: -33, y: -37, hand: 'open' }, R: { x: 36, y: -48, hand: 'open' } };      // the left paw stays below the back button
+    const IDLE = tr(6.4, [at(0, { look: [.9, .5], head: { turn: .4 } }), at(1.6, { look: [.9, .5], head: { turn: .4, rot: .05 } }), at(2.2, { look: [0, .3], head: { rot: -.09 }, browUp: .6 }, 'back'), at(3.6, { look: [0, .3], head: { rot: -.1 }, browUp: .6 }), at(4.1, { eye: 'happy', mouth: 'grin', blush: 1, head: { rot: .07 } }), at(5.4, { eye: 'happy', mouth: 'grin', blush: 1, head: { rot: .04 } }), at(6.4, { look: [.9, .5], head: { turn: .4 } })]);
+    const DONE = tr(3.2, [at(0, O({ y: 27, head: { rot: -.1 }, lean: -2, R: { x: 35, y: -29, hand: 'thumb', bend: 1.1 } }, GLAD, { eye: 'wink' })), at(1.6, O({ y: 25, head: { rot: .07 }, lean: 2, R: { x: 36, y: -32, hand: 'thumb', bend: 1.1 } }, GLAD)), at(3.2, O({ y: 27, head: { rot: -.1 }, lean: -2, R: { x: 35, y: -29, hand: 'thumb', bend: 1.1 } }, GLAD, { eye: 'wink' }))]);
+    const ACT = {
+      hello: tr(1.5, [at(0, { y: 96 }), at(.4, O({ y: 24, R: { x: 34, y: -46, hand: 'open' } }, GLAD), 'back'), at(.62, O({ y: 26, R: { x: 37, y: -42, hand: 'open', wrist: .3 } }, GLAD)), at(.84, O({ y: 25, R: { x: 33, y: -46, hand: 'open', wrist: -.2 } }, GLAD)), at(1.06, O({ y: 26, R: { x: 37, y: -42, hand: 'open', wrist: .3 } }, GLAD)), at(1.5, {})]),
+      // the paw lets go at .2 s; the fruit is in the box at .62 s
+      put: tr(1.35, [at(0, {}), at(.1, { y: 36, sq: .4, look: [.6, -.6], R: { x: 26, y: -20, hand: 'open' } }), at(.22, { y: 24, sq: -.3, look: [.8, -.8], browUp: 1, mouth: 'open', head: { turn: .3, nod: -.4 }, R: { x: 32, y: -46, hand: 'open' } }, 'out'), at(.6, { y: 27, look: [1, .4], browUp: 1, mouth: 'o', head: { turn: .5 }, R: { x: 34, y: -40, hand: 'open', wrist: .3 } }), at(.78, O({ y: 22, sq: -.3 }, GLAD, { head: { rot: -.08 }, R: { x: 30, y: -36, hand: 'fist' } }), 'back'), at(1.1, O({ y: 27 }, GLAD)), at(1.35, {})]),
+      full: tr(2.1, [at(0, {}), at(.1, { y: 37, sq: .5 }), at(.24, O({ y: 20, sq: -.3 }, WOW, UP), 'out'), at(.62, O({ y: 24, sq: .2 }, GLAD, UP)), at(.82, O({ y: 18, sq: -.3, head: { rot: .1 } }, GLAD, UP), 'out'), at(1.02, O({ y: 24, sq: .2 }, GLAD, UP), 'in'), at(1.24, O({ y: 18, sq: -.3, head: { rot: -.1 } }, GLAD, UP), 'out'), at(1.5, O({ y: 25 }, GLAD, UP), 'in'), at(2.1, O({ y: 29 }, GLAD))]),
+      out: tr(1.5, [at(0, {}), at(.1, O({ y: 28, look: [1, -.4], hat: { y: -3 } }, WOW), 'hit'), at(.5, O({ y: 30, look: [1, -.8] }, WOW)), at(.85, { y: 36, look: [.8, .8], eye: 'half', brow: -.8, mouth: 'sad', head: { rot: .1, nod: .6 }, ear: { l: -.4, r: .4 } }), at(1.5, {})]),
+      no: tr(1.3, [at(0, {}), ...[.12, .3, .48, .66].map((q, i) => at(q, { y: 29, brow: -.4, browUp: .5, mouth: i & 1 ? 'o' : 'talk', head: { rot: (i & 1 ? 1 : -1) * .12, turn: (i & 1 ? 1 : -1) * .7 } })), at(1.3, {})]),
+      oops: tr(1.8, [at(0, {}), at(.1, O({ y: 27 }, WOW), 'hit'), at(.5, O({ y: 29 }, WOW)), at(.9, { y: 36, eye: 'half', brow: -.9, mouth: 'sad', head: { rot: -.12, nod: .5 }, ear: { l: -.5, r: .5 } }), at(1.8, { y: 34, brow: -.5 })]),
+      send: tr(1.2, [at(0, {}), at(.2, { y: 34, look: [1, .7], eye: 'focus', brow: .7, mouth: 'effort', head: { turn: .5 }, R: { x: 34, y: -10, hand: 'flat' } }), at(.7, { y: 36, look: [1, .7], eye: 'focus', brow: .7, mouth: 'effort', head: { turn: .5 }, R: { x: 34, y: -6, hand: 'flat' } }), at(1.2, { look: [.9, .5], head: { turn: .4 } })]),
+      voted: tr(2.9, [at(0, { y: 38, sq: .5 }), at(.16, O({ y: 17, sq: -.4 }, GLAD, UP), 'out'), ...[.4, .62, .84, 1.06, 1.28, 1.5].map((q, i) => at(q, O({ y: i & 1 ? 17 : 25, sq: i & 1 ? -.3 : .3, head: { rot: (i % 4 < 2 ? 1 : -1) * .1 } }, GLAD, UP), i & 1 ? 'out' : 'in')), at(2, O({ y: 24, R: { x: 36, y: -33, hand: 'thumb', bend: 1.1 } }, GLAD, { eye: 'wink' }), 'back'), at(2.9, O({ y: 27, head: { rot: -.1 }, lean: -2, R: { x: 35, y: -29, hand: 'thumb', bend: 1.1 } }, GLAD, { eye: 'wink' }))]) };
+    let done = false, fly = [], bits = [], emote = null, press = -9, last = K.clock(), dead = false; const A = K.actor(T => { const r = done ? DONE : IDLE; return r.f(T % r.len); });
+    const BC = ['#FF4F93', '#FFD23F', '#23C48A', '#8A5CF0', '#23A8F2'], SX = BX + 25;
+    function paint(){ const T = A.t; g.clearRect(0, 0, W, H); g.drawImage(bg, 0, 0); P.clear(); K.bear(P, A.pose(), bearX, E); if (emote && T > emote.t0 && T < emote.t0 + 1.3) Emote(P.dot, bearX + 34, 26, emote.k, T - emote.t0, 1); P.show(); g.drawImage(off, 0, 0);
+      const d = T - press < .09 ? 3 : T - press < .18 ? 1 : 0; box(g, BX, LID, d, true);
+      fly = fly.filter(f => T < f.t0 + f.len); fly.forEach(f => { const u = (T - f.t0) / f.len; if (u < 0 || !f.im.complete || !f.im.naturalWidth) return; let x, y;
+        if (f.in){ const v = Math.min(1, u / .8); x = bearX + 34 + (SX - bearX - 34) * v; y = 30 + (LID - 6 - 30) * v - 30 * Math.sin(v * Math.PI) + (u > .8 ? (u - .8) / .2 * 20 : 0); if (u >= .8 && !f.hit){ f.hit = 1; press = T; } }
+        else { x = SX + 46 * u; y = LID - 4 - 88 * u + 150 * u * u; }
+        g.save(); if (f.in ? u > .5 : u < .25){ g.beginPath(); g.rect(0, 0, W, LID + 5 + d); g.clip(); } g.drawImage(f.im, Math.round(x - 9), Math.round(y - 9)); g.restore(); });
+      box(g, BX, LID, d);
+      bits = bits.filter(b => T - b.t0 < 2.4); bits.forEach(b => { const u = T - b.t0; if (u < 0) return; const x = b.x + b.vx * u, y = b.y + b.vy * u + 62 * u * u; if (y > E + 12) return; px(g, INKC, x - 1, y - 1, 5, 4 + (Math.floor(u * 9 + b.k) & 1)); px(g, BC[b.k % 5], x, y, 3, 2 + (Math.floor(u * 9 + b.k) & 1)); }); }
+    const later = (a, e, when) => { if (REDUCE) return paint(); A.play(a); emote = e ? { k: e, t0: A.t + (when || .5) } : null; };
+    const me = { hello(){ later(ACT.hello, 'note', .5); }, no(){ later(ACT.no, 'dots', .2); }, oops(){ later(ACT.oops, 'dots', .8); }, send(){ later(ACT.send); }, calm(v){ done = v; if (REDUCE) paint(); },
+      put(o, full){ later(full ? ACT.full : ACT.put, full ? 'heart' : null, .7); if (!REDUCE) fly.push({ im: sprite(o), t0: A.t + .2, len: .52, in: 1 }); }, out(o){ later(ACT.out, 'bang', .1); if (!REDUCE) fly.push({ im: sprite(o), t0: A.t + .06, len: .8 }); },
+      voted(){ done = true; later(ACT.voted, 'heart', 1.9); if (REDUCE) return; press = A.t + .1; for (let i = 0; i < 34; i++) bits.push({ x: SX, y: LID, vx: (i * 47 % 90 - 45) * 1.5, vy: -52 - i * 31 % 58, k: i, t0: A.t + .12 + (i % 5) * .03 }); }, stop(){ dead = true; } };
+    if (REDUCE){ A.set(3); paint(); } else (function loop(){ if (dead || !cv.isConnected) return; const n = K.clock(), dt = Math.min(.13, n - last); last = n; if (!document.hidden){ A.step(dt); paint(); } setTimeout(loop, A.busy || fly.length || bits.length ? 33 : 70); })();
+    return me; }
+  function word(t){ const h = document.querySelector('.poll-st'); if (!h) return; document.querySelectorAll('.pop3').forEach(x => x.remove()); const e = document.createElement('div'); e.className = 'pop3 word'; e.textContent = t; const sh = $('pollSheet').getBoundingClientRect(), r = h.getBoundingClientRect();
+    if (r.bottom - sh.top < 90){ document.body.appendChild(e); O(e.style, { position: 'fixed', zIndex: 30, left: '50%', top: sh.top + 24 + 'px' }); } else { h.appendChild(e); O(e.style, { left: '50%', top: '26px' }); } setTimeout(() => e.remove(), 1000); }
+
+  /* ---------- the card on the first page ---------- */
+  function card(){
+    const p = cfg(); if (!p) return ''; const v = mine(), over = !p.open, win = over && p.results ? rank(p.results).filter(r => r.votes > 0).slice(0, p.top) : []; if (over && !win.length) return '';
+    const row = (list, n) => `<span class="pollc-row">${list.map((o, i) => `<span>${n ? `<i>${i + 1}</i>` : ''}${icon(o, 30)}</span>`).join('')}</span>`, inApp = win.length && win.every(r => (C.fruits || []).some(f => f.name === r.name && f.available));
+    const people = p.voters > 2 ? `โหวตแล้ว ${p.voters} คน` : '', t = over ? 'ผลโหวตออกแล้ว!' : v ? 'โหวตเรียบร้อย~' : p.title;
+    const s = over ? (inApp ? `Top ${win.length} มาอยู่ในแอปแล้ว` : `Top ${win.length} ได้ไปต่อรอบหน้า`) : v ? 'แตะดูคะแนน หรือเปลี่ยนใจได้' : `เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาอยู่ในแอป`;
+    return `<button class="pollc${v || over ? ' seen' : ''}" onclick="Poll.open()"><img class="pollc-art" src="${cardPic(win.length ? win.map(r => opt(r.name)) : v ? v.map(opt) : p.options)}" alt=""><span class="pollc-t"><b>${esc(t)}</b><small>${esc(s)}</small>${over ? row(win.map(r => opt(r.name)), 1) : v ? row(v.map(opt)) : people || p.until ? `<em>${esc([people, p.until ? 'ปิดโหวต ' + p.until : p.opens ? 'โหวตจบแล้วเปิดขายเลย' : ''].filter(Boolean).join(' · '))}</em>` : ''}</span><span class="pollc-go">${v || over ? 'ดูผล' : 'โหวต'}</span></button>`; }
+
+  /* ---------- the sheet ---------- */
+  function open(){ const p = cfg(); if (!p) return; const v = mine(); picks = (v || []).filter(n => p.options.some(o => o.name === n)); res = p.results || (v && load('greek_vote_res')) || null; busy = false; view = !p.open || v ? 'res' : 'pick'; if (view === 'res' && !res) res = [];
+    $('pollInner').innerHTML = `<div class="poll-st"><canvas class="poll-cv" aria-hidden="true"></canvas><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div><div id="pollBody"></div>`; body(); show('pollSheet'); if (S) S.stop(); S = scene(document.querySelector('.poll-cv')); S.calm(view === 'res'); S.hello(); if (view === 'res') refresh(); }
+  function body(){ const p = cfg(), b = $('pollBody'); if (!p || !b) return; b.innerHTML = view === 'pick' ? pickHTML(p) : resHTML(p); if (view === 'pick') sync(); else grow(); }
+  const pickHTML = p => `<h2 class="h poll-h">${esc(p.title)}</h2><div class="sub">เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาเป็นตัวเลือกในแอป${p.until || p.opens ? '<br>' + esc([p.until ? 'ปิดโหวต ' + p.until : '', p.opens ? 'โหวตจบแล้วเปิดให้สั่งเลย' : ''].filter(Boolean).join(' · ')) : ''}</div>
+    <div class="box poll-box"><h3><span>อยากกินอะไร~</span><small id="pollN" aria-live="polite"></small></h3><div class="fchips">${p.options.map((o, i) => `<button class="fchip" id="pv${i}" aria-pressed="false" onclick="Poll.tap(${i})">${icon(o, 36)}<span>${esc(o.name)}</span></button>`).join('')}</div></div>
+    <div class="err" id="pollErr" role="alert"></div><div class="sheet-bar"><button class="btn center" id="pollBtn" onclick="Poll.send()"><span></span></button></div>`;
+  function sync(){ const p = cfg(); if (!p || view !== 'pick') return; p.options.forEach((o, i) => { const e = $('pv' + i), on = picks.indexOf(o.name) >= 0; if (!e) return; e.classList.toggle('on', on); e.classList.toggle('nope', !on && picks.length >= p.pick); e.setAttribute('aria-pressed', on); });
+    $('pollN').textContent = picks.length ? `เลือกแล้ว ${picks.length} จาก ${p.pick}` : `เลือกได้ ${p.pick} อย่าง`; const b = $('pollBtn'); b.disabled = busy || !picks.length; b.firstElementChild.textContent = busy ? 'กำลังส่งโหวต…' : picks.length ? `ส่งโหวต · ${picks.length} อย่าง` : 'เลือกผลไม้ก่อนนะ'; }
+  function tap(i){ const p = cfg(), o = p && p.options[i]; if (!o || busy) return; $('pollErr').style.display = 'none'; const k = picks.indexOf(o.name);
+    if (k >= 0){ picks.splice(k, 1); act('out', o); } else if (picks.length >= p.pick){ act('no'); pxToast(`ครบ ${p.pick} อย่างแล้ว`, 'แตะอันที่เลือกไว้เพื่อเอาออกก่อนนะ'); return; } else { picks.push(o.name); const full = picks.length === p.pick; act('put', o, full); word(full ? 'PERFECT!' : ['NICE!', 'GREAT!', 'SUPER!'][(picks.length - 1) % 3]); } sync(); }
+  function send(){ const p = cfg(); if (!p || busy || !picks.length) return; busy = true; sync(); $('pollErr').style.display = 'none'; act('send');
+    call('vote', { device: deviceId(), poll: p.id, picks }).then(r => { busy = false; took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
+      .catch(e => { busy = false; const m = String(e && e.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').split('|'); if (!here()){ pxToast('โหวตยังไม่ถึงร้าน', 'เปิดการ์ดโหวตแล้วส่งอีกครั้งนะ'); return; } act('oops'); sync(); const x = $('pollErr'); if (x && view === 'pick'){ x.innerHTML = esc(e && e.lost ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต' : m[0]) + `<br>${esc(e && e.lost ? 'กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ' : m[1] || '')}`; x.style.display = 'block'; x.scrollIntoView({ block: 'nearest' }); }
+        if (e && !e.lost && /ปิดแล้ว|รอบใหม่|ไม่อยู่ในโหวต/.test(m[0])) refreshConfig().then(() => { if (sheetOpen !== 'pollSheet') return; const q = cfg(); if (!q) return; if (!q.open){ res = q.results; view = 'res'; body(); act('calm', true); } else { picks = []; const err = $('pollErr').innerHTML; body(); $('pollErr').innerHTML = err; $('pollErr').style.display = 'block'; } render(); }).catch(() => {}); }); }
+  const took = r => { if (!r || !cfg() || r.id !== cfg().id) return; if (r.results){ res = r.results; save('greek_vote_res', res); } cfg().voters = r.voters; if (!r.open && cfg().open){ cfg().open = false; cfg().results = r.results; } };
+  // the score as it is now (other people vote too)
+  function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id && r.id !== cfg().id) return refreshConfig().then(() => { render(); if (cfg()) open(); else closeSheets(); });
+      if (r.open && !r.mine){ forget(key); view = 'pick'; picks = []; body(); act('calm', false); return; } took(r); body(); render(); }).catch(() => { const e = $('pollLive'); if (e) e.textContent = 'อัปเดตคะแนนไม่ได้ตอนนี้'; }); }
+  const again = () => { const p = cfg(); if (!p || !p.open) return; view = 'pick'; picks = (mine() || []).slice(); act('calm', false); body(); $('pollSheet').scrollTop = 0; };
+  const resHTML = p => { const list = rank(res || []), max = Math.max(1, ...list.map(r => r.votes)), v = mine() || [], n = Math.min(p.top, list.filter(r => r.votes > 0).length);
+    return `<h2 class="h poll-h">${p.open ? 'คะแนนตอนนี้' : 'ผลโหวตผลไม้'}</h2><div class="sub"><span id="pollLive">${p.voters ? `โหวตแล้ว ${p.voters} คน` : res && res.length ? 'คะแนนจากลูกค้า' : 'กำลังโหลดคะแนน…'}</span>${p.open ? (p.until ? ' · ปิดโหวต ' + esc(p.until) : '') : ` · Top ${n} ได้ไปต่อ`}</div>
+    <div class="box poll-box"><ol class="poll-rank">${list.map((r, i) => `<li class="${i < n ? 'win' : ''}${v.indexOf(r.name) >= 0 ? ' me' : ''}">${i === n && n ? `<div class="poll-cut"><span>Top ${n} ได้ไปต่อ</span></div>` : ''}<div class="poll-r"><b class="poll-no">${i + 1}</b>${icon(opt(r.name), 36)}<div class="poll-m"><div class="poll-nm"><span>${esc(r.name)}</span>${v.indexOf(r.name) >= 0 ? '<i>คุณเลือก</i>' : ''}</div><div class="poll-bar"><s data-w="${Math.round(r.votes / max * 100)}"></s></div></div><b class="poll-v">${r.votes}</b></div></li>`).join('')}</ol></div>
+    <div class="sheet-bar poll-end">${p.open ? `<button class="btn soft center" onclick="Poll.again()"><span>เปลี่ยนใจ โหวตใหม่</span></button>` : `<button class="btn center" onclick="closeSheets()"><span>${C.open ? 'ไปเลือกเมนูกัน~' : 'กลับหน้าเมนู'}</span></button>`}</div>`; };
+  const grow = () => { const go = () => document.querySelectorAll('.poll-bar s').forEach(s => s.style.width = s.dataset.w + '%'); if (REDUCE) go(); else setTimeout(go, 60); };
+  const stop = () => { if (S) S.stop(); S = null; };
+
+  /* ---------- UAT only: a pretend shop ---------- */
+  const NAMES = ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'องุ่นแดง', 'แอปเปิ้ลแดงฟูจิ', 'สตรอว์เบอร์รี่', 'กีวี่', 'มะม่วง', 'เมล่อน', 'ส้ม', 'กล้วยหอม'], BASE = [11, 13, 6, 5, 16, 8, 12, 4, 3, 7], USUAL = ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง'];
+  const uat = () => load('uat_poll') || { mode: 'off', id: 'UAT1', n: 1, use: false }, uatScore = () => { const v = load('uat_poll_mine') || []; return NAMES.map((name, i) => ({ name, votes: BASE[i] + (v.indexOf(name) >= 0 ? 1 : 0) })); }, people = () => 23 + (load('uat_poll_mine') ? 1 : 0);
+  function demoCfg(){ const u = uat(); return u.mode === 'off' ? null : { id: u.id, open: u.mode === 'open', title: 'โหวตผลไม้รอบหน้า', pick: 4, top: 4, until: u.mode === 'open' ? 'คืนนี้ 20:00' : '', opens: u.mode === 'open', voters: people(), options: NAMES.map(name => ({ name })), results: u.mode === 'open' ? null : uatScore() }; }
+  function demo(fn, arg){ const u = uat(); if (fn === 'vote'){ if (u.mode !== 'open') throw new Error('โหวตรอบนี้ปิดแล้ว|รอดูผลในแอปได้เลยนะ'); save('uat_poll_mine', arg.picks); } const v = load('uat_poll_mine'); if (load('uat_net') === 'vote'){ save('uat_net', ''); throw lostErr('เชื่อมต่อไม่ได้'); }
+    return { id: u.id, open: u.mode === 'open', voters: people(), mine: v, results: v || u.mode !== 'open' ? uatScore() : null }; }
+  // the buttons of the UAT panel: open (a new poll) / result / use the winners / off
+  function uatDo(k){ const u = uat(); if (k === 'open'){ u.n++; u.id = 'UAT' + u.n; u.mode = 'open'; u.use = false; forget('uat_poll_mine'); } else if (k === 'use'){ u.mode = 'result'; u.use = true; } else { u.mode = k; u.use = false; } save('uat_poll', u); demoFruits(); C.poll = demoCfg(); C.fruits = DEMO_CONFIG.fruits; C.open = DEMO_CONFIG.open; C.closedMsg = DEMO_CONFIG.closedMsg; cleanConfig(C); uatSet({ open: false }); if (k === 'use') pxToast('โหวตจบแล้ว ร้านเปิดเองเลย~', 'Top 4 ไปอยู่ในแท็บ Fruits และเป็นตัวเลือกในแอปแล้ว'); }
+  function demoFruits(){ const u = uat(), names = u.use ? rank(uatScore()).slice(0, 4).map(r => r.name) : USUAL; if (DEMO_CONFIG.fruits.map(f => f.name).join() !== names.join()) DEMO_CONFIG.fruits = names.map(name => ({ name, available: true })); if (u.mode === 'open') DEMO_CONFIG.held = true; else if (DEMO_CONFIG.held || u.use){ DEMO_CONFIG.held = false; DEMO_CONFIG.open = true; DEMO_CONFIG.closedMsg = ''; } }
+  const uatHTML = () => { const u = uat(), b = (k, t, on) => `<button class="mini ${on ? 'pink' : ''}" onclick="Poll.uatDo('${k}')">${t}</button>`; return `<div class="sub" style="font-size:12px;margin:8px 0 4px">โหวตผลไม้ (แทนเมนูในชีทของร้าน)</div><div class="uat-days">${b('open', '1. เปิดโหวต (หยุดรับออเดอร์)', u.mode === 'open')}${b('use', '2. ถึงเวลาโหวตจบ', u.mode === 'result')}${b('off', 'ซ่อนโหวต', u.mode === 'off')}</div>`; };
+  return { voting, wait, card, open, tap, send, again, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
 })();
 
 /* ---------- data ---------- */
@@ -2094,7 +2251,7 @@ function call(fn, arg){
     if (IS_GAS) return google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](arg);
     if (window.GREEK_LIVE && !API_URL) return reject(new Error('หน้านี้ยังไม่ได้ต่อกับร้าน ทักร้านได้เลยนะ'));      // the real page must never fall back to pretend orders
     if (API_URL){
-      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel'}[fn];
+      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel', vote:'vote', pollState:'poll'}[fn];
       const body = fn === 'submitOrder' ? {action, order: arg} : Object.assign({action}, arg || {});
       fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow'})
         .then(r => r.text().then(t => {
@@ -2115,7 +2272,8 @@ function call(fn, arg){
     setTimeout(() => { // demo
       if (fn === 'getConfig'){ const d = demoLoadDelay();
         if (d === 'fail') { setTimeout(() => reject(new Error('เชื่อมต่อไม่ได้ (UAT จำลอง)')), 1500); return; }
-        setTimeout(() => resolve(DEMO_CONFIG), d); return; }
+        setTimeout(() => { Poll.demoFruits(); resolve(Object.assign(DEMO_CONFIG, { poll: Poll.demoCfg() })); }, d); return; }
+      else if (fn === 'vote' || fn === 'pollState') { try { resolve(Poll.demo(fn, arg)); } catch (e) { reject(e); } return; }
       else if (fn === 'submitOrder') { const seen = load('demo_rid') || {}, net = load('uat_net');
         if (arg.check) return resolve(seen[arg.rid] || { found: false });
         let res = arg.rid && seen[arg.rid];
@@ -2151,6 +2309,7 @@ function cleanConfig(c){
     .map(z => ({ id: String(z.id), name: String(z.name || z.id).slice(0, 20), price: Number(z.price) })) : []; });
   c.rounds = (c.rounds || []).map(String);
   c.hidden = c.hidden ? String(c.hidden).slice(0, 60) : '';
+  c.poll = Poll.clean(c.poll); if (Poll.voting(c)){ c.open = false; c.closedMsg = Poll.wait(c.poll); }      // no orders while people vote
   c.pickup = !!c.pickup; c.rid = !!c.rid; c.pickupInfo = String(c.pickupInfo || '').slice(0, 120);
   c.stamp = c.stamp && Number(c.stamp.goal) > 0 ? { goal: Math.min(50, Math.round(Number(c.stamp.goal))), reward: String(c.stamp.reward || 'ของรางวัล').slice(0, 40) } : null;
   return c;
@@ -2239,8 +2398,8 @@ function describe(it){
   if (it.reward) parts.push('🎁 Scoop ฟรี (ใช้สิทธิ์)');
   if (m.fruitPick > 0){
     const miss = availFruits().map(f => f.name).filter(f => it.fruits.indexOf(f) < 0);
-    const has = it.fruits.filter(f => soldOut(it).indexOf(f) < 0); parts.push(has.length ? has.join(' · ') : 'ยังไม่ได้เลือกผลไม้');
-    if (it.fruits.length && miss.length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
+    const has = it.fruits.filter(f => soldOut(it).indexOf(f) < 0); if (has.length || !it.fruits.length) parts.push(has.length ? has.join(' · ') : 'ยังไม่ได้เลือกผลไม้');      // all of them gone: the red line below says so
+    if (has.length && miss.length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
   }
   Object.keys(it.addons).forEach(id => { const a = addonOf(id), n = it.addons[id]; if (!a || !n) return;
     parts.push(a.type === 'count' ? '+' + n + ' scoop' : '+' + a.name); });
@@ -2290,7 +2449,7 @@ const FRUIT_KINDS = [
   [/มะม่วง|mango/i,            {shape:'cube',  color:'#FFB81F'}],
   [/สับปะรด|pineapple/i,       {shape:'cube',  color:'#FFE03A'}],
   [/แตงโม|watermelon/i,        {shape:'cube',  color:'#FF5468'}],
-  [/เมลอน|melon|แคนตาลูป/i,    {shape:'cube',  color:'#B4EC6E'}],
+  [/เมล่?อน|melon|แคนตาลูป/i,    {shape:'cube',  color:'#B4EC6E'}],
   [/มะละกอ|papaya/i,           {shape:'cube',  color:'#FF9A52'}],
   [/พีช|peach/i,               {shape:'cube',  color:'#FFB894'}],
   [/แอปเปิ้ล|แอปเปิล|apple/i,   {shape:'apple', color:'#F0243F'}],
@@ -2371,6 +2530,7 @@ function uatPanel(){
       <div class="uat-days">${C.rounds.map(r => `<button class="mini ${(st.days || []).indexOf(r) >= 0 ? 'pink' : ''}" onclick="uatDay(${C.rounds.indexOf(r)})">${esc(r)}</button>`).join('')}</div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">ลองเหตุการณ์จริง</div>
       <div class="uat-days"><button class="mini ${C.open ? '' : 'pink'}" onclick="uatShop()">${C.open ? 'ปิดร้าน' : 'เปิดร้าน'}</button><button class="mini ${soldOutNow() ? 'pink' : ''}" onclick="uatFruit()">องุ่นแดง${soldOutNow() ? 'มีแล้ว' : 'หมด'}</button><button class="mini" onclick="uatNet('order')">เน็ตหลุดตอนกดสั่ง</button><button class="mini" onclick="uatNet('order3')">เน็ตหลุดยาวตอนสั่ง</button><button class="mini" onclick="uatNet('slip')">เน็ตหลุดตอนส่งสลิป</button></div>
+      ${Poll.uatHTML()}
       <div class="sub" style="font-size:12px;margin:8px 0 4px">โหมดมืด: ${esc(Night.info())}</div>
       <div class="uat-days"><button class="mini" onclick="Night.toggle()">${Night.on() ? 'ใช้ชุดสีปกติ' : 'ลองชุดสีกลางคืน'}</button></div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · ลูกค้าสั่งครั้งที่</div>
@@ -2413,13 +2573,14 @@ function render(){
       ${star.html}
     </section>
     <div class="page">
-    <h2 class="hello">${!C.open && !C.checking ? 'ดูเมนูก่อนได้น้า~' : xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h2>
+    <h2 class="hello">${Poll.voting() ? 'มาโหวตผลไม้กันก่อน~' : !C.open && !C.checking ? 'ดูเมนูก่อนได้น้า~' : xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h2>
     ${promoDaysLive().length ? `<div class="promo"><span class="promo-pct">-${C.promo.pct}%</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div></div>` : ''}
     ${IS_GAS || API_URL ? '' : '<div class="demo">โหมดตัวอย่าง (ยังไม่ต่อ Google Sheet)</div>'}
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
     ${(u => !u.length ? '' : u.length > 1 ? `<button class="banner" onclick="openHistory()">${ICON.qr}<span>มี ${u.length} ออเดอร์ยังไม่ได้แนบสลิป</span><b class="go">ดูเลย</b></button>`
       : `<button class="banner" onclick="resumePay('${u[0].orderId}')">${ICON.qr}<span>ออเดอร์ ${esc(u[0].orderId)} เหลือแนบสลิปอีกขั้นเดียว~</span><b class="go">ไปแนบ</b></button>`)(unpaid())}
     ${pickupBanner()}
+    ${Poll.card()}
     ${installCard()}
     ${history_().length ? `<div class="hist-row">${C.open && !cart.length ? `<button class="hist-btn again" onclick="reorder(0)"><span>สั่งแบบเดิม<small>${esc(lastTxt())}</small></span></button>` : ''}<button class="hist-btn" onclick="openHistory()">${ICON.receipt}<span>ออเดอร์ของฉัน</span><em>${history_().length}</em></button></div>` : ''}
     ${stampCard()}
@@ -2438,7 +2599,7 @@ function render(){
   Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
-  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : 'ร้านปิดรับอยู่'}</span>`;
+  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : (Poll.voting() ? 'กำลังโหวตผลไม้' : 'ร้านปิดรับอยู่')}</span>`;
 }
 // what "the same again" is, in a few words
 const lastTxt = () => ((history_()[0] || {}).items || []).map(it => (menuOf(it.menuId) || { name: '' }).name + (it.qty > 1 ? ' ×' + it.qty : '')).filter(Boolean).join(', ');
@@ -2492,7 +2653,7 @@ function openItem(menuId, idx){
     <div class="title-row"><h2 class="h">${esc(m.name)}</h2><div class="prs" id="titlePrice"></div></div>
     <div id="saleHint"></div>
     ${m.desc ? `<div class="sub">${esc(m.desc)}</div>` : ''}
-    ${C.open ? '' : `<div class="closed" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
     ${sizeBox}
     ${fruitsBox}
     ${addonsFor(m).length ? `<div class="box" id="addonBox" style="padding-top:6px;padding-bottom:6px">${rewardRow(m)}${addons}</div>` : ''}
@@ -2550,7 +2711,7 @@ function refreshItem(){
   const needFruit = m.fruitPick > 0 && !draft.fruits.length;
   const needDay = C.rounds.length && !okRound(draft.round);
   $('addBtn').classList.toggle('dim', needSize || needFruit || needDay || !C.open);
-  if (!C.open){ $('addLbl').textContent = C.checking ? CHECKING_MSG : 'ร้านปิดรับอยู่ · ดูได้อย่างเดียว'; need('fruitBox', false); need('dayBox', false); need('sizeBox', false); return; }
+  if (!C.open){ $('addLbl').textContent = C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับอยู่ · ดูได้อย่างเดียว'); need('fruitBox', false); need('dayBox', false); need('sizeBox', false); return; }
   need('sizeBox', needSize); need('fruitBox', needFruit); need('dayBox', needDay);
   $('addLbl').textContent = needSize ? 'เลือกขนาดก่อนนะ' : needFruit ? 'เลือกผลไม้ก่อนนะ' : needDay ? 'เลือกวันรับก่อนนะ' : editIndex >= 0 ? 'บันทึก' : multi ? `ใส่ตะกร้า · ${draft.days.length} วัน ${cupsAll} ถ้วย` : draft.round ? 'ใส่ตะกร้า · ' + roundLabel(draft.round) : 'ใส่ตะกร้า';
 }
@@ -2661,7 +2822,7 @@ function renderCart(){
           <div class="pr">${baht(linePrice(it))}${isPromoDay(it.round) ? `<span class="saletag" style="display:block;margin-top:4px">-${C.promo.pct}%</span>` : ''}</div></div>`; };
   $('cartInner').innerHTML = `
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับไปเลือกเมนู</span></button></div>
-    ${C.open ? '' : `<div class="closed">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ตะกร้าของคุณ</h2><div class="sub" style="font-size:13px">${cupCount()} ถ้วย · แตะ "แก้ไข" เพื่อเปลี่ยนผลไม้ จำนวน หรือวันรับ</div>
     ${groups.map(g => `<div class="box" style="padding-top:10px">
       <div class="dayhead">${g.r ? `${esc(roundLabel(g.r))}${isPromoDay(g.r) ? ` <span class="saletag">SALE -${C.promo.pct}%</span>` : ''}` : '<span style="color:var(--danger)">รับวันไหนดี?</span>'}
@@ -2688,7 +2849,7 @@ function renderCart(){
       <div class="total" style="margin-top:14px"><span style="font-weight:600;font-size:17px">ยอดรวม</span><b>${baht(foodTotal())}</b></div>
     </div>
     <div class="err" id="err" role="alert"></div>
-    <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : 'ร้านปิดรับออเดอร์อยู่'}</span><span>${baht(foodTotal())}</span></button></div>`;
+    <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับออเดอร์อยู่')}</span><span>${baht(foodTotal())}</span></button></div>`;
   FullCup.fill($('cartInner'));
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
@@ -2739,7 +2900,8 @@ function submit(){
       co.lost = 1; save('greek_checkout', co); if (!C.rid || n >= 2) throw e;
       say('สัญญาณหลุด กำลังลองให้อีกครั้ง…'); return new Promise(ok => setTimeout(ok, n ? 5000 : 2000)).then(() => send(n + 1)); });
     return send(0).then(res => adoptOrder(res, co));
-  }).catch(e => { renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' }); });
+  }).catch(e => { renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' });
+    if (!(e && e.lost)) refreshConfig().then(() => { if (sheetOpen === 'cartSheet' && !C.open){ renderCart(); $('cartSheet').scrollTop = 0; } }).catch(() => {}); });      // refused because the shop closed (or a vote began) meanwhile: say so on the page too
 }
 /* One checkout = one number (rid), kept on the phone until the shop has answered. The shop remembers it and gives the same order back,
    so pressing again after a lost connection never makes a second order.  C.rid = the shop's backend knows about these numbers. */
@@ -3214,7 +3376,7 @@ function show(id){
   const had = !!sheetOpen; sheetOpen = id; document.body.classList.add('sheet-on');
   try { history[had ? 'replaceState' : 'pushState']({sheet: id}, ''); } catch(e){}
 }
-function hideSheets(){ Stage.stop(); ['itemSheet','cartSheet','histSheet'].forEach(id => $(id).classList.remove('show')); $('overlay').classList.remove('show'); document.body.classList.remove('sheet-on'); sheetOpen = null; unlockPage(); liveSoon(); }
+function hideSheets(){ Stage.stop(); ['itemSheet','cartSheet','histSheet','pollSheet'].forEach(id => $(id).classList.remove('show')); Poll.stop(); $('overlay').classList.remove('show'); document.body.classList.remove('sheet-on'); sheetOpen = null; unlockPage(); liveSoon(); }
 function closeSheets(opts){
   const toCart = sheetOpen === 'itemSheet' && editIndex >= 0 && !(opts && opts.stay);
   hideSheets();
@@ -3569,6 +3731,7 @@ function liveState(){
   if (sheetOpen === 'itemSheet' && draft) return { s: 'item', d: (menuOf(draft.menuId) || {}).name || '', c: cupCount(), t: foodTotal() };
   if (sheetOpen === 'cartSheet') return { s: 'cart', d: '', c: cupCount(), t: foodTotal() };
   if (sheetOpen === 'histSheet') return { s: 'history', d: '', c: 0, t: 0 };
+  if (sheetOpen === 'pollSheet') return { s: 'poll', d: '', c: cupCount(), t: foodTotal() };
   if (done) { const p = load('greek_pending'), h = history_()[0] || {};
     return p ? { s: 'pay', d: p.orderId, c: p.cups || 0, t: p.total || 0 } : { s: 'done', d: h.orderId || '', c: h.cups || 0, t: h.total || 0 }; }
   return { s: 'home', d: '', c: cupCount(), t: foodTotal() };

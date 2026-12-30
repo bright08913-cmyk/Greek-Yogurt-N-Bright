@@ -9,6 +9,7 @@
  *   Orders     แท็บเดียวดูได้ครบ: 1 แถว = 1 รายการในตะกร้า (เมนู ผลไม้ add-on จำนวน วันรับ จ่ายเงิน สลิป สถานะ)
  *   Orders Archive  ออเดอร์สัปดาห์ก่อนๆ (เมนู 🥣 Greek Shop → เก็บออเดอร์) ลูกค้ายังเห็นในประวัติเหมือนเดิม
  *   Costs      จดต้นทุน + สรุปกำไรรายสัปดาห์
+ *   Poll / Poll Votes  โหวตผลไม้: รายชื่อที่ให้ลูกค้าโหวต + คะแนน / ใครโหวตอะไร (1 เครื่อง = 1 แถว)
  *   Summary    สรุปต่อรอบ: จำนวนแต่ละเมนู, ผลไม้ที่ต้องเตรียม, ยอดเงิน จ่ายแล้ว/ค้าง
  */
 
@@ -68,6 +69,8 @@ function doPost(e) {
     if (body.action === 'livelog') return json_({ ok: true, data: liveLog_(body) });
     if (body.action === 'history') return json_({ ok: true, data: myOrders(body) });
     if (body.action === 'cancel') return json_({ ok: true, data: cancelOrder(body) });
+    if (body.action === 'vote') return json_({ ok: true, data: pollVote_(body) });
+    if (body.action === 'poll') return json_({ ok: true, data: pollState_(body) });
     throw new Error('unknown action');
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -97,6 +100,11 @@ function onOpen() {
     .addItem('🎄 ธีมคริสต์มาส: เปิด / ปิด', 'toggleXmas')
     .addItem('❓ แถบ NEW MENU (Coming soon): เปิด / ปิด', 'toggleHidden')
     .addItem('🔁 ตรวจสลิปที่ "รอร้านตรวจ" อีกครั้งตอนนี้', 'recheckSlipsNow')
+    .addSeparator()
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('🗳️ โหวตผลไม้')
+      .addItem('▶️ เปิดโหวตรอบใหม่', 'pollOpen')
+      .addItem('🏆 จบโหวตตอนนี้เลย (ใส่แท็บ Fruits + เปิดขาย)', 'pollClose')
+      .addItem('🙈 ซ่อนการ์ดโหวตในแอป', 'pollHide'))
     .addSeparator()
     .addItem('📅 เรียงตามวันรับ', 'sortByPickupDay')
     .addItem('🕒 เรียงตามเวลาสั่ง', 'sortByOrderTime')
@@ -274,7 +282,8 @@ function currentWeek_() {
 
 /** ส่งเมนู/ราคา/ตัวเลือกให้หน้าแอป */
 function getConfig() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = SpreadsheetApp.getActive(); let s = settings_();
+  try { if (pollDue_(s)) s = settings_(); } catch (e) { console.error('poll: ' + e); }      // เวลาโหวตหมดแล้ว: สรุปผล เปลี่ยนผลไม้ เปิดร้าน ก่อนส่งข้อมูลให้แอป
   const menu = rows_(ss.getSheetByName(SH.MENU)).filter(r => isOn_(r[6])).map(r => ({
     id: String(r[0]), name: String(r[1]), price: Number(r[2]) || 0, fullPrice: Number(r[2]) || 0,
     fruitPick: Number(r[3]) || 0, desc: String(r[4] || ''), emoji: String(r[5] || '🥣'),
@@ -291,7 +300,6 @@ function getConfig() {
     name: String(r[0]), emoji: String(r[1] || ''), available: isOn_(r[2]),
     shape: String(r[3] || ''), color: /^#[0-9a-f]{6}$/i.test(String(r[4] || '').trim()) ? String(r[4]).trim() : ''
   }));
-  const s = settings_();
   // รอบรับ: อ่านจากแท็บ Rounds (เฉพาะที่ติ๊ก "เปิดรับ"); ถ้าไม่มีแท็บนี้ ใช้ Settings แบบเดิม
   const roundSh = ss.getSheetByName(SH.ROUND);
   const roundRows = roundSh ? rows_(roundSh).filter(r => isOn_(r[1])) : null;
@@ -300,12 +308,15 @@ function getConfig() {
   const rounds = roundRows ? roundRows.map(r => roundName(r[0])) : list_(s.pickup_rounds);
   const roundNotes = {};
   if (roundRows) roundRows.forEach(r => { if (r[2]) roundNotes[roundName(r[0])] = String(r[2]); });
+  // โหวตผลไม้ (ปิดอยู่ = null) พังก็ไม่ทำให้ร้านเปิดไม่ได้ · ระหว่างโหวตสั่งไม่ได้เสมอ ต่อให้ order_open ติ๊กอยู่
+  let poll = null; try { poll = pollCfg_(s); } catch (e) { console.error('poll: ' + e); }
+  const voting = !!poll && poll.open;
   return {
     shopName: s.shop_name || 'Greek Yogurt',
     promo: promo_(s, rounds),
-    open: isOn_(s.order_open) && (!roundRows || roundRows.length > 0) && (!rounds.length || rounds.some(r => !isPastDay_(r, cutoffMin_(s.same_day_cutoff)))),
+    open: !voting && isOn_(s.order_open) && (!roundRows || roundRows.length > 0) && (!rounds.length || rounds.some(r => !isPastDay_(r, cutoffMin_(s.same_day_cutoff)))),
     sameDayCutoff: cutoffMin_(s.same_day_cutoff) === null ? '' : hhmm_(cutoffMin_(s.same_day_cutoff)),  // ไม่มีรอบเปิด / ผ่านไปหมดแล้ว = ปิดรับ
-    closedMsg: s.closed_message || 'ตอนนี้ปิดรับออเดอร์ชั่วคราว',
+    closedMsg: voting ? 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (poll.opens ? ' โหวตจบแล้วเปิดให้สั่งเลย' : '') : s.closed_message || 'ตอนนี้ปิดรับออเดอร์ชั่วคราว',
     rounds, roundNotes,
     delivery: list_(s.delivery_options).map(x => {
       const [name, fee] = x.split(':');
@@ -327,6 +338,7 @@ function getConfig() {
     rid: true,                                                              // บอกแอปว่ากดสั่งซ้ำได้โดยไม่เกิดออเดอร์ซ้ำ
     pickupInfo: String(s.pickup_info || '').trim().slice(0, 120),            // จุดรับ/เวลา โชว์หลังสั่งและในการ์ดวันรับ (ว่าง = ไม่โชว์)
     lineGroupUrl: /^https:\/\/(line\.me|lin\.ee)\//.test(String(s.line_group_url || '').trim()) ? String(s.line_group_url).trim() : '',
+    poll,
     menu, addons, fruits
   };
 }
@@ -547,7 +559,7 @@ function cancelOrder(req) {
 
 /* ---------------- Live: ใครกำลังเปิดแอปอยู่ (หน้า /live/ ของเจ้าของร้าน) ----------------
  * แอปส่งสัญญาณสั้นๆ ตอนเปลี่ยนหน้า + ทุก 30 วิ → เก็บในหน่วยความจำชั่วคราว (CacheService) ไม่ลงชีต หายเองใน ~2 นาที */
-const LIVE_SCREENS = ['home', 'item', 'cart', 'pay', 'done', 'history'];
+const LIVE_SCREENS = ['home', 'item', 'cart', 'pay', 'done', 'history', 'poll'];
 function livePing_(b) {
   const id = String(b.device || '');
   if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return {};
@@ -787,7 +799,7 @@ function easySlipKey_() {
 }
 function propNames_() {
   return Object.keys(PropertiesService.getScriptProperties().getProperties())
-    .filter(k => !/^(SLIP_|DEV_|RID_|RC_|HOUR_COUNT|ORDER_SEQ|LIVE_|SLIP_FOLDER_ID)/.test(k));
+    .filter(k => !/^(SLIP_|DEV_|RID_|RC_|POLL_|HOUR_COUNT|ORDER_SEQ|LIVE_|SLIP_FOLDER_ID)/.test(k));
 }
 function verifySlip_(req, bytes, mime, base, total, orderTime, recheck) {
   const key = easySlipKey_();
@@ -932,13 +944,13 @@ function alertTo_() {
 function sendAlert_(event, subject, html, inlineImages) {
   try {
     const s = settings_(), ev = String(s.notify_events || '').toLowerCase().trim();
-    if (ev === 'off' || (ev && ev.split(/[\s,]+/).indexOf(event) < 0)) return;
+    if (ev === 'off' || (event !== 'poll' && ev && ev.split(/[\s,]+/).indexOf(event) < 0)) return;
     const to = alertTo_(); if (!to) return;
-    const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(SH.ORD);
+    const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(event === 'poll' ? SH.FRUIT : SH.ORD);
     const link = ss.getUrl() + '#gid=' + sh.getSheetId();
     MailApp.sendEmail({ to, subject, name: 'Bright Greek', inlineImages: inlineImages || {}, htmlBody:
       '<div style="font-family:sans-serif;font-size:15px;color:#3B2A40;max-width:520px">' + html +
-      '<p style="margin-top:18px"><a href="' + link + '" style="background:#FF8FAB;color:#3B2A40;padding:10px 16px;text-decoration:none;font-weight:bold;border:2px solid #3B2A40">เปิดแท็บ Orders</a></p></div>' });
+      '<p style="margin-top:18px"><a href="' + link + '" style="background:#FF8FAB;color:#3B2A40;padding:10px 16px;text-decoration:none;font-weight:bold;border:2px solid #3B2A40">เปิดแท็บ ' + (event === 'poll' ? 'Fruits' : 'Orders') + '</a></p></div>' });
   } catch (err) {
     console.error('alert failed: ' + err);      // แจ้งเตือนพลาดไม่ทำให้ออเดอร์พัง
   }
@@ -1445,6 +1457,176 @@ function rewardsLeft_(cfg, proof) {
 }
 
 
+/* ---------------- โหวตผลไม้ ----------------
+ * แท็บ Poll = ผลไม้ที่ให้โหวต (ติ๊ก "ให้โหวต") + คะแนน · แท็บ Poll Votes = 1 เครื่อง 1 แถวต่อรอบ เปลี่ยนใจได้จนกว่าจะปิด
+ * Settings: poll (open = เปิดโหวต · result = โชว์ผล · ว่าง = ไม่โชว์), poll_title, poll_pick, poll_top, poll_until, poll_open_shop
+ * เปิดจากเมนู 🥣 Greek Shop → 🗳️ โหวตผลไม้ · พอถึงเวลา poll_until (หรือกดจบเอง) ระบบทำต่อให้เลย:
+ *   อันดับต้นๆ → แท็บ Fruits (ขึ้นบนสุด ติ๊ก "มีของ") → เปิดรับออเดอร์ (ถ้าแท็บ Rounds มีวันรับที่ยังไม่ผ่าน) → อีเมลบอกร้าน */
+const POLL_SH = 'Poll', VOTE_SH = 'Poll Votes', VOTE_SEP = ' / ', POLL_MAX_VOTERS = 1000, POLL_MAX_HOUR = 200;
+const POLL_HEAD = ['ผลไม้', 'อีโมจิ', 'ให้โหวต', 'คะแนน (นับเอง)', 'รูปทรง (ไม่บังคับ)', 'สี เช่น #FF7A8A (ไม่บังคับ)'];
+const VOTE_HEAD = ['โหวตเมื่อ', 'เครื่อง', 'เลือก', 'รอบโหวต'];
+const POLL_START = [['บลูเบอร์รี่', '🫐'], ['องุ่นไชน์มัสแคท', '🍏'], ['องุ่นแดง', '🍇'], ['แอปเปิ้ลแดงฟูจิ', '🍎'], ['สตรอว์เบอร์รี่', '🍓'], ['กีวี่', '🥝'], ['มะม่วง', '🥭'], ['เมล่อน', '🍈'], ['ส้ม', '🍊'], ['กล้วยหอม', '🍌']];
+const pollKey_ = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/\//g, '-').trim().slice(0, 40);
+const FRUIT_SHAPES = ['อัตโนมัติ', 'ลูกกลม', 'แว่น', 'ชิ้นเต๋า', 'เบอร์รี่'];
+// every ticked fruit, in the order of the sheet
+function pollOptions_() {
+  const seen = {};
+  return rows_(SpreadsheetApp.getActive().getSheetByName(POLL_SH)).filter(r => isOn_(r[2])).map(r => ({
+    name: pollKey_(r[0]), emoji: String(r[1] || ''), votes: Number(r[3]) || 0,
+    shape: FRUIT_SHAPES.indexOf(String(r[4])) > 0 ? String(r[4]) : '', color: /^#[0-9a-f]{6}$/i.test(String(r[5] || '').trim()) ? String(r[5]).trim() : '' }))
+    .filter(o => o.name && !seen[o.name] && (seen[o.name] = 1)).slice(0, 24);
+}
+// "2 Jan 20:00" (or a real date in the cell) → { key: 202701022000, text } · unreadable = no end
+function pollEnd_(v) {
+  if (v === '' || v === undefined || v === null) return null;
+  const tz = v instanceof Date ? SpreadsheetApp.getActive().getSpreadsheetTimeZone() : 'Asia/Bangkok', two = n => ('0' + n).slice(-2);
+  if (v instanceof Date) { if (Date.now() - v.getTime() > 183 * 864e5) { v = new Date(v.getTime()); v.setFullYear(v.getFullYear() + 1); }      // "2 Jan" typed in December: Sheets takes it as last January
+    const hm = Utilities.formatDate(v, tz, 'HH:mm'); return { key: Number(Utilities.formatDate(v, tz, 'yyyyMMdd') + (hm === '00:00' ? '2359' : hm.replace(':', ''))), text: Utilities.formatDate(v, tz, 'd MMM') + (hm === '00:00' ? '' : ' ' + hm) }; }
+  const t = String(v).trim(), d = dayDate_(t), m = t.match(/(\d{1,2})[:.](\d{2})/); if (!d) return null;
+  return { key: Number(d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + (m ? two(Math.min(23, +m[1])) + m[2] : '2359')), text: t.slice(0, 24) };
+}
+const pollNow_ = () => { const d = new Date(Date.now()); return Number(Utilities.formatDate(d, 'Asia/Bangkok', 'yyyyMMdd') + Utilities.formatDate(d, 'Asia/Bangkok', 'HH:mm').replace(':', '')); };
+// what the app needs; null = no poll to show
+function pollCfg_(s) {
+  const mode = String(s.poll || '').trim().toLowerCase(); if (mode !== 'open' && mode !== 'result') return null;
+  const options = pollOptions_(); if (options.length < 2) return null;
+  const props = PropertiesService.getScriptProperties(); let id = props.getProperty('POLL_ID');
+  if (!id) { id = 'P' + pollNow_(); props.setProperty('POLL_ID', id); }              // somebody typed "open" in the sheet instead of using the menu
+  const end = pollEnd_(s.poll_until), open = mode === 'open' && !(end && pollNow_() >= end.key), n = (v, d) => Math.min(options.length, Math.max(1, limit_(v, d)));
+  return { id, open, title: String(s.poll_title || '').trim().slice(0, 40) || 'โหวตผลไม้รอบหน้า', pick: n(s.poll_pick, 4), top: n(s.poll_top, 4), until: open && end ? end.text : '', voters: Number(props.getProperty('POLL_N')) || 0,
+    opens: open && pollWillOpen_(s),                       // บอกลูกค้าได้ว่า "โหวตจบแล้วเปิดให้สั่งเลย"
+    options: options.map(o => ({ name: o.name, emoji: o.emoji, shape: o.shape, color: o.color })), results: open ? null : options.map(o => ({ name: o.name, votes: o.votes })) };
+}
+const pollDev_ = id => { id = String(id || ''); if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) throw new Error('แอปเวอร์ชันเก่า ปิดแล้วเปิดใหม่ (หรือรีเฟรช) แล้วโหวตอีกครั้งนะ'); return '#' + id.slice(-12); };      // the # keeps Sheets from reading an id as a number
+const pollRows_ = id => (sh => sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [])(SpreadsheetApp.getActive().getSheetByName(VOTE_SH)).map((r, i) => ({ row: i + 2, dev: String(r[1]), picks: String(r[2]).split(VOTE_SEP), id: String(r[3]) })).filter(x => x.id === id);
+// one phone = one vote per poll; sending again replaces it, so a lost reply can never count twice
+function pollVote_(b) {
+  const dev = pollDev_(b.device), picks = (Array.isArray(b.picks) ? b.picks : []).map(String).filter((x, i, a) => a.indexOf(x) === i);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const p = pollCfg_(settings_()); if (!p || !p.open) throw new Error('โหวตรอบนี้ปิดแล้ว|รอดูผลในแอปได้เลยนะ');
+    if (String(b.poll || '') !== p.id) throw new Error('ร้านเปิดโหวตรอบใหม่แล้ว|ปิดแอปแล้วเปิดใหม่ แล้วโหวตอีกครั้งนะ');
+    const names = p.options.map(o => o.name), gone = picks.filter(x => names.indexOf(x) < 0);
+    if (gone.length) throw new Error('ผลไม้บางอย่างไม่อยู่ในโหวตแล้ว|ปิดแอปแล้วเปิดใหม่ แล้วเลือกอีกครั้งนะ');
+    if (!picks.length) throw new Error('เลือกผลไม้อย่างน้อย 1 อย่างก่อนนะ'); if (picks.length > p.pick) throw new Error('เลือกได้ไม่เกิน ' + p.pick + ' อย่างนะ');
+    const sh = SpreadsheetApp.getActive().getSheetByName(VOTE_SH), all = pollRows_(p.id), mine = all.filter(x => x.dev === dev)[0], line = [new Date(), dev, picks.join(VOTE_SEP), p.id];
+    if (mine) { sh.getRange(mine.row, 1, 1, 4).setValues([line]); mine.picks = picks; }
+    else {
+      const c = CacheService.getScriptCache(), k = 'PV_' + String(pollNow_()).slice(0, 10), n = Number(c.get(k)) || 0;      // made-up phones: no more than so many new ones an hour
+      if (all.length >= POLL_MAX_VOTERS || n >= POLL_MAX_HOUR) throw new Error('ตอนนี้มีคนโหวตเยอะมาก ลองใหม่อีกสักครู่นะ');
+      c.put(k, String(n + 1), 3600); sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setValues([line]); all.push({ dev, picks });
+    }
+    const votes = pollCount_(all);
+    return { id: p.id, open: true, voters: all.length, mine: picks, results: names.map(name => ({ name, votes: votes[name] || 0 })) };
+  } finally { lock.releaseLock(); }
+}
+// counts again from the votes themselves and writes them next to the fruits
+function pollCount_(all) {
+  const votes = {}; all.forEach(x => x.picks.forEach(n => votes[n] = (votes[n] || 0) + 1));
+  const sh = SpreadsheetApp.getActive().getSheetByName(POLL_SH), n = sh.getLastRow() - 1;
+  if (n > 0) sh.getRange(2, 4, n, 1).setValues(sh.getRange(2, 1, n, 1).getValues().map(r => { const k = pollKey_(r[0]); return [k ? votes[k] || 0 : '']; }));
+  PropertiesService.getScriptProperties().setProperty('POLL_N', String(all.length)); return votes;
+}
+// the score so far: only for phones that have voted, or once the poll is over
+function pollState_(b) {
+  const p = pollCfg_(settings_()); if (!p) return { id: '', open: false, voters: 0, mine: null, results: null };
+  const dev = pollDev_(b.device), mine = pollRows_(p.id).filter(x => x.dev === dev)[0];
+  return { id: p.id, open: p.open, voters: p.voters, mine: mine ? mine.picks : null, results: mine || !p.open ? pollOptions_().map(o => ({ name: o.name, votes: o.votes })) : null };
+}
+// most votes first (same votes: the order of the sheet); tied = the ones that missed the cut with as many votes as the last one in
+function pollWinners_() {
+  const top = Math.max(1, limit_(settings_().poll_top, 4)), list = pollOptions_().map((o, i) => Object.assign(o, { i })).filter(o => o.votes > 0).sort((a, b) => b.votes - a.votes || a.i - b.i);
+  const win = list.slice(0, top), last = win.length ? win[win.length - 1].votes : 0; return { win, tied: list.slice(top).filter(o => o.votes === last), list };
+}
+function pollSheets_() {
+  const ss = SpreadsheetApp.getActive(), fresh = !ss.getSheetByName(POLL_SH), have = {}, fruits = rows_(ss.getSheetByName(SH.FRUIT)).filter(r => pollKey_(r[0]) && !have[pollKey_(r[0])] && (have[pollKey_(r[0])] = 1)).map(r => [pollKey_(r[0]), String(r[1] || ''), true, 0, FRUIT_SHAPES.indexOf(String(r[3])) > 0 ? r[3] : '', /^#[0-9a-f]{6}$/i.test(String(r[4]).trim()) ? r[4] : '']);
+  // the first time: the fruits of the shop, then some ideas · later: fruits added to the Fruits tab since then come along
+  const sh = sheet_(ss, POLL_SH, POLL_HEAD, fruits.concat(POLL_START.filter(x => !have[x[0]]).map(x => [x[0], x[1], true, 0, '', ''])).slice(0, 14));
+  if (!fresh) { const now = rows_(sh).map(r => pollKey_(r[0])), more = fruits.filter(r => now.indexOf(r[0]) < 0); if (more.length) { const n = sh.getRange(1, 1, sh.getMaxRows(), 1).getValues().reduce((k, r, i) => pollKey_(r[0]) ? i + 1 : k, 1); if (sh.getMaxRows() < n + more.length) sh.insertRowsAfter(sh.getMaxRows(), n + more.length - sh.getMaxRows()); sh.getRange(n + 1, 1, more.length, 6).setValues(more); } }
+  if (fresh) { sh.getRange(2, 3, 23, 1).insertCheckboxes(); [170, 70, 80, 120, 150, 200].forEach((w, i) => sh.setColumnWidth(i + 1, w)); }
+  const v = sheet_(ss, VOTE_SH, VOTE_HEAD, []); v.getRange(2, 1, v.getMaxRows() - 1, 1).setNumberFormat('dd/MM HH:mm'); return fresh;
+}
+function pollStart_(until) {
+  const props = PropertiesService.getScriptProperties(), s = settings_();
+  let id = 'P' + pollNow_(); if (id === props.getProperty('POLL_ID')) id += 'b'; props.setProperty('POLL_ID', id); pollCount_([]);
+  [['poll_title', 'โหวตผลไม้รอบหน้า', 'หัวข้อโหวตที่โชว์ในแอป'], ['poll_pick', 4, 'ลูกค้า 1 คนเลือกได้กี่อย่าง'], ['poll_top', 4, 'กี่อันดับแรกที่ได้มาอยู่ในแอป'], ['poll_open_shop', true, 'โหวตจบแล้วเปิดรับออเดอร์ให้เองเลย · TRUE = เปิดให้, FALSE = ร้านเปิดเอง']].forEach(x => { if (!(x[0] in s)) setSetting_(x[0], x[1], x[2]); });
+  setSetting_('poll_until', '', 'โหวตจบเองเมื่อไหร่ เช่น 2 Jan 20:00 (เว้นว่าง = จบจากเมนู 🗳️)');
+  const st = SpreadsheetApp.getActive().getSheetByName(SH.SET), at = st.getRange(1, 1, st.getLastRow(), 1).getValues().map(r => String(r[0]).trim()).indexOf('poll_until') + 1;
+  st.getRange(at, 2).setNumberFormat('@').setValue(until || '');                       // plain text, or Sheets makes a date of this year out of it
+  setSetting_('order_open', false);                                                    // no orders while people vote (getConfig makes sure of it too)
+  setSetting_('poll', 'open', 'โหวตผลไม้: open = เปิดโหวต · result = โชว์ผล · เว้นว่าง = ไม่โชว์ (ใช้เมนู 🥣 Greek Shop → 🗳️ โหวตผลไม้)'); pollTimer_(true); return id;
+}
+/* the end of a poll, by itself. Two ways to notice the time: a timer every 10 minutes, and the first customer who opens the app after it
+   (so it also works without the timer's permission) */
+function pollDue_(s) {
+  if (String(s.poll || '').trim().toLowerCase() !== 'open') return false; const end = pollEnd_(s.poll_until); if (!end || pollNow_() < end.key) return false;
+  const c = CacheService.getScriptCache(); if (c.get('POLL_FAIL')) return false;
+  try { return !!pollFinish_(false); } catch (e) { c.put('POLL_FAIL', '1', 900); console.error('pollFinish_: ' + e); sendAlert_('poll', '⚠️ โหวตจบแล้ว แต่เปลี่ยนผลไม้ให้ไม่สำเร็จ', '<p>เปิดชีต เมนู 🥣 Greek Shop → 🗳️ โหวตผลไม้ → จบโหวตตอนนี้เลย เพื่อลองอีกครั้ง</p><p>' + h_(e) + '</p>'); return false; }
+}
+function pollTick() { const s = settings_(); if (String(s.poll || '').trim().toLowerCase() !== 'open') return pollTimer_(false); if (pollDue_(s)) pollTimer_(false); }
+function pollTimer_(on) {
+  try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'pollTick').forEach(t => ScriptApp.deleteTrigger(t)); if (on) ScriptApp.newTrigger('pollTick').timeBased().everyMinutes(10).create(); } catch (e) { console.error('pollTimer_: ' + e); }
+}
+const pollDays_ = s => { const sh = SpreadsheetApp.getActive().getSheetByName(SH.ROUND); return (sh ? rows_(sh).filter(r => isOn_(r[1])).map(r => r[0] instanceof Date ? dayText_(r[0]) : String(r[0]).trim()) : list_(s.pickup_rounds)).filter(r => !isPastDay_(r, cutoffMin_(s.same_day_cutoff))); };
+const pollWillOpen_ = s => !('poll_open_shop' in s && s.poll_open_shop !== '' && !isOn_(s.poll_open_shop)) && pollDays_(s).length > 0;
+// again = the shop pressed the button (also works on a poll that is already over) · null = somebody else was faster
+function pollFinish_(again) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); let r;
+  try {
+    const s = settings_(), mode = String(s.poll || '').trim().toLowerCase(); if (mode !== 'open' && !again) return null;
+    const w = pollWinners_(), top = Math.max(1, limit_(s.poll_top, 4)); r = { win: w.win, tied: w.tied, list: w.list, fill: [], shop: '', days: pollDays_(s) };
+    if (w.win.length) {
+      // fewer fruits with votes than places: the fruits on sale now keep the empty places
+      const has = {}; w.win.forEach(o => has[o.name] = 1);
+      r.fill = rows_(SpreadsheetApp.getActive().getSheetByName(SH.FRUIT)).filter(f => isOn_(f[2]) && pollKey_(f[0]) && !has[pollKey_(f[0])] && (has[pollKey_(f[0])] = 1)).slice(0, Math.max(0, top - w.win.length)).map(f => ({ name: pollKey_(f[0]) }));
+      pollUse_(w.win.concat(r.fill));
+      if (isOn_(s.order_open)) r.shop = 'already'; else if (pollWillOpen_(s)) { setSetting_('order_open', true); r.shop = 'opened'; } else r.shop = r.days.length ? 'off' : 'nodays';
+    }
+    setSetting_('poll', 'result');
+  } finally { lock.releaseLock(); }
+  const t = pollText_(r); sendAlert_('poll', (r.win.length ? '🏆 โหวตผลไม้จบแล้ว: ' + r.win.map(o => o.name).join(', ') : '🗳️ โหวตผลไม้จบแล้ว แต่ไม่มีใครโหวต') + (r.shop === 'opened' ? ' · เปิดขายแล้ว' : r.shop === 'nodays' ? ' · ยังไม่ได้เปิดขาย' : ''), '<h2 style="margin:0 0 6px">🏆 ผลโหวตผลไม้</h2><p>' + h_(t).replace(/\n/g, '<br>') + '</p>');
+  return r;
+}
+const pollRank_ = r => r.list.map((o, i) => (i < r.win.length ? '✅ ' : '     ') + (i + 1) + '. ' + o.name + ' · ' + o.votes + ' คะแนน').join('\n');
+function pollText_(r) {
+  if (!r.win.length) return 'ไม่มีใครโหวต ผลไม้ในแอปเหมือนเดิม และยังไม่ได้เปิดร้านให้';
+  return pollRank_(r) + '\n\n🍓 แท็บ Fruits: เปลี่ยนเป็น ' + r.win.concat(r.fill).map(o => o.name).join(', ') + ' แล้ว' + (r.fill.length ? ' (มีคนโหวตแค่ ' + r.win.length + ' อย่าง เลยเติมด้วยผลไม้เดิม)' : '') +
+    (r.tied.length ? '\n⚠️ คะแนนเท่ากับอันดับสุดท้ายแต่ไม่ได้ไปต่อ: ' + r.tied.map(o => o.name).join(', ') + ' (ใช้ลำดับในแท็บ Poll ตัดสิน แก้ติ๊กในแท็บ Fruits ได้)' : '') +
+    '\n' + ({ opened: '🟢 เปิดรับออเดอร์แล้ว · วันรับ ' + r.days.join(', '), already: '🟢 ร้านเปิดรับอยู่แล้ว · วันรับ ' + r.days.join(', '), off: '⚪ ยังไม่ได้เปิดร้าน เพราะตั้ง poll_open_shop = FALSE', nodays: '⚠️ ยังไม่ได้เปิดร้าน เพราะแท็บ Rounds ไม่มีวันรับที่ยังไม่ผ่าน ใส่วันแล้วติ๊ก order_open ได้เลย' }[r.shop] || '');
+}
+/* the winners become the fruits of the app: they move to the top of the Fruits tab with "มีของ" ticked, everything else stays below, unticked */
+function pollUse_(win) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SH.FRUIT), w = Math.max(5, sh.getLastColumn()), n = Math.max(0, sh.getLastRow() - 1), key = pollKey_;
+  const old = (n ? sh.getRange(2, 1, n, w).getValues() : []).filter(r => key(r[0])), won = {}; win.forEach(o => won[o.name] = 1);
+  const tidy = (r, on) => { r = r.slice(); r[2] = on; if (FRUIT_SHAPES.indexOf(String(r[3])) < 0) r[3] = ''; if (!/^#[0-9a-f]{6}$/i.test(String(r[4]).trim())) r[4] = ''; return r; };
+  const rows = win.map(o => tidy(old.filter(r => key(r[0]) === o.name)[0] || [o.name, o.emoji, true, o.shape, o.color].concat(new Array(w - 5).fill('')), true)).concat(old.filter(r => !won[key(r[0])]).map(r => tidy(r, false)));
+  const total = Math.max(rows.length, n); while (rows.length < total) rows.push(['', '', false, '', ''].concat(new Array(w - 5).fill('')));
+  if (sh.getMaxRows() < total + 1) sh.insertRowsAfter(sh.getMaxRows(), total + 1 - sh.getMaxRows());
+  sh.getRange(2, 4, total, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(FRUIT_SHAPES).build()); sh.getRange(2, 5, total, 1).clearDataValidations();      // some of these cells had a stray tick box
+  sh.getRange(2, 1, total, w).setValues(rows); sh.getRange(2, 3, total, 1).insertCheckboxes(); return win.map(o => o.name);
+}
+function pollOpen() {
+  const ui = SpreadsheetApp.getUi(), fresh = pollSheets_(), s = settings_(), now = pollCfg_(s), o = pollOptions_();
+  if (o.length < 2) { ui.alert('🗳️ โหวตผลไม้', 'ต้องมีผลไม้ที่ติ๊ก "ให้โหวต" ในแท็บ Poll อย่างน้อย 2 อย่าง', ui.ButtonSet.OK); return; }
+  const a = ui.prompt('🗳️ เปิดโหวตรอบใหม่', (fresh ? 'สร้างแท็บ Poll ให้แล้ว แก้รายชื่อผลไม้ได้ตลอด\n\n' : '') + (now && now.open ? '⚠️ ตอนนี้เปิดโหวตอยู่ มีคนโหวตแล้ว ' + now.voters + ' คน กดตกลง = เริ่มนับใหม่จาก 0\n\n' : '') +
+    'ผลไม้ที่ให้โหวต (' + o.length + '): ' + o.map(x => x.name).join(', ') + '\n\nพอโหวตจบ อันดับต้นๆ จะไปอยู่ในแท็บ Fruits แล้วเปิดขายให้เลย' +
+    '\nระหว่างโหวต ลูกค้าดูเมนูได้แต่สั่งไม่ได้' + (isOn_(s.order_open) ? '\n⚠️ ตอนนี้ร้านเปิดรับอยู่ กดตกลง = หยุดรับออเดอร์ทันทีจนกว่าโหวตจบ' : '') + (!pollDays_(s).length ? '\n⚠️ แท็บ Rounds ยังไม่มีวันรับรอบใหม่ ใส่ก่อนโหวตจบ ไม่งั้นร้านจะยังไม่เปิดให้' : '\nวันรับที่จะเปิด: ' + pollDays_(s).join(', ')) +
+    '\n\nให้โหวตจบเมื่อไหร่? พิมพ์แบบ 2 Jan 20:00 (เว้นว่าง = กดจบเองจากเมนู)', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const t = String(a.getResponseText() || '').trim(), end = pollEnd_(t);
+  if (t && !end) { ui.alert('🗳️ โหวตผลไม้', 'อ่านเวลา "' + t + '" ไม่ออก ยังไม่ได้เปิดโหวต ลองใหม่แบบ 2 Jan 20:00', ui.ButtonSet.OK); return; }
+  if (end && pollNow_() >= end.key) { ui.alert('🗳️ โหวตผลไม้', 'เวลา "' + t + '" ผ่านไปแล้ว ยังไม่ได้เปิดโหวต', ui.ButtonSet.OK); return; }
+  pollStart_(t); SpreadsheetApp.getActive().toast('ลูกค้าเห็นการ์ดโหวตที่หน้าแรกของแอปแล้ว' + (t ? ' · จบเอง ' + t : ''), '✅ เปิดโหวตแล้ว', 8);
+}
+function pollClose() {
+  const ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActive(), s = settings_(); if (!ss.getSheetByName(POLL_SH) || !/^(open|result)$/i.test(String(s.poll || '').trim())) { ui.alert('🗳️ โหวตผลไม้', 'ยังไม่ได้เปิดโหวต', ui.ButtonSet.OK); return; }
+  const w = pollWinners_(); if (!w.win.length) { ui.alert('🗳️ โหวตผลไม้', 'ยังไม่มีใครโหวตเลย', ui.ButtonSet.OK); return; }
+  if (ui.alert('🏆 จบโหวตเลยไหม', pollRank_(w) + '\n\nกดตกลง = ใส่ ' + w.win.length + ' อันดับแรกในแท็บ Fruits แล้วเปิดขายเลย' + (isOn_(s.order_open) ? '\n⚠️ ตอนนี้ร้านเปิดรับอยู่ ผลไม้ที่ลูกค้ากำลังเลือกจะเปลี่ยนทันที' : ''), ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  const r = pollFinish_(true); pollTimer_(false); ss.setActiveSheet(ss.getSheetByName(SH.FRUIT)); ui.alert('🏆 โหวตจบแล้ว', pollText_(r), ui.ButtonSet.OK);
+}
+function pollHide() { const was = String(settings_().poll || '').trim().toLowerCase() === 'open'; setSetting_('poll', ''); pollTimer_(false); SpreadsheetApp.getActive().toast('ซ่อนการ์ดโหวตแล้ว คะแนนยังอยู่ในแท็บ Poll' + (was ? ' · ร้านยังปิดรับอยู่ ติ๊ก order_open ถ้าจะเปิดขาย' : ''), '🗳️ โหวตผลไม้', 5); }
+
+
 /* ---------------- Live Log: one row per visit in the "Live Log" tab ----------------
  * a visit = the app open with no gap longer than 3 minutes · when it ends, the row says what the person did last
  * (ordered / left with a cart / looked at a menu …) and the path they took, with times */
@@ -1489,13 +1671,14 @@ function liveSweep_(force) {
     if (done.length) liveWrite_(done);
   } finally { lock.releaseLock(); }
 }
-const LOG_STEP = { home: 'เมนู', item: '', cart: 'ตะกร้า', pay: 'หน้าจ่ายเงิน', done: 'หน้าสั่งเสร็จ', history: 'ออเดอร์ของฉัน' };
+const LOG_STEP = { home: 'เมนู', item: '', cart: 'ตะกร้า', pay: 'หน้าจ่ายเงิน', done: 'หน้าสั่งเสร็จ', history: 'ออเดอร์ของฉัน', poll: 'โหวตผลไม้' };
 function liveFinal_(ss) {
   if (ss.orders.length) return '✅ สั่งแล้ว ' + ss.orders.join(', ') + (ss.ot ? ' · ' + baht_(ss.ot) : '') + (ss.s === 'pay' ? ' · ยังไม่แนบสลิป' : '');
   if (ss.c > 0 && ss.s === 'cart') return '🛒 ออกจากหน้าตะกร้า ยังไม่กดสั่ง';
   if (ss.c > 0) return '🛒 มีของในตะกร้า แต่ไม่ได้สั่ง';
   if (ss.s === 'item') return '🍓 ดู ' + (ss.d || 'เมนู') + ' แล้วออก';
   if (ss.s === 'history') return '📜 ดูออเดอร์ของฉันแล้วออก';
+  if (ss.s === 'poll') return '🗳️ เข้าหน้าโหวตผลไม้แล้วออก';
   if (ss.s === 'done') return '📄 เปิดดูหน้าสั่งเสร็จ ' + (ss.d || '') + ' (ออเดอร์เดิม)';       // app reopened on an older order's screen
   if (ss.s === 'pay') return '💳 เปิดหน้าจ่ายเงิน ' + (ss.d || '') + ' (ออเดอร์เดิม)';
   return '👀 ดูหน้าเมนูแล้วออก';
@@ -1506,6 +1689,7 @@ function liveNow_(ss) {
   if (ss.s === 'cart') return '🛒 อยู่ในตะกร้า' + (ss.c ? ' ' + ss.c + ' ถ้วย · ' + baht_(ss.t) : '');
   if (ss.s === 'item') return '🍓 กำลังดู ' + (ss.d || 'เมนู') + (ss.c ? ' · ตะกร้า ' + ss.c + ' ถ้วย' : '');
   if (ss.s === 'history') return '📜 ดูออเดอร์ของฉัน';
+  if (ss.s === 'poll') return '🗳️ กำลังโหวตผลไม้';
   if (ss.s === 'done') return '📄 ดูหน้าสั่งเสร็จ ' + (ss.d || '') + ' (ออเดอร์เดิม)';
   if (ss.s === 'pay') return '💳 อยู่หน้าจ่ายเงิน ' + (ss.d || '') + ' (ออเดอร์เดิม)';
   return '👀 กำลังดูหน้าเมนู' + (ss.c ? ' · ตะกร้า ' + ss.c + ' ถ้วย' : '');
