@@ -407,7 +407,7 @@ function render(){
           ${cardSaleLine(m)}
         </button>`).join('')}
     </div>${Night.offer() ? `<button class="link night-t" onclick="Night.toggle()">${Night.on() ? 'กลับไปใช้สีปกติ' : 'สีเพี้ยนหรืออ่านยาก? แตะเพื่อปรับสี'}</button>` : ''}</div>`;
-  Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
+  Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {} try { Walk.mount(); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
   $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : (Poll.voting() ? 'กำลังโหวตผลไม้' : 'ร้านปิดรับอยู่')}</span>`;
@@ -1304,11 +1304,9 @@ const coinImg = (i, cls) => `<img class="pxi${cls ? ' ' + cls : ''}" src="${xmas
 const coinWord = () => xmas() ? 'ลูกบอล' : 'ดวง';
 function stampCard(){
   const st = stampState(); if (!st) return '';
-  const left = rewardsLeft(), solid = st.k, faded = Math.min(st.pend, st.g - solid);
-  return `<button class="stamp${left > 0 ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}">
-    <span class="st-row">${Array.from({ length: st.g }, (_, i) => i < solid ? coinImg(i) : i < solid + faded ? coinImg(i, 'wait') : `<img class="pxi gh" src="${i === st.g - 1 ? Pals.scoopURL() : Pals.pawURL(1)}" alt="">`).join('')}</span>
-    <span class="st-n"><b>${st.k}</b>/${st.g}</span>
-    <small class="st-msg">${rewardArmed ? '👉 แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : cart.some(it => it.reward) && left <= 0 ? '🎁 ใส่สิทธิ์ Scoop ฟรีในตะกร้าแล้ว · กดยืนยันสั่งเพื่อรับ' : left > 0 ? `🎁 มี ${left} สิทธิ์ ${esc(st.reward)} · แตะเพื่อใช้` : st.pend ? `ได้แล้ว ${st.k} · รอร้านยืนยัน ${st.pend} · ครบ ${st.g} ${coinWord()} รับ ${esc(st.reward)}` : `อีก ${st.left} ถ้วย รับ ${esc(st.reward)}`}</small></button>`;
+  const left = rewardsLeft(), prize = `<b>${esc(st.reward)}</b>`;
+  return Walk.html(st, left > 0, rewardArmed ? 'แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : cart.some(it => it.reward) && left <= 0 ? `ใส่ ${prize} ในตะกร้าแล้ว กดยืนยันสั่งได้เลย`
+    : left > 0 ? `มี <b>${left} สิทธิ์</b> ${prize} แตะเพื่อใช้` : st.pend >= st.left ? `ครบแล้ว! รอร้านยืนยัน ${st.pend} ถ้วย` : `อีก <b>${st.left} ถ้วย</b> ได้ ${prize}${st.pend ? ` <i>รอร้านยืนยัน ${st.pend}</i>` : ''}`);
 }
 function openStamps(){
   const st = stampState(); if (!st) return;

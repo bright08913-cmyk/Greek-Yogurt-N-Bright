@@ -404,17 +404,18 @@
   .pk-go{display:block;margin:4px 0 0 auto}
 
   /* ---------- stamps ---------- */
-  .stamp{border-image:var(--f-panel);background:var(--b-panel) padding-box;display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 10px;width:100%;margin:12px 0 0;padding:2px 7px 6px;cursor:pointer;text-align:left}
-  .stamp.full{border-image:var(--f-warm);background:var(--b-warm) padding-box}
-  .st-row{display:flex;justify-content:space-between;gap:2px;min-width:0}
-  .st-row img.gh{opacity:1}
+  /* the walk to the free scoop (walk.js) */
+  .stamp{border-image:var(--f-panel);background:var(--b-panel) padding-box;display:block;width:100%;margin:14px 0 0;padding:0;cursor:pointer;text-align:left}
+  .stamp.full{border-image:var(--f-armed);background:var(--b-armed) padding-box}
+  .walk-cv{display:block;height:76px;margin:-3px 0 0 -3px;image-rendering:pixelated}
+  .walk-t{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:3px solid var(--ink);padding:3px 7px 1px;font-size:14px;line-height:1.35}
+  .walk-t > span{min-width:0;text-wrap:balance}
+  .walk-t i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+  .walk-n{flex:none;font-style:normal;font-family:var(--num);font-size:20px;line-height:.85;color:#E9DEFF;border:4px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;padding:2px 4px 4px;white-space:nowrap}
+  .walk-n b{font-weight:400;font-size:22px;color:#FFE032}
   .st-slot.soft img{opacity:.55}
   .st-slot em{position:absolute;bottom:-2px;right:0;font-style:normal;font-family:var(--th);font-size:11px;font-weight:700;color:var(--ink)}
-  .st-row img,.st-row i{width:20px;height:20px;flex:0 1 20px;min-width:0;object-fit:contain}
-  .st-row i{clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 25%,100% 25%,100% 75%,88% 75%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 75%,0 75%,0 25%,12% 25%,12% 12%,25% 12%);background:var(--line)}
-  .st-row img.wait,.st-note img.wait,.st-slot.wait img{opacity:.55}
-  .st-n{font-family:var(--num);font-size:22px;line-height:.85;color:var(--muted)}.st-n b{color:var(--pink-dark);font-weight:400;font-size:28px}
-  .st-msg{grid-column:1/-1;font-size:12.5px;color:var(--muted);line-height:1.4}
+  .st-note img.wait,.st-slot.wait img{opacity:.55}
 
   /* ---------- popups ---------- */
   .sp-wrap{position:fixed;inset:0;z-index:30;background:rgba(58,31,78,.7);display:flex;align-items:center;justify-content:center;padding:18px;animation:fadeIn .16s steps(3) both}
@@ -617,7 +618,7 @@
   .night .pl-go::before{content:'▶';background:none;clip-path:none;left:0;right:0;top:0;bottom:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;line-height:1}
   .night .payopt .dot{background:none}
   /* it also turns yellow writing to mud, and dark writing to light: so these start dark (or white, where they carry their own outline) */
-  .night .ppz em,.night .hp-lv,.night .step i{color:#6B5200}
+  .night .walk-n b,.night .ppz em,.night .hp-lv,.night .step i{color:#6B5200}
   .night .mk-pop,.night .pop3.word,.night .gt-lbl{color:#fff}
   .night-t{display:block;margin:26px auto 0;font-size:13px}
 
