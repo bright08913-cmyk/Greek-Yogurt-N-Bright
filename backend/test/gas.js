@@ -12,7 +12,7 @@ module.exports=function make(opt={}){
     getFormulas(){return Array.from({length:this.n},(_,i)=>Array.from({length:this.m},(_,j)=>this.s.f[(this.r+i)+','+(this.c+j)]||''))}
     getRow(){return this.r} getColumn(){return this.c} getNumRows(){return this.n} getNumColumns(){return this.m} getSheet(){return this.s}
   }
-  ['setNumberFormat','setFontWeight','setBackground','setFontColor','insertCheckboxes','setDataValidation','clearContent','sort','copyTo'].forEach(k=>Rng.prototype[k]=function(){return this});
+  ['setNumberFormat','setFontWeight','setBackground','setFontColor','insertCheckboxes','setDataValidation','clearDataValidations','clearContent','sort','copyTo'].forEach(k=>Rng.prototype[k]=function(){return this});
   class Sh{constructor(n,d){this.n=n;this.d=d;this.f={}} put(r,c,x,isF){while(this.d.length<r)this.d.push([]);
       // Sheets turns a string that starts with = (setValue/setValues) into a formula; a leading ' is hidden
       if(!isF&&typeof x==='string'&&/^[=+]/.test(x)){this.f[r+','+c]=x} if(typeof x==='string'&&x[0]==="'")x=x.slice(1); this.d[r-1][c-1]=x}
@@ -32,7 +32,7 @@ module.exports=function make(opt={}){
   const CC={get:k=>cache[k]&&cache[k].t>now()?cache[k].v:null,put:(k,v,s=600)=>{cache[k]={v:String(v),t:now()+s*1000}},remove:k=>{delete cache[k]},getAll:ks=>{const o={};ks.forEach(k=>{const v=CC.get(k);if(v!==null)o[k]=v});return o}};
   const lock={held:false};
   const SS={getActive:()=>({getSheetByName:n=>sheets[n]||null,insertSheet:n=>mk(n,[]),getSpreadsheetTimeZone:()=>'Asia/Bangkok',getUrl:()=>'http://sheet',getSheets:()=>Object.values(sheets),toast(){}}),
-    newCellImage:()=>{const o={setSourceUrl:()=>o,setAltTextTitle:()=>o,build:()=>'[img]'};return o},getUi:()=>({alert(){},ButtonSet:{},Button:{}})};
+    newCellImage:()=>{const o={setSourceUrl:()=>o,setAltTextTitle:()=>o,build:()=>'[img]'};return o},getUi:()=>({alert(...a){log.ui=log.ui||[];log.ui.push(a.join(' | '));return opt.answer?opt.answer(a):'OK'},ButtonSet:{},Button:{YES:'YES',NO:'NO',OK:'OK',CANCEL:'CANCEL'}}),newDataValidation:()=>{const o={requireValueInList:()=>o,build:()=>'rule'};return o}};
   class D2 extends Date{constructor(...a){if(a.length)super(...a);else super(now())} static now(){return now()}}
   const fmt=(d,tz,f)=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d).map(x=>[x.type,x.value]));
     const mon=d.toLocaleDateString('en-US',{month:'short',timeZone:tz});return f.replace('yyyy',p.year).replace('MMM','\u0001').replace('MM',p.month).replace('dd',p.day).replace('HH',p.hour).replace('mm',p.minute).replace(/\bd\b/,String(+p.day)).replace('\u0001',mon)};
@@ -46,7 +46,7 @@ module.exports=function make(opt={}){
     ScriptApp:{getProjectTriggers:()=>[],newTrigger:()=>({timeBased:()=>({after:()=>({create(){}})})}),deleteTrigger(){}},
     ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}},HtmlService:{}};
   const folder={getId:()=>'F',createFile:()=>({getId:()=>'FILEID_'+'x'.repeat(20),getUrl:()=>'https://drive.google.com/file/d/FILEIDxxxxxxxxxxxxxxxxxxxxxx/view'})};
-  vm.createContext(ctx); vm.runInContext(fs.readFileSync(opt.file||require('path').join(__dirname,'..','..','Code.gs'),'utf8'),ctx);
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(opt.file||[require('path').join(__dirname,'..','Code.next.gs'),require('path').join(__dirname,'..','..','Code.gs')].find(f=>fs.existsSync(f)),'utf8'),ctx);
   const post=b=>JSON.parse(vm.runInContext('doPost',ctx)({postData:{contents:JSON.stringify(b)}}).t);
   return {ctx,sheets,props,cache,log,clock,post,days,run:c=>vm.runInContext(c,ctx)};
 };

@@ -27,7 +27,7 @@
   .pr .bt,.btn > span:last-child .bt,.total b .bt,.hrow em .bt,.days em .bt,.pk-row b .bt,.was .bt,.ppz em .bt,.szpr .bt,.saleline b .bt,.sp-lines b .bt{font-size:.62em;margin-right:.06em;position:relative;top:-.1em}
 
   /* anything framed: the border area is transparent, the pixel frame sits in it */
-  .box,.menu,.btn,.back-btn,.plate,.promo,.closed,.banner,.hist-btn,.stamp,.install,.pickup,.paycard,.sp,.pxtoast,.days div,.sizebtn,.round,.payopt,.fchip,.mini,.slip,.qr,.sp-receipt,.uat-body,.hid-rows,.row.reward,.rs-more
+  .box,.menu,.btn,.back-btn,.plate,.promo,.closed,.banner,.hist-btn,.stamp,.install,.pickup,.paycard,.sp,.pxtoast,.days div,.sizebtn,.round,.payopt,.fchip,.mini,.slip,.qr,.sp-receipt,.uat-body,.hid-rows,.pollc,.row.reward,.rs-more
     {border:6px solid transparent;background:none;border-radius:0}
 
   /* ---------- the title screen ---------- */
@@ -318,6 +318,45 @@
   .err{color:var(--danger);font-size:14px;margin-top:12px;display:none;font-weight:600}
   .spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-2px;border:4px solid currentColor!important;border-right-color:transparent!important;animation:rot .8s steps(4) infinite}
   @keyframes rot{to{transform:rotate(1turn)}}
+
+  /* ---------- fruit poll ---------- */
+  .pollc{border-image:var(--f-armed);background:var(--b-armed) padding-box;display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:4px 6px 7px;text-align:left;cursor:pointer}
+  .pollc.seen{border-image:var(--f-panel);background:var(--b-panel) padding-box}
+  .pollc:active{transform:translateY(3px)}
+  .pollc-art{width:75px;height:78px;flex:none;margin:-10px 0 0 -2px;image-rendering:auto}
+  .pollc:not(.seen) .pollc-art{animation:idle 1.6s steps(1) infinite;transform-origin:50% 96%}
+  .pollc-t{flex:1;min-width:0}
+  .pollc-t b{display:block;font-size:17px;line-height:1.3;text-wrap:balance}
+  .pollc-t small{display:block;font-size:12.5px;line-height:1.4;margin-top:1px}
+  .pollc-t em{display:block;font-style:normal;font-size:12px;font-weight:700;line-height:1.4;margin-top:3px;color:var(--pink-dark)}
+  .pollc-row{display:flex;gap:7px;margin-top:6px}
+  .pollc-row span{position:relative;display:block;height:30px}.pollc-row img{display:block}
+  .pollc-row i{position:absolute;left:-1px;bottom:-3px;z-index:1;font-style:normal;font-family:var(--num);font-size:17px;line-height:1;color:#fff;text-shadow:var(--edge)}
+  .pollc-go{flex:none;font-weight:700;font-size:15px;line-height:1.2;color:#fff;border:6px solid transparent;border-image:var(--f-ctaS);background:var(--b-ctaS) padding-box;padding:6px 6px 8px}
+  .pollc.seen .pollc-go{color:var(--ink);border-image:var(--f-softS);background:var(--b-softS) padding-box}
+  .poll-st{position:sticky;top:0;z-index:3;height:200px;margin:0 -16px;overflow:hidden;box-shadow:0 3px 0 var(--ink),0 9px 0 var(--drop);background:linear-gradient(#5FD1FF 166px,#3A1F4E 0 168px,#FFA6CB 0)}
+  @media (max-height:600px){.poll-st{position:relative}}
+  .poll-cv{position:absolute;left:50%;bottom:0;height:200px;transform:translateX(-50%);image-rendering:pixelated}
+  .poll-st .back-btn{position:absolute;left:12px;top:12px;z-index:4}
+  .poll-h{margin:24px 0 0!important}
+  .poll-box{margin-top:14px}
+  @media (max-width:359px){.poll-box .fchip{font-size:12px}}
+  .poll-rank{list-style:none;margin:0;padding:0}
+  .poll-r{display:flex;align-items:center;gap:8px;padding:5px 0}
+  .poll-no{width:20px;flex:none;text-align:center;font-family:var(--num);font-weight:400;font-size:26px;line-height:.9;color:var(--muted)}
+  .poll-rank .win .poll-no{color:var(--pink-dark)}
+  .poll-r .pxi{flex:none;width:36px;height:36px}
+  .poll-m{flex:1;min-width:0}
+  .poll-nm{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.35;margin-bottom:3px}
+  .poll-rank .win .poll-nm{font-weight:700}
+  .poll-nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .poll-nm i{flex:none;font-style:normal;font-size:11px;font-weight:700;line-height:1.3;border:4px solid transparent;border-image:var(--f-tagMint);background:var(--b-tagMint) padding-box;padding:0 3px 1px}
+  .poll-bar{border:4px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;height:18px}
+  .poll-bar s{display:block;height:10px;width:0;background:linear-gradient(#E9DCF4 0 3px,#BFA6D6 0 7px,#9576B4 0);transition:width .7s steps(14)}
+  .poll-rank .win .poll-bar s{background:linear-gradient(#FFF3A6 0 3px,#FFC93C 0 7px,#F0860C 0)}
+  .poll-v{width:34px;flex:none;text-align:right;font-family:var(--num);font-weight:400;font-size:28px;line-height:.9}
+  .poll-cut{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px;font-weight:700;color:var(--pink-dark)}
+  .poll-cut::before,.poll-cut::after{content:'';flex:1;border-top:3px dashed var(--pink)}
 
   /* ---------- history, order status ---------- */
   .hhead b{font-family:var(--num);font-weight:400;font-size:25px;line-height:.9}

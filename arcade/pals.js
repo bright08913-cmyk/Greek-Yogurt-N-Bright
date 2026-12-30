@@ -191,5 +191,5 @@ const Pals = (() => {
     const out = document.createElement('canvas'); out.width = out.height = N * Z; const G = out.getContext('2d'); G.imageSmoothingEnabled = false; G.drawImage(cv, 0, 0, N * Z, N * Z);
     return Logo.ready().then(() => { const t = document.createElement('div'); t.innerHTML = Logo.img('shop', name); const im = new Image(), src = t.firstChild.getAttribute('src'); return new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = src; }).then(() => { if (im.width > 4) G.drawImage(im, 14, 14, im.width * 4, im.height * 4);
       const cnt = {}; one.forEach(it => { const k = menuOf(it.menuId).name; cnt[k] = (cnt[k] || 0) + 1; }); const txt = Object.keys(cnt).map(k => k + (cnt[k] > 1 ? ' ×' + cnt[k] : '')).join(' + ') + (items.length > n ? ' +' + (items.length - n) : ''); G.font = '700 44px "Chakra Petch",sans-serif'; G.textAlign = 'center'; const w = Math.min(980, G.measureText(txt).width + 56); G.fillStyle = INK; G.fillRect(540 - w / 2 - 6, 1002, w + 12, 66); G.fillStyle = '#FFFFFF'; G.fillRect(540 - w / 2, 1008, w, 54); G.fillStyle = INK; G.fillText(txt, 540, 1050, 940); return out; }); }); }
-  return { gate, logo: LOGO, logoHTML, award, bust, poster, pawURL, scoopURL, faceURL };
+  return { gate, logo: LOGO, logoHTML, award, bust, poster, pawURL, scoopURL, faceURL, kit: { pad, bear, actor, tr, GLAD, WOW, clock } };
 })();

@@ -62,7 +62,7 @@ function call(fn, arg){
     if (IS_GAS) return google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](arg);
     if (window.GREEK_LIVE && !API_URL) return reject(new Error('หน้านี้ยังไม่ได้ต่อกับร้าน ทักร้านได้เลยนะ'));      // the real page must never fall back to pretend orders
     if (API_URL){
-      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel'}[fn];
+      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel', vote:'vote', pollState:'poll'}[fn];
       const body = fn === 'submitOrder' ? {action, order: arg} : Object.assign({action}, arg || {});
       fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow'})
         .then(r => r.text().then(t => {
@@ -83,7 +83,8 @@ function call(fn, arg){
     setTimeout(() => { // demo
       if (fn === 'getConfig'){ const d = demoLoadDelay();
         if (d === 'fail') { setTimeout(() => reject(new Error('เชื่อมต่อไม่ได้ (UAT จำลอง)')), 1500); return; }
-        setTimeout(() => resolve(DEMO_CONFIG), d); return; }
+        setTimeout(() => { Poll.demoFruits(); resolve(Object.assign(DEMO_CONFIG, { poll: Poll.demoCfg() })); }, d); return; }
+      else if (fn === 'vote' || fn === 'pollState') { try { resolve(Poll.demo(fn, arg)); } catch (e) { reject(e); } return; }
       else if (fn === 'submitOrder') { const seen = load('demo_rid') || {}, net = load('uat_net');
         if (arg.check) return resolve(seen[arg.rid] || { found: false });
         let res = arg.rid && seen[arg.rid];
@@ -119,7 +120,7 @@ function cleanConfig(c){
     .map(z => ({ id: String(z.id), name: String(z.name || z.id).slice(0, 20), price: Number(z.price) })) : []; });
   c.rounds = (c.rounds || []).map(String);
   c.hidden = c.hidden ? String(c.hidden).slice(0, 60) : '';
-  c.pickup = !!c.pickup; c.rid = !!c.rid; c.pickupInfo = String(c.pickupInfo || '').slice(0, 120);
+  c.poll = Poll.clean(c.poll); c.pickup = !!c.pickup; c.rid = !!c.rid; c.pickupInfo = String(c.pickupInfo || '').slice(0, 120);
   c.stamp = c.stamp && Number(c.stamp.goal) > 0 ? { goal: Math.min(50, Math.round(Number(c.stamp.goal))), reward: String(c.stamp.reward || 'ของรางวัล').slice(0, 40) } : null;
   return c;
 }
@@ -258,7 +259,7 @@ const FRUIT_KINDS = [
   [/มะม่วง|mango/i,            {shape:'cube',  color:'#FFB81F'}],
   [/สับปะรด|pineapple/i,       {shape:'cube',  color:'#FFE03A'}],
   [/แตงโม|watermelon/i,        {shape:'cube',  color:'#FF5468'}],
-  [/เมลอน|melon|แคนตาลูป/i,    {shape:'cube',  color:'#B4EC6E'}],
+  [/เมล่?อน|melon|แคนตาลูป/i,    {shape:'cube',  color:'#B4EC6E'}],
   [/มะละกอ|papaya/i,           {shape:'cube',  color:'#FF9A52'}],
   [/พีช|peach/i,               {shape:'cube',  color:'#FFB894'}],
   [/แอปเปิ้ล|แอปเปิล|apple/i,   {shape:'apple', color:'#F0243F'}],
@@ -339,6 +340,7 @@ function uatPanel(){
       <div class="uat-days">${C.rounds.map(r => `<button class="mini ${(st.days || []).indexOf(r) >= 0 ? 'pink' : ''}" onclick="uatDay(${C.rounds.indexOf(r)})">${esc(r)}</button>`).join('')}</div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">ลองเหตุการณ์จริง</div>
       <div class="uat-days"><button class="mini ${C.open ? '' : 'pink'}" onclick="uatShop()">${C.open ? 'ปิดร้าน' : 'เปิดร้าน'}</button><button class="mini ${soldOutNow() ? 'pink' : ''}" onclick="uatFruit()">องุ่นแดง${soldOutNow() ? 'มีแล้ว' : 'หมด'}</button><button class="mini" onclick="uatNet('order')">เน็ตหลุดตอนกดสั่ง</button><button class="mini" onclick="uatNet('order3')">เน็ตหลุดยาวตอนสั่ง</button><button class="mini" onclick="uatNet('slip')">เน็ตหลุดตอนส่งสลิป</button></div>
+      ${Poll.uatHTML()}
       <div class="sub" style="font-size:12px;margin:8px 0 4px">โหมดมืด: ${esc(Night.info())}</div>
       <div class="uat-days"><button class="mini" onclick="Night.toggle()">${Night.on() ? 'ใช้ชุดสีปกติ' : 'ลองชุดสีกลางคืน'}</button></div>
       <div class="sub" style="font-size:12px;margin:8px 0 4px">หมีเชฟ · ลูกค้าสั่งครั้งที่</div>
@@ -388,6 +390,7 @@ function render(){
     ${(u => !u.length ? '' : u.length > 1 ? `<button class="banner" onclick="openHistory()">${ICON.qr}<span>มี ${u.length} ออเดอร์ยังไม่ได้แนบสลิป</span><b class="go">ดูเลย</b></button>`
       : `<button class="banner" onclick="resumePay('${u[0].orderId}')">${ICON.qr}<span>ออเดอร์ ${esc(u[0].orderId)} เหลือแนบสลิปอีกขั้นเดียว~</span><b class="go">ไปแนบ</b></button>`)(unpaid())}
     ${pickupBanner()}
+    ${Poll.card()}
     ${installCard()}
     ${history_().length ? `<div class="hist-row">${C.open && !cart.length ? `<button class="hist-btn again" onclick="reorder(0)"><span>สั่งแบบเดิม<small>${esc(lastTxt())}</small></span></button>` : ''}<button class="hist-btn" onclick="openHistory()">${ICON.receipt}<span>ออเดอร์ของฉัน</span><em>${history_().length}</em></button></div>` : ''}
     ${stampCard()}
@@ -1182,7 +1185,7 @@ function show(id){
   const had = !!sheetOpen; sheetOpen = id; document.body.classList.add('sheet-on');
   try { history[had ? 'replaceState' : 'pushState']({sheet: id}, ''); } catch(e){}
 }
-function hideSheets(){ Stage.stop(); ['itemSheet','cartSheet','histSheet'].forEach(id => $(id).classList.remove('show')); $('overlay').classList.remove('show'); document.body.classList.remove('sheet-on'); sheetOpen = null; unlockPage(); liveSoon(); }
+function hideSheets(){ Stage.stop(); ['itemSheet','cartSheet','histSheet','pollSheet'].forEach(id => $(id).classList.remove('show')); Poll.stop(); $('overlay').classList.remove('show'); document.body.classList.remove('sheet-on'); sheetOpen = null; unlockPage(); liveSoon(); }
 function closeSheets(opts){
   const toCart = sheetOpen === 'itemSheet' && editIndex >= 0 && !(opts && opts.stay);
   hideSheets();
@@ -1537,6 +1540,7 @@ function liveState(){
   if (sheetOpen === 'itemSheet' && draft) return { s: 'item', d: (menuOf(draft.menuId) || {}).name || '', c: cupCount(), t: foodTotal() };
   if (sheetOpen === 'cartSheet') return { s: 'cart', d: '', c: cupCount(), t: foodTotal() };
   if (sheetOpen === 'histSheet') return { s: 'history', d: '', c: 0, t: 0 };
+  if (sheetOpen === 'pollSheet') return { s: 'poll', d: '', c: cupCount(), t: foodTotal() };
   if (done) { const p = load('greek_pending'), h = history_()[0] || {};
     return p ? { s: 'pay', d: p.orderId, c: p.cups || 0, t: p.total || 0 } : { s: 'done', d: h.orderId || '', c: h.cups || 0, t: h.total || 0 }; }
   return { s: 'home', d: '', c: cupCount(), t: foodTotal() };
