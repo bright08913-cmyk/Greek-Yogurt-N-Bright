@@ -2186,7 +2186,8 @@ const Poll = (() => {
     if (!p){ closeSheets(); pxToast('ร้านยกเลิกโหวตรอบนี้แล้ว', C.open ? 'สั่งได้ตามปกติเลย~' : 'รอร้านเปิดรับนะ'); return; }
     if (was && was[0] !== p.id){ picks = []; res = null; view = 'pick'; pxToast('ร้านเปิดโหวตรอบใหม่แล้ว', 'เลือกผลไม้อีกครั้งนะ'); }
     if (!p.open){ if (p.results) res = p.results; view = 'res'; act('calm', true); } picks = picks.filter(n => p.options.some(o => o.name === n));
-    const e = $('pollErr'), t = e && e.style.display === 'block' && view === 'pick' ? e.innerHTML : ''; body(); if (t) oops(t); }
+    const e = $('pollErr'), t = e && e.style.display === 'block' && view === 'pick' ? e.innerHTML : '', i = $('pName'), at = i && document.activeElement === i ? i.selectionStart : -1; if (i) naming = true;      // still typing the name: the field stays
+    body(); if (t) oops(t); const f = $('pName'); if (f && at >= 0){ f.focus({ preventScroll: true }); try { f.setSelectionRange(at, at); } catch (e) {} } }
   // the score as it is now (other people vote too)
   function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id !== cfg().id) return refreshConfig();
       if (r.open && !r.mine){ forget(key); view = 'pick'; picks = []; body(); act('calm', false); return; } took(r); body(); render(); }).catch(() => { const e = $('pollLive'); if (e) e.textContent = 'อัปเดตคะแนนไม่ได้ตอนนี้'; }); }
@@ -2702,7 +2703,7 @@ function openItem(menuId, idx){
 function redrawItem(){ const m = menuOf(draft.menuId), y = $('itemSheet').scrollTop; if (!m){ closeSheets(); return; }
   draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f)); draft.days = (draft.days || []).filter(okRound); if (!okRound(draft.round)) draft.round = draft.days[0] || defaultRound(); if (editIndex < 0 && !draft.days.length && draft.round) draft.days = [draft.round];
   Object.keys(draft.addons).forEach(id => { if (!addonsFor(m).some(x => x.id === id)) delete draft.addons[id]; }); if (draft.reward && !scoopCount()) draft.reward = 0;
-  drawItem(m); startItem(m); $('itemSheet').scrollTop = y; }
+  drawItem(m); startItem(m); $('itemSheet').scrollTop = y; $('itemSheet').dispatchEvent(new Event('scroll')); }
 function drawItem(m){
   const sizeBox = m.sizes && m.sizes.length ? `
     <div class="box" id="sizeBox">
@@ -2880,14 +2881,20 @@ function openCart(){
   refreshConfig().catch(() => {});
 }
 const cfgSig = () => C ? JSON.stringify([C.open, C.closedMsg, !!C.checking, C.fruits, C.rounds, C.menu, C.addons, C.promo, C.maxCups, C.poll && [C.poll.id, C.poll.open, C.poll.counting, C.poll.until, C.poll.options]]) : '';
-const sending = () => { const b = $('submitBtn'); return !!(b && b.querySelector('.spin')); };      // an order is on its way: hands off the cart
+let ordering = false;      // an order is on its way: hands off the cart
+// a menu taken off sale: out of the cart, and said so
+function dropGone(){ const n = cart.length; cart = cart.filter(it => menuOf(it.menuId)); if (cart.length === n) return false; save('greek_cart', cart); pxToast('มีเมนูที่รอบนี้ไม่มีแล้ว', 'เอาออกจากตะกร้าให้แล้วนะ'); return true; }
+// the sheet that is open, with what the shop says now
+function redrawSheet(){
+  if (sheetOpen === 'itemSheet') redrawItem(); else if (sheetOpen === 'histSheet') renderHistory();
+  else if (sheetOpen === 'cartSheet' && !ordering){ const e = $('err'), said = C.open && e && e.style.display === 'block' ? e.innerHTML : ''; renderCart(); if (said && $('err')){ $('err').innerHTML = said; $('err').style.display = 'block'; } } }
 // quiet = by itself, in the background: the first page is only drawn again when something is different
 function refreshConfig(quiet){
   return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); const was = cfgSig();
     C = cfg; C.addons = C.addons || []; C.rounds = C.rounds || []; C.fruits = C.fruits || []; cleanConfig(C); demoPromo(); allPastClosed(); applyTheme();
-    const gone = cart.filter(it => !menuOf(it.menuId)); if (gone.length && !sending()){ cart = cart.filter(it => menuOf(it.menuId)); save('greek_cart', cart); pxToast('มีเมนูที่รอบนี้ไม่มีแล้ว', 'เอาออกจากตะกร้าให้แล้วนะ'); if (sheetOpen === 'itemSheet' && editIndex >= 0) closeSheets({ stay: true }); }
+    if (!ordering && dropGone() && sheetOpen === 'itemSheet' && editIndex >= 0) closeSheets({ stay: true });
     const changed = cfgSig() !== was; if (!document.querySelector('.done') && (sheetOpen ? changed : !quiet || changed)) render();
-    if (sheetOpen === 'pollSheet') Poll.changed(); else if (changed && sheetOpen === 'itemSheet') redrawItem(); else if (changed && sheetOpen === 'cartSheet' && !sending()){ const e = $('err'), said = C.open && e && e.style.display === 'block' ? e.innerHTML : ''; renderCart(); if (said && $('err')){ $('err').innerHTML = said; $('err').style.display = 'block'; } } });
+    if (sheetOpen === 'pollSheet') Poll.changed(); else if (changed) redrawSheet(); });
 }
 function renderCart(){
   if (!cart.length){ closeSheets(); render(); return; }
@@ -2965,7 +2972,7 @@ function submit(){
   if (cart.some(it => menuOf(it.menuId).fruitPick > 0 && !(it.fruits || []).length)) { fail('มีถ้วยที่ยังไม่ได้เลือกผลไม้ แตะ "แก้ไข" ที่ถ้วยนั้น'); return; }
   if (C.rounds.length && cart.some(it => !okRound(it.round))) { fail('เลือกวันรับก่อนนะ'); bump('noDay'); return; }
   { const it = cart.find(x => soldOut(x).length); if (it){ fail(goneTxt(it) + ' แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่นะ'); return; } }
-  const btn = $('submitBtn'); btn.disabled = true; btn.innerHTML = '<span>กำลังส่งออเดอร์…</span><span class="spin"></span>';
+  const btn = $('submitBtn'); btn.disabled = true; ordering = true; btn.innerHTML = '<span>กำลังส่งออเดอร์…</span><span class="spin"></span>';
   save('greek_form', {name: info.name});
   const payload = { name: info.name.trim(), note: info.note, payLater: !!info.payLater, items: cart, device: deviceId() };
   if (cart.some(it => it.reward)) payload.proof = history_().map(h => ({ orderId: h.orderId, token: h.token })).concat(stampBook().proof);   // the shop re-counts the coins from these
@@ -2982,7 +2989,7 @@ function submit(){
       co.lost = 1; save('greek_checkout', co); if (!C.rid || n >= 2) throw e;
       say('สัญญาณหลุด กำลังลองให้อีกครั้ง…'); return new Promise(ok => setTimeout(ok, n ? 5000 : 2000)).then(() => send(n + 1)); });
     return send(0).then(res => adoptOrder(res, co));
-  }).catch(e => { renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' });
+  }).catch(e => { ordering = false; dropGone(); renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' });
     if (!(e && e.lost)) refreshConfig().then(() => { if (sheetOpen === 'cartSheet' && !C.open){ renderCart(); $('cartSheet').scrollTop = 0; } }).catch(() => {}); });      // refused because the shop closed (or a vote began) meanwhile: say so on the page too
 }
 /* One checkout = one number (rid), kept on the phone until the shop has answered. The shop remembers it and gives the same order back,
@@ -2990,7 +2997,7 @@ function submit(){
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
 const checkoutSig = p => JSON.stringify([p.name, p.note || '', p.payLater, p.items]);
 const askCheckout = co => call('submitOrder', { rid: co.rid, check: true, device: deviceId() }).then(r => r && r.orderId ? r : null, e => { if (e.lost) throw e; return null; });
-function adoptOrder(res, co, keepCart){
+function adoptOrder(res, co, keepCart){ ordering = false;
   const items = co.items, done = Object.assign({}, res, { name: co.name, itemsText: items.map(it => (menuOf(it.menuId) || { name: it.menuId }).name + ' x' + it.qty).join(', '), items });
   forget('greek_checkout'); if (!res.payLater) save('greek_pending', done);         // remember until the slip is in
   if (!history_().some(h => h.orderId === res.orderId)){
@@ -3864,13 +3871,13 @@ function freshen(){
   if (!C.open && !C.checking){ C.checking = true; C._closedMsg = C.closedMsg; C.closedMsg = CHECKING_MSG;
     if (!sheetOpen && !document.querySelector('.done')) render(); }
   cfgAt = Date.now();
-  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!document.querySelector('.done')) render(); } });
+  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!document.querySelector('.done')) render(); redrawSheet(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
-// while people vote the page looks by itself whether the vote is over (once a minute, only when it is on the screen; every 15 s while the votes are counted)
-setInterval(() => { if (document.hidden || IS_GAS || !API_URL || !C || !C.poll || !(C.poll.open || C.poll.counting) || sending() || Date.now() - cfgAt < (C.poll.counting ? 15000 : 60000)) return; cfgAt = Date.now(); refreshConfig(true).catch(() => {}); }, 5000);
+// while people vote, and until the shop is open after it, the page looks by itself how things stand (once a minute, only when it is on the screen; every 15 s while the votes are counted)
+setInterval(() => { if (document.hidden || IS_GAS || !API_URL || !C || !C.poll || !(C.poll.open || C.poll.counting || !C.open) || ordering || Date.now() - cfgAt < (C.poll.counting ? 15000 : 60000)) return; cfgAt = Date.now(); refreshConfig(true).catch(() => {}); }, 5000);
 $('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (!h) return; const was = h.classList.contains('slim'), now = innerHeight > 640 && e.target.scrollTop > (was ? 26 : 58); if (was !== now){ h.classList.toggle('slim', now); Scene.plate(h, now); } }, { passive: true });
 
 </script>

@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/og.png?v=495c408e">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.GREEK_LIVE = 1; window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "e854883b3b";</script>
+<script>window.GREEK_LIVE = 1; window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "e7ca8e90e0";</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Jersey+10&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -202,6 +202,7 @@
   .sheet h2.h{font-family:var(--th)!important;font-weight:700;font-size:23px!important}
   .sheet h2.h + .sub{margin-top:4px}
   body.typing .sheet-bar{position:static}
+  .bar .btn .bar-st{font-family:var(--th);font-size:15px;line-height:1.3;white-space:nowrap}
   body.typing .bar{display:none !important}
   .sheet-bar{position:sticky;bottom:0;z-index:4;margin:16px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -3px 0 var(--line)}
 
@@ -369,6 +370,9 @@
   .poll-h{margin:24px 0 0!important}
   .poll-box{margin-top:14px}
   @media (max-width:359px){.poll-box .fchip{font-size:12px}}
+  .poll-name{margin-top:12px}.poll-name .sub{font-size:12px;margin-top:6px}
+  .pn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}.pn-row span{min-width:0;overflow-wrap:anywhere}
+  body.typing .poll-st{position:relative}
   .poll-rank{list-style:none;margin:0;padding:0}
   .poll-r{display:flex;align-items:center;gap:8px;padding:5px 0}
   .poll-no{width:20px;flex:none;text-align:center;font-family:var(--num);font-weight:400;font-size:26px;line-height:.9;color:var(--muted)}
@@ -427,17 +431,19 @@
   .pk-go{display:block;margin:4px 0 0 auto}
 
   /* ---------- stamps ---------- */
-  .stamp{border-image:var(--f-panel);background:var(--b-panel) padding-box;display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 10px;width:100%;margin:12px 0 0;padding:2px 7px 6px;cursor:pointer;text-align:left}
-  .stamp.full{border-image:var(--f-warm);background:var(--b-warm) padding-box}
-  .st-row{display:flex;justify-content:space-between;gap:2px;min-width:0}
-  .st-row img.gh{opacity:1}
+  /* the walk to the free scoop (walk.js) */
+  .stamp{border-image:var(--f-panel);background:var(--b-panel) padding-box;display:block;width:100%;margin:14px 0 0;padding:0;cursor:pointer;text-align:left}
+  .stamp.full{border-image:var(--f-armed);background:var(--b-armed) padding-box}
+  .walk-cv{display:block;height:76px;margin:-3px 0 0 -3px;image-rendering:pixelated}
+  .walk-t{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:3px solid var(--ink);padding:3px 7px 1px;font-size:14px;line-height:1.35}
+  .walk-t > span{min-width:0;text-wrap:balance}
+  .walk-t i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+  .walk-n{flex:none;font-style:normal;font-family:var(--num);font-size:20px;line-height:.85;color:#E9DEFF;border:4px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;padding:2px 4px 4px;white-space:nowrap}
+  .walk-n small{font-family:var(--th);font-size:11px;margin-right:5px;vertical-align:2px}
+  .walk-n b{font-weight:400;font-size:22px;color:#FFE032}
   .st-slot.soft img{opacity:.55}
   .st-slot em{position:absolute;bottom:-2px;right:0;font-style:normal;font-family:var(--th);font-size:11px;font-weight:700;color:var(--ink)}
-  .st-row img,.st-row i{width:20px;height:20px;flex:0 1 20px;min-width:0;object-fit:contain}
-  .st-row i{clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 25%,100% 25%,100% 75%,88% 75%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 75%,0 75%,0 25%,12% 25%,12% 12%,25% 12%);background:var(--line)}
-  .st-row img.wait,.st-note img.wait,.st-slot.wait img{opacity:.55}
-  .st-n{font-family:var(--num);font-size:22px;line-height:.85;color:var(--muted)}.st-n b{color:var(--pink-dark);font-weight:400;font-size:28px}
-  .st-msg{grid-column:1/-1;font-size:12.5px;color:var(--muted);line-height:1.4}
+  .st-note img.wait,.st-slot.wait img{opacity:.55}
 
   /* ---------- popups ---------- */
   .sp-wrap{position:fixed;inset:0;z-index:30;background:rgba(58,31,78,.7);display:flex;align-items:center;justify-content:center;padding:18px;animation:fadeIn .16s steps(3) both}
@@ -640,7 +646,7 @@
   .night .pl-go::before{content:'▶';background:none;clip-path:none;left:0;right:0;top:0;bottom:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;line-height:1}
   .night .payopt .dot{background:none}
   /* it also turns yellow writing to mud, and dark writing to light: so these start dark (or white, where they carry their own outline) */
-  .night .ppz em,.night .hp-lv,.night .step i{color:#6B5200}
+  .night .walk-n b,.night .ppz em,.night .hp-lv,.night .step i{color:#6B5200}
   .night .mk-pop,.night .pop3.word,.night .gt-lbl{color:#fff}
   .night-t{display:block;margin:26px auto 0;font-size:13px}
 
@@ -2077,16 +2083,18 @@ const Pals = (() => {
    Poll.card()  the card on the first page     Poll.open()  the sheet: pick → vote → the score, live     Poll.demo()  a pretend shop for the UAT page */
 const Poll = (() => {
   const K = Pals.kit, O = Object.assign, P0 = 0x3A1F4E, GLAD = K.GLAD, WOW = K.WOW, key = 'greek_vote';
-  let picks = [], res = null, view = '', busy = false, S = null, asked = 0;
+  let picks = [], res = null, view = '', busy = false, naming = false, S = null, asked = 0;
   const act = (k, ...v) => { if (S) S[k](...v); }, here = () => sheetOpen === 'pollSheet';      // the sheet can be closed while an answer is on its way
   const cfg = () => C && C.poll, mine = () => { const v = load(key), p = cfg(); return v && p && v.id === p.id ? v.picks : null; };
   const opt = n => cfg().options.find(o => o.name === n) || { name: n }, icon = (o, w) => `<img class="pxi" src="${Art.fruitURL(fruitLook(o))}" width="${w}" height="${w}" alt="" aria-hidden="true">`;
-  const voting = c => { const q = c || C; return !!(q && q.poll && q.poll.open); }, wait = p => 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (p.opens ? ' โหวตจบแล้วเปิดให้สั่งเลย' : '');
+  const voting = c => { const q = c || C; return !!(q && q.poll && q.poll.open); }, wait = p => 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (p.opens ? (p.until ? ' เปิดให้สั่งหลังโหวตจบ ' + when(p) : ' โหวตจบแล้วเปิดให้สั่งเลย') : '');
+  // "2 Jan 20:00" → "วันนี้ 20:00" / "พรุ่งนี้ 20:00" when it is
+  const when = p => { const m = String(p.until || '').match(/^(\d{1,2} [A-Z][a-z]{2})(?: (\d{2}:\d{2}))?$/); if (!m) return p.until; const day = n => { const d = new Date(Date.now() + 7 * 36e5 + n * 864e5); return d.getUTCDate() + ' ' + d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }); }, w = m[1] === day(0) ? 'วันนี้' : m[1] === day(1) ? 'พรุ่งนี้' : m[1]; return w + (m[2] ? ' ' + m[2] : ''); };
   // most votes first; the same number keeps the shop's order (that's also how the shop picks its winners)
   const rank = list => list.map((r, i) => O({ i }, r)).sort((a, b) => b.votes - a.votes || a.i - b.i);
   const clean = p => { if (!p || !Array.isArray(p.options) || !p.id) return null; const num = (v, d, m) => Math.max(1, Math.min(m, Math.round(Number(v)) || d)), n = p.options.length; if (n < 2) return null;
     const list = r => Array.isArray(r) ? r.map(x => ({ name: String(x.name), votes: Math.max(0, Number(x.votes) || 0) })) : null;
-    return { id: String(p.id), open: !!p.open, title: String(p.title || 'โหวตผลไม้รอบหน้า').slice(0, 40), pick: num(p.pick, 4, n), top: num(p.top, 4, n), until: String(p.until || '').slice(0, 24), voters: Math.max(0, Number(p.voters) || 0), opens: !!p.opens, options: p.options.map(o => ({ name: String(o.name), shape: String(o.shape || ''), color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '' })), results: list(p.results) }; };
+    return { id: String(p.id), open: !!p.open, counting: !p.open && !!p.counting, title: String(p.title || 'โหวตผลไม้รอบหน้า').slice(0, 40), pick: num(p.pick, 4, n), top: num(p.top, 4, n), until: String(p.until || '').slice(0, 24), voters: Math.max(0, Number(p.voters) || 0), opens: !!p.opens, options: p.options.map(o => ({ name: String(o.name), shape: String(o.shape || ''), color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '' })), results: list(p.results) }; };
 
   /* ---------- the picture: he stands at the counter, the box next to him ---------- */
   const px = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, INKC = '#3A1F4E';
@@ -2142,34 +2150,51 @@ const Poll = (() => {
   /* ---------- the card on the first page ---------- */
   function card(){
     const p = cfg(); if (!p) return ''; const v = mine(), over = !p.open, win = over && p.results ? rank(p.results).filter(r => r.votes > 0).slice(0, p.top) : []; if (over && !win.length) return '';
-    const row = (list, n) => `<span class="pollc-row">${list.map((o, i) => `<span>${n ? `<i>${i + 1}</i>` : ''}${icon(o, 30)}</span>`).join('')}</span>`, inApp = win.length && win.every(r => (C.fruits || []).some(f => f.name === r.name && f.available));
+    const row = (list, n) => `<span class="pollc-row">${list.map((o, i) => `<span>${n ? `<i>${i + 1}</i>` : ''}${icon(o, 30)}</span>`).join('')}</span>`, got = win.filter(r => (C.fruits || []).some(f => f.name === r.name && f.available)).length;
     const people = p.voters > 2 ? `โหวตแล้ว ${p.voters} คน` : '', t = over ? 'ผลโหวตออกแล้ว!' : v ? 'โหวตเรียบร้อย~' : p.title;
-    const s = over ? (inApp ? `Top ${win.length} มาอยู่ในแอปแล้ว` : `Top ${win.length} ได้ไปต่อรอบหน้า`) : v ? 'แตะดูคะแนน หรือเปลี่ยนใจได้' : `เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาอยู่ในแอป`;
-    return `<button class="pollc${v || over ? ' seen' : ''}" onclick="Poll.open()"><img class="pollc-art" src="${cardPic(win.length ? win.map(r => opt(r.name)) : v ? v.map(opt) : p.options)}" alt=""><span class="pollc-t"><b>${esc(t)}</b><small>${esc(s)}</small>${over ? row(win.map(r => opt(r.name)), 1) : v ? row(v.map(opt)) : people || p.until ? `<em>${esc([people, p.until ? 'ปิดโหวต ' + p.until : p.opens ? 'โหวตจบแล้วเปิดขายเลย' : ''].filter(Boolean).join(' · '))}</em>` : ''}</span><span class="pollc-go">${v || over ? 'ดูผล' : 'โหวต'}</span></button>`; }
+    const s = over ? (C.checking ? `Top ${win.length} มาแล้ว~` : !C.open ? `ได้ Top ${win.length} ของรอบหน้าแล้ว รอร้านเปิดรับนะ` : got === win.length ? `สั่งได้แล้ว! Top ${got} อยู่ในเมนูแล้ว` : got ? 'สั่งได้แล้ว! แต่บางอย่างหมดแล้วน้า' : `Top ${win.length} ได้ไปต่อรอบหน้า`) : v ? 'แตะดูคะแนน หรือเปลี่ยนใจได้' : `เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาอยู่ในแอป`;
+    return `<button class="pollc${v || over ? ' seen' : ''}" onclick="Poll.open()"><img class="pollc-art" src="${cardPic(win.length ? win.map(r => opt(r.name)) : v ? v.map(opt) : p.options)}" alt=""><span class="pollc-t"><b>${esc(t)}</b><small>${esc(s)}</small>${over ? row(win.map(r => opt(r.name)), 1) : v ? row(v.map(opt)) : people || p.until ? `<em>${esc([people, p.until ? 'ปิดโหวต ' + when(p) : p.opens ? 'โหวตจบแล้วเปิดขายเลย' : ''].filter(Boolean).join(' · '))}</em>` : ''}</span><span class="pollc-go">${v || over ? 'ดูผล' : 'โหวต'}</span></button>`; }
 
   /* ---------- the sheet ---------- */
-  function open(){ const p = cfg(); if (!p) return; const v = mine(); picks = (v || []).filter(n => p.options.some(o => o.name === n)); res = p.results || (v && load('greek_vote_res')) || null; busy = false; view = !p.open || v ? 'res' : 'pick'; if (view === 'res' && !res) res = [];
-    $('pollInner').innerHTML = `<div class="poll-st"><canvas class="poll-cv" aria-hidden="true"></canvas><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div><div id="pollBody"></div>`; body(); show('pollSheet'); if (S) S.stop(); S = scene(document.querySelector('.poll-cv')); S.calm(view === 'res'); S.hello(); if (view === 'res') refresh(); }
+  function open(){ const p = cfg(); if (!p) return; const v = mine(); picks = (v || []).filter(n => p.options.some(o => o.name === n)); res = p.results || (v && load('greek_vote_res')) || null; busy = false; naming = false; view = !p.open || v ? 'res' : 'pick'; if (view === 'res' && !res) res = [];
+    shown = sig(); $('pollInner').innerHTML = `<div class="poll-st"><canvas class="poll-cv" aria-hidden="true"></canvas><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div><div id="pollBody"></div>`; body(); show('pollSheet'); if (S) S.stop(); S = scene(document.querySelector('.poll-cv')); S.calm(view === 'res'); S.hello(); if (view === 'res') refresh(); }
   function body(){ const p = cfg(), b = $('pollBody'); if (!p || !b) return; b.innerHTML = view === 'pick' ? pickHTML(p) : resHTML(p); if (view === 'pick') sync(); else grow(); }
-  const pickHTML = p => `<h2 class="h poll-h">${esc(p.title)}</h2><div class="sub">เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาเป็นตัวเลือกในแอป${p.until || p.opens ? '<br>' + esc([p.until ? 'ปิดโหวต ' + p.until : '', p.opens ? 'โหวตจบแล้วเปิดให้สั่งเลย' : ''].filter(Boolean).join(' · ')) : ''}</div>
+  // who is voting: the name this phone already uses for orders; without one it is asked here, once, and the order form has it afterwards
+  const named = () => [...info.name.trim()].length >= 2, nameHTML = () => named() && !naming
+    ? `<div class="box poll-name" id="pollName"><div class="pn-row"><span>โหวตในชื่อ <b>${esc(info.name.trim())}</b></span><button class="mini" onclick="Poll.rename()">แก้ชื่อ</button></div><div class="sub">ร้านเห็นชื่อ คนอื่นเห็นแค่คะแนนรวม</div></div>`
+    : `<div class="box poll-name${named() ? '' : ' need'}" id="pollName"><label class="f" for="pName">ชื่อ <span class="req">*</span></label><input id="pName" maxlength="30" value="${esc(info.name)}" placeholder="เช่น Ice, Nitcha" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" oninput="info.name=this.value;$('pollErr').style.display='none';need('pollName',!this.value.trim())" onkeydown="if(event.key==='Enter')this.blur()"><div class="sub">ใช้ชื่อเดียวกับใน LINE กลุ่ม แอปจำไว้ให้ ตอนสั่งไม่ต้องพิมพ์อีก<br>ร้านเห็นชื่อ คนอื่นเห็นแค่คะแนนรวม</div></div>`;
+  const askName = () => { naming = true; const b = $('pollName'); if (b) b.outerHTML = nameHTML(); bump('pollName'); const i = $('pName'); if (i) i.focus({ preventScroll: true }); }, rename = () => { askName(); const i = $('pName'); if (i) i.select(); };
+  const oops = t => { const x = $('pollErr'); if (x){ x.innerHTML = t; x.style.display = 'block'; } };
+  const pickHTML = p => `<h2 class="h poll-h">${esc(p.title)}</h2><div class="sub">เลือกได้ ${p.pick} อย่าง · Top ${p.top} จะมาเป็นตัวเลือกในแอป${p.until || p.opens ? '<br>' + esc([p.until ? 'ปิดโหวต ' + when(p) : '', p.opens ? 'โหวตจบแล้วเปิดให้สั่งเลย' : ''].filter(Boolean).join(' · ')) : ''}</div>
     <div class="box poll-box"><h3><span>อยากกินอะไร~</span><small id="pollN" aria-live="polite"></small></h3><div class="fchips">${p.options.map((o, i) => `<button class="fchip" id="pv${i}" aria-pressed="false" onclick="Poll.tap(${i})">${icon(o, 36)}<span>${esc(o.name)}</span></button>`).join('')}</div></div>
+    ${nameHTML()}
     <div class="err" id="pollErr" role="alert"></div><div class="sheet-bar"><button class="btn center" id="pollBtn" onclick="Poll.send()"><span></span></button></div>`;
   function sync(){ const p = cfg(); if (!p || view !== 'pick') return; p.options.forEach((o, i) => { const e = $('pv' + i), on = picks.indexOf(o.name) >= 0; if (!e) return; e.classList.toggle('on', on); e.classList.toggle('nope', !on && picks.length >= p.pick); e.setAttribute('aria-pressed', on); });
     $('pollN').textContent = picks.length ? `เลือกแล้ว ${picks.length} จาก ${p.pick}` : `เลือกได้ ${p.pick} อย่าง`; const b = $('pollBtn'); b.disabled = busy || !picks.length; b.firstElementChild.textContent = busy ? 'กำลังส่งโหวต…' : picks.length ? `ส่งโหวต · ${picks.length} อย่าง` : 'เลือกผลไม้ก่อนนะ'; }
   function tap(i){ const p = cfg(), o = p && p.options[i]; if (!o || busy) return; $('pollErr').style.display = 'none'; const k = picks.indexOf(o.name);
     if (k >= 0){ picks.splice(k, 1); act('out', o); } else if (picks.length >= p.pick){ act('no'); pxToast(`ครบ ${p.pick} อย่างแล้ว`, 'แตะอันที่เลือกไว้เพื่อเอาออกก่อนนะ'); return; } else { picks.push(o.name); const full = picks.length === p.pick; act('put', o, full); word(full ? 'PERFECT!' : ['NICE!', 'GREAT!', 'SUPER!'][(picks.length - 1) % 3]); } sync(); }
-  function send(){ const p = cfg(); if (!p || busy || !picks.length) return; busy = true; sync(); $('pollErr').style.display = 'none'; act('send');
-    call('vote', { device: deviceId(), poll: p.id, picks }).then(r => { busy = false; took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
-      .catch(e => { busy = false; const m = String(e && e.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').split('|'); if (!here()){ pxToast('โหวตยังไม่ถึงร้าน', 'เปิดการ์ดโหวตแล้วส่งอีกครั้งนะ'); return; } act('oops'); sync(); const x = $('pollErr'); if (x && view === 'pick'){ x.innerHTML = esc(e && e.lost ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต' : m[0]) + `<br>${esc(e && e.lost ? 'กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ' : m[1] || '')}`; x.style.display = 'block'; x.scrollIntoView({ block: 'nearest' }); }
-        if (e && !e.lost && /ปิดแล้ว|รอบใหม่|ไม่อยู่ในโหวต/.test(m[0])) refreshConfig().then(() => { if (sheetOpen !== 'pollSheet') return; const q = cfg(); if (!q) return; if (!q.open){ res = q.results; view = 'res'; body(); act('calm', true); } else { picks = []; const err = $('pollErr').innerHTML; body(); $('pollErr').innerHTML = err; $('pollErr').style.display = 'block'; } render(); }).catch(() => {}); }); }
-  const took = r => { if (!r || !cfg() || r.id !== cfg().id) return; if (r.results){ res = r.results; save('greek_vote_res', res); } cfg().voters = r.voters; if (!r.open && cfg().open){ cfg().open = false; cfg().results = r.results; } };
+  function send(){ const p = cfg(); if (!p || busy || !picks.length) return; if (!named()){ act('no'); oops(info.name.trim() ? 'ชื่อสั้นไป ใส่อย่างน้อย 2 ตัวอักษรนะ' : 'ใส่ชื่อก่อนส่งโหวตนะ'); askName(); return; } busy = true; sync(); $('pollErr').style.display = 'none'; act('send');
+    const nm = info.name.trim(); call('vote', { device: deviceId(), poll: p.id, picks, name: nm }).then(r => { busy = false; naming = false; info.name = nm; save('greek_form', { name: nm }); took(r); save(key, { id: p.id, picks: r.mine || picks }); picks = (r.mine || picks).slice(); if (!document.querySelector('.done')) render(); if (!here()){ pxToast('โหวตเรียบร้อย~', 'ดูคะแนนได้ที่การ์ดโหวตหน้าแรก'); return; } view = 'res'; body(); $('pollSheet').scrollTop = 0; act('voted'); word('VOTED!'); })
+      .catch(e => { busy = false; const m = String(e && e.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').split('|'); if (!here()){ pxToast('โหวตยังไม่ถึงร้าน', 'เปิดการ์ดโหวตแล้วส่งอีกครั้งนะ'); return; } act('oops'); sync(); const x = $('pollErr'); if (x && view === 'pick'){ x.innerHTML = esc(e && e.lost ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต' : m[0]) + `<br>${esc(e && e.lost ? 'กด "ส่งโหวต" อีกครั้งได้เลย ไม่นับซ้ำ' : m[1] || '')}`; x.style.display = 'block'; if (/^ชื่อ/.test(m[0])) askName(); else x.scrollIntoView({ block: 'nearest' }); }
+        if (e && !e.lost && /ปิดแล้ว|รอบใหม่|ไม่อยู่ในโหวต/.test(m[0])) refreshConfig().catch(() => {}); }); }
+  const took = r => { if (!r || !cfg() || r.id !== cfg().id) return; if (r.results){ res = r.results; save('greek_vote_res', res); } if (Array.isArray(r.mine)) save(key, { id: r.id, picks: r.mine });      // what the shop has is what counts
+     cfg().voters = r.voters;
+    if (!r.open && cfg().open){ cfg().open = false; cfg().results = r.results; C.checking = true; C.closedMsg = CHECKING_MSG; const sad = () => { if (C.checking){ C.checking = false; C.closedMsg = 'โหวตจบแล้ว รอร้านเปิดรับนะ'; if (!document.querySelector('.done')) render(); } }; refreshConfig().catch(sad); } };      // over: is the shop open already?
+  // the shop's settings are new while the sheet is open: called off, over, another poll, other fruits
+  let shown = ''; const sig = () => { const p = cfg(); return p ? JSON.stringify([p.id, p.open, p.options, p.pick, p.until, C.open]) : ''; };
+  function changed(){ if (busy || !here() || sig() === shown) return; const p = cfg(), was = shown && JSON.parse(shown); shown = sig();
+    if (!p){ closeSheets(); pxToast('ร้านยกเลิกโหวตรอบนี้แล้ว', C.open ? 'สั่งได้ตามปกติเลย~' : 'รอร้านเปิดรับนะ'); return; }
+    if (was && was[0] !== p.id){ picks = []; res = null; view = 'pick'; pxToast('ร้านเปิดโหวตรอบใหม่แล้ว', 'เลือกผลไม้อีกครั้งนะ'); }
+    if (!p.open){ if (p.results) res = p.results; view = 'res'; act('calm', true); } picks = picks.filter(n => p.options.some(o => o.name === n));
+    const e = $('pollErr'), t = e && e.style.display === 'block' && view === 'pick' ? e.innerHTML : '', i = $('pName'), at = i && document.activeElement === i ? i.selectionStart : -1; if (i) naming = true;      // still typing the name: the field stays
+    body(); if (t) oops(t); const f = $('pName'); if (f && at >= 0){ f.focus({ preventScroll: true }); try { f.setSelectionRange(at, at); } catch (e) {} } }
   // the score as it is now (other people vote too)
-  function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id && r.id !== cfg().id) return refreshConfig().then(() => { render(); if (cfg()) open(); else closeSheets(); });
+  function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id !== cfg().id) return refreshConfig();
       if (r.open && !r.mine){ forget(key); view = 'pick'; picks = []; body(); act('calm', false); return; } took(r); body(); render(); }).catch(() => { const e = $('pollLive'); if (e) e.textContent = 'อัปเดตคะแนนไม่ได้ตอนนี้'; }); }
   const again = () => { const p = cfg(); if (!p || !p.open) return; view = 'pick'; picks = (mine() || []).slice(); act('calm', false); body(); $('pollSheet').scrollTop = 0; };
-  const resHTML = p => { const list = rank(res || []), max = Math.max(1, ...list.map(r => r.votes)), v = mine() || [], n = Math.min(p.top, list.filter(r => r.votes > 0).length);
-    return `<h2 class="h poll-h">${p.open ? 'คะแนนตอนนี้' : 'ผลโหวตผลไม้'}</h2><div class="sub"><span id="pollLive">${p.voters ? `โหวตแล้ว ${p.voters} คน` : res && res.length ? 'คะแนนจากลูกค้า' : 'กำลังโหลดคะแนน…'}</span>${p.open ? (p.until ? ' · ปิดโหวต ' + esc(p.until) : '') : ` · Top ${n} ได้ไปต่อ`}</div>
-    <div class="box poll-box"><ol class="poll-rank">${list.map((r, i) => `<li class="${i < n ? 'win' : ''}${v.indexOf(r.name) >= 0 ? ' me' : ''}">${i === n && n ? `<div class="poll-cut"><span>Top ${n} ได้ไปต่อ</span></div>` : ''}<div class="poll-r"><b class="poll-no">${i + 1}</b>${icon(opt(r.name), 36)}<div class="poll-m"><div class="poll-nm"><span>${esc(r.name)}</span>${v.indexOf(r.name) >= 0 ? '<i>คุณเลือก</i>' : ''}</div><div class="poll-bar"><s data-w="${Math.round(r.votes / max * 100)}"></s></div></div><b class="poll-v">${r.votes}</b></div></li>`).join('')}</ol></div>
+  const resHTML = p => { const list = rank(res || []), max = Math.max(1, ...list.map(r => r.votes)), v = mine() || [], n = Math.min(p.top, list.filter(r => r.votes > 0).length), tie = !p.open && n && list[n] && list[n].votes === list[n - 1].votes, lost = !p.open && n && v.length && !list.slice(0, n).some(r => v.indexOf(r.name) >= 0);
+    return `<h2 class="h poll-h">${p.open ? 'คะแนนตอนนี้' : 'ผลโหวตผลไม้'}</h2><div class="sub"><span id="pollLive">${p.voters ? `โหวตแล้ว ${p.voters} คน` : res && res.length ? 'คะแนนจากลูกค้า' : 'กำลังโหลดคะแนน…'}</span>${p.open ? (p.until ? ' · ปิดโหวต ' + esc(when(p)) : '') : ` · Top ${n} ได้ไปต่อ`}${lost ? `<br>รอบนี้ที่คุณเลือกยังไม่ติด Top ${n} ไว้ลุ้นรอบหน้านะ~` : ''}</div>
+    <div class="box poll-box"><ol class="poll-rank">${list.map((r, i) => `<li class="${i < n ? 'win' : ''}${v.indexOf(r.name) >= 0 ? ' me' : ''}">${i === n && n ? `<div class="poll-cut"><span>${tie ? 'คะแนนเท่ากัน ใช้ลำดับในรายการตัดสิน' : `Top ${n} ได้ไปต่อ`}</span></div>` : ''}<div class="poll-r"><b class="poll-no">${i + 1}</b>${icon(opt(r.name), 36)}<div class="poll-m"><div class="poll-nm"><span>${esc(r.name)}</span>${v.indexOf(r.name) >= 0 ? '<i>คุณเลือก</i>' : ''}</div><div class="poll-bar"><s data-w="${Math.round(r.votes / max * 100)}"></s></div></div><b class="poll-v">${r.votes}</b></div></li>`).join('')}</ol></div>
     <div class="sheet-bar poll-end">${p.open ? `<button class="btn soft center" onclick="Poll.again()"><span>เปลี่ยนใจ โหวตใหม่</span></button>` : `<button class="btn center" onclick="closeSheets()"><span>${C.open ? 'ไปเลือกเมนูกัน~' : 'กลับหน้าเมนู'}</span></button>`}</div>`; };
   const grow = () => { const go = () => document.querySelectorAll('.poll-bar s').forEach(s => s.style.width = s.dataset.w + '%'); if (REDUCE) go(); else setTimeout(go, 60); };
   const stop = () => { if (S) S.stop(); S = null; };
@@ -2184,7 +2209,51 @@ const Poll = (() => {
   function uatDo(k){ const u = uat(); if (k === 'open'){ u.n++; u.id = 'UAT' + u.n; u.mode = 'open'; u.use = false; forget('uat_poll_mine'); } else if (k === 'use'){ u.mode = 'result'; u.use = true; } else { u.mode = k; u.use = false; } save('uat_poll', u); demoFruits(); C.poll = demoCfg(); C.fruits = DEMO_CONFIG.fruits; C.open = DEMO_CONFIG.open; C.closedMsg = DEMO_CONFIG.closedMsg; cleanConfig(C); uatSet({ open: false }); if (k === 'use') pxToast('โหวตจบแล้ว ร้านเปิดเองเลย~', 'Top 4 ไปอยู่ในแท็บ Fruits และเป็นตัวเลือกในแอปแล้ว'); }
   function demoFruits(){ const u = uat(), names = u.use ? rank(uatScore()).slice(0, 4).map(r => r.name) : USUAL; if (DEMO_CONFIG.fruits.map(f => f.name).join() !== names.join()) DEMO_CONFIG.fruits = names.map(name => ({ name, available: true })); if (u.mode === 'open') DEMO_CONFIG.held = true; else if (DEMO_CONFIG.held || u.use){ DEMO_CONFIG.held = false; DEMO_CONFIG.open = true; DEMO_CONFIG.closedMsg = ''; } }
   const uatHTML = () => { const u = uat(), b = (k, t, on) => `<button class="mini ${on ? 'pink' : ''}" onclick="Poll.uatDo('${k}')">${t}</button>`; return `<div class="sub" style="font-size:12px;margin:8px 0 4px">โหวตผลไม้ (แทนเมนูในชีทของร้าน)</div><div class="uat-days">${b('open', '1. เปิดโหวต (หยุดรับออเดอร์)', u.mode === 'open')}${b('use', '2. ถึงเวลาโหวตจบ', u.mode === 'result')}${b('off', 'ซ่อนโหวต', u.mode === 'off')}</div>`; };
-  return { voting, wait, card, open, tap, send, again, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
+  return { voting, wait, changed, card, open, tap, send, again, rename, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
+})();
+
+/* ---- Walk: the stamp card on the first page ----
+   The little chef walks along stepping stones to the bowl with the free scoop: one stone for every cup the shop has confirmed.
+   Walk.html(st, full, text)  the card          Walk.mount()  after the page is drawn: paints it, he breathes, and hops on when there are new cups since the last look
+   Everything is drawn on the same 2 px grid as the rest of the app. */
+const Walk = (() => {
+  const BEAR = ['......#####.......', '....##wwwww##.....', '...#wwwwwwwww#....', '..#wwwwwwwwwwl#...', '..#wwwwwwwwwll#...', '...#wwlwwwlwl#....', '...#pppyypppP#....', '.###pppppppPP###..', '#cee#ccccccd#eed#.', '#ce#cccccccccd#d#.', '.##cckccccckcd##..', '.#cbckccccckcbd#..', '.#ccccckkkccccd#..', '..#ccccckccccd#...', '...##cccccccd##...', '....#rrrrrrR#.....', '...#WWWrRWWWS#....', '..#cWWWWWWWSSd#...', '..#cWWyWWyWSSd#...', '...#WWWWWWWSS#....'], FEET = ['...#cccd#cccd#....', '...####...####....'], AIR = ['..#cccd#.#cccd#...', '..####....####....'];
+  const PAL = { '#': '#3A1F4E', w: '#FFFFFF', l: '#CFD3F5', p: '#FF4F93', P: '#D8206A', y: '#FFD23F', c: '#FFF3E0', d: '#EFC9AE', e: '#FF9DB0', k: '#3A1F4E', b: '#FFB3C1', r: '#F5357F', R: '#B0145A', W: '#FFFFFF', S: '#CFD3F5' };
+  const H = 38, GY = 22, SY = 30, X0 = 12, px = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, spr = (g, rows, x, y, pal) => rows.forEach((r, j) => [...r].forEach((k, i) => { const c = (pal || PAL)[k]; if (c) px(g, c, x + i, y + j); }));
+  const ell = (g, cx, cy, rx, ry, c) => { for (let y = -ry; y <= ry; y++){ const w = Math.floor((rx + .3) * Math.sqrt(Math.max(0, 1 - (y / (ry + .3)) ** 2))); px(g, c, cx - w, cy + y, 2 * w + 1); } };
+  function stone(g, cx, cy, on){ ell(g, cx, cy + 1, 4, 2, INK); ell(g, cx, cy, 4, 2, INK); const [a, b] = on === 2 ? ['#FF4F93', '#C21D66'] : on === 1 ? ['#FFD3E5', '#F08DB8'] : ['#FFFFFF', '#CDB6E0'];
+    ell(g, cx, cy + 1, 3, 1, b); px(g, b, cx - 2, cy + 2, 5); ell(g, cx, cy, 3, 1, a); px(g, a, cx - 1, cy - 1, 3); if (on === 2){ px(g, '#FFB9D5', cx - 2, cy - 1, 2); px(g, '#FFFFFF', cx - 1, cy, 3); } if (on === 1) px(g, '#FF7FB4', cx - 1, cy, 3); }
+  // the prize: a bowl with one big round scoop
+  let gift = null; const giftPic = () => gift || (gift = (() => { const W = 30, h0 = 26, c = document.createElement('canvas'); c.width = W; c.height = h0; const g = c.getContext('2d'), put = (x, y, k) => { if (x >= 0 && y >= 0 && x < W && y < h0) px(g, k, x, y); };
+    const ball = (cx, cy, r, f) => { for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++){ const q = Math.hypot(x, y); if (q <= r + .3) put(cx + x, cy + y, f(x, y)); else if (q <= r + 1.2) put(cx + x, cy + y, INK); } };
+    ball(6, 12, 4, (x, y) => x + y < -3 ? '#9DB1FF' : x + y > 3 ? '#2F47B8' : '#4C6BEB'); ball(23, 12, 4, (x, y) => x + y < -3 ? '#DCFFA3' : x + y > 3 ? '#6FA821' : '#A8E04A'); ball(14, 9, 8, (x, y) => x * .7 + y > 7 ? '#B9C1F2' : x * .7 + y > 4.4 ? '#DDE1FB' : '#FFFFFF');
+    for (let y = 14; y < 25; y++){ const u = (y - 14) / 10, w = 13 - Math.round(u * u * 5.5); for (let x = -w; x <= w; x++) put(14 + x, y, y === 14 || Math.abs(x) === w || y === 24 ? INK : y >= 18 && y <= 20 && (((14 + x) >> 1) + (y === 19 ? 1 : 0)) % 2 ? '#FF5C98' : x > w - 4 ? '#D3D8F7' : '#FFFFFF'); }
+    return c; })());
+  // where everything stands on a picture W wide; more places than fit = fewer stones, filled in proportion
+  function plan(W, st){ const xp = W - 22, a = X0 + 14, z = xp - 23, n = Math.max(0, st.g - 1), m = Math.min(n, Math.max(1, Math.floor((z - a) / 10) + 1)) * (n ? 1 : 0), at = i => m < 2 ? (a + z) / 2 : a + (z - a) * i / (m - 1), part = k => k >= n ? m : Math.floor(k * m / n);
+    return { xp, m, stone: i => Math.round(at(i)), lit: part(st.k), wait: part(Math.min(n, st.k + st.pend)), bear: k => Math.round(k <= 0 ? X0 : k >= st.g ? xp - 24 : m === n ? at(k - 1) : a + (z - a) * (n < 2 ? .5 : (k - 1) / (n - 1))) }; }
+  function backdrop(W, st, p){ const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), X = xmas(), sky = X ? ['#8AD6EF', '#A4E2F6'] : ['#7FD9FF', '#97E1FF'], hill = X ? ['#FFFFFF', '#D8EFF9'] : ['#D9FFE9', '#8FE8BE'], floor = X ? ['#FFFFFF', '#E3F2F7', '#F2FAFC'] : ['#FFE9F3', '#FFB4D2', '#FFC9DF'];
+    for (let y = 0; y < GY; y++) for (let x = 0; x < W; x++) px(g, sky[((Math.atan2(y - 18, x - p.xp) / 6.2832 + 1) * 18) % 1 < .5 ? 0 : 1], x, y);
+    for (let x = 0; x < W; x++){ const h = Math.round(3 + 2.2 * Math.sin(x * .09 + 1) + 1.6 * Math.sin(x * .037)); px(g, hill[1], x, GY - h, 1, h); px(g, hill[0], x, GY - h, 1, 1); }
+    [[.24, 6], [.5, 3], [.7, 8]].forEach(([u, y]) => { const x = Math.round(W * u); px(g, '#FFFFFF', x, y + 2, 13, 3); px(g, '#FFFFFF', x + 3, y, 6, 3); px(g, '#DDF5FF', x, y + 4, 13); });
+    for (let y = GY; y < H; y++) for (let x = 0; x < W; x += y < GY + 2 ? W : 1) px(g, y === GY ? INK : y === GY + 1 ? floor[0] : floor[((x >> 2) + ((y - GY) >> 2)) & 1 ? 1 : 2], x, y, y < GY + 2 ? W : 1);
+    for (let i = 0; i < p.m; i++) stone(g, p.stone(i), SY, i < p.lit ? 2 : i < p.wait ? 1 : 0); return c; }
+  function prize(g, x, full, turn){ const y = 19, R = 17; for (let j = -R; j <= 2; j++) for (let i = -R; i <= R; i++){ const q = Math.hypot(i, j); if (q > R + .3) continue; if (q < 13) px(g, '#FFF6C2', x + i, y + j); else if (((Math.atan2(j, i) / 6.2832 + 1) * 14 + turn) % 1 < .5) px(g, full ? '#FFD23F' : '#FFE480', x + i, y + j); }
+    ell(g, x, y + 13, 15, 3, INK); ell(g, x, y + 12, 14, 3, '#E8860C'); ell(g, x, y + 11, 14, 3, '#FFD23F'); const c = giftPic(); g.drawImage(c, x - 15, y + 13 - c.height); }
+
+  let cur = null, gen = 0;
+  const html = (st, full, text) => { cur = Object.assign({ full }, st); return `<button class="stamp walk${full ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}"><canvas class="walk-cv" aria-hidden="true"></canvas><span class="walk-t"><span>${text}</span><em class="walk-n">${full && st.k < st.g ? '<small>ใบใหม่</small>' : ''}<b>${st.k}</b>/${st.g}</em></span></button>`; };
+  function mount(){
+    const cv = document.querySelector('.walk-cv'), st = cur, me = ++gen; if (!cv || !st) return; const W = Math.round((cv.parentElement.clientWidth + 6) / 2); if (W < 90) return; cv.width = W; cv.height = H; cv.style.width = W * 2 + 'px';
+    const g = cv.getContext('2d'), p = plan(W, st), bg = backdrop(W, st, p), seen = load('greek_walk'), from = seen !== null && seen < st.n && !REDUCE ? Math.max(0, st.k - (st.n - seen)) : st.k; if (from === st.k) save('greek_walk', st.n);
+    let k = from, hop = -1, wait = from < st.k ? .7 : 0, t = 0, last = performance.now();
+    const draw = () => { g.drawImage(bg, 0, 0); prize(g, p.xp, st.full, REDUCE ? 0 : Math.floor(t * 2.5) * .25); let x = p.bear(k), up = 0, air = false; if (hop >= 0){ const v = Math.min(1, hop / .34); x += (p.bear(k + 1) - x) * v; up = Math.sin(v * Math.PI) * 8; air = v > .08 && v < .92; } else { const b = t % 1.1; up = REDUCE ? 0 : st.k >= st.g ? Math.max(0, Math.sin(b / 1.1 * Math.PI * 2)) * 3 : 0; air = up > 1; }
+      x = Math.round(x); up = Math.round(up); if (!k || air) ell(g, x, SY + 1, air ? 4 : 6, air ? 1 : 2, 'rgba(58,31,78,.24)'); const low = !air && !REDUCE && t % 1.1 > .55 ? 1 : 0, blink = t % 3.7 > 3.55; spr(g, BEAR, x - 8, SY - 20 - up + low, blink ? Object.assign({}, PAL, { k: '#C9A48E' }) : null); spr(g, air ? AIR : FEET, x - 8, SY - up); };
+    draw(); if (REDUCE) return;
+    (function loop(){ if (me !== gen || !cv.isConnected) return; const n = performance.now(), dt = Math.min(.15, (n - last) / 1000); last = n; const r = cv.getBoundingClientRect(), on = !document.hidden && !sheetOpen && !document.getElementById('gate') && r.bottom > 0 && r.top < innerHeight;
+      if (on){ t += dt; if (k < st.k){ if (wait > 0) wait -= dt; else { if (hop < 0) hop = 0; hop += dt; if (hop >= .34){ k++; hop = k < st.k ? 0 : -1; if (k >= st.k) save('greek_walk', st.n); } } } draw(); } setTimeout(loop, on ? hop >= 0 ? 33 : 110 : 400); })(); }
+  let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { const cv = document.querySelector('.walk-cv'); if (cv && Math.abs(cv.parentElement.clientWidth + 6 - cv.width * 2) > 2) mount(); }, 160); });
+  return { html, mount };
 })();
 
 /* ---------- data ---------- */
@@ -2264,7 +2333,7 @@ function call(fn, arg){
           }
           return j;
         }), () => { throw lostErr('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); })
-        .then(j => j.ok ? resolve(j.data) : reject(new Error(/unknown action/i.test(j.error || '')
+        .then(j => j.ok ? resolve(j.data) : reject(j.again ? lostErr(j.error) : new Error(/unknown action/i.test(j.error || '')
           ? 'ระบบร้านยังไม่ได้อัปเดตเวอร์ชันล่าสุด ลองใหม่ภายหลังนะ' : j.error)))
         .catch(e => reject(e));
       return;
@@ -2390,6 +2459,7 @@ function unitPrice(it, day){ const m = menuOf(it.menuId); let p = m ? menuPrice(
 const scoopAddon = m => addonsFor(m).find(a => addonKind(a) === 'scoop');
 const linePrice = it => unitPrice(it) * it.qty;
 const foodTotal = () => cart.reduce((s,it) => s + linePrice(it), 0);
+const goneTxt = it => `รอบนี้ไม่มี ${soldOut(it).join(', ')} แล้ว`;
 const soldOut = it => (it.fruits || []).filter(f => !availFruits().some(x => x.name === f));      // fruit that ran out after it went into the cart
 const cupCount = () => cart.reduce((s,it) => s + it.qty, 0);
 function describe(it){
@@ -2399,7 +2469,7 @@ function describe(it){
   if (m.fruitPick > 0){
     const miss = availFruits().map(f => f.name).filter(f => it.fruits.indexOf(f) < 0);
     const has = it.fruits.filter(f => soldOut(it).indexOf(f) < 0); if (has.length || !it.fruits.length) parts.push(has.length ? has.join(' · ') : 'ยังไม่ได้เลือกผลไม้');      // all of them gone: the red line below says so
-    if (has.length && miss.length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
+    if (has.length && miss.length && !soldOut(it).length && m.fruitPick >= availFruits().length) parts.push('ไม่เอา' + miss.join('/'));
   }
   Object.keys(it.addons).forEach(id => { const a = addonOf(id), n = it.addons[id]; if (!a || !n) return;
     parts.push(a.type === 'count' ? '+' + n + ' scoop' : '+' + a.name); });
@@ -2596,10 +2666,10 @@ function render(){
           ${cardSaleLine(m)}
         </button>`).join('')}
     </div>${Night.offer() ? `<button class="link night-t" onclick="Night.toggle()">${Night.on() ? 'กลับไปใช้สีปกติ' : 'สีเพี้ยนหรืออ่านยาก? แตะเพื่อปรับสี'}</button>` : ''}</div>`;
-  Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
+  Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {} try { Walk.mount(); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
-  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : (Poll.voting() ? 'กำลังโหวตผลไม้' : 'ร้านปิดรับอยู่')}</span>`;
+  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span>${C.open ? `<span>${baht(foodTotal())}</span>` : `<span class="bar-st">${C.checking ? 'กำลังเช็คร้าน…' : Poll.voting() ? 'รอโหวตจบ' : 'ร้านปิดรับอยู่'}</span>`}`;
 }
 // what "the same again" is, in a few words
 const lastTxt = () => ((history_()[0] || {}).items || []).map(it => (menuOf(it.menuId) || { name: '' }).name + (it.qty > 1 ? ' ×' + it.qty : '')).filter(Boolean).join(', ');
@@ -2626,6 +2696,15 @@ function openItem(menuId, idx){
   if (!okRound(draft.round)) draft.round = defaultRound();
   if (editIndex >= 0) draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f));      // sold out since: pick again
   draft.days = draft.round ? [draft.round] : []; draft.dq = {}; draft.auto = editIndex < 0 && !!draft.round && liveRounds().length > 1;
+  drawItem(m); $('itemSheet').scrollTop = 0; show('itemSheet'); startItem(m);
+  if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (sheetOpen !== 'itemSheet') return; if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
+}
+// other fruits, days or prices, or the shop opened / closed, while the sheet is open: same cup, new choices
+function redrawItem(){ const m = menuOf(draft.menuId), y = $('itemSheet').scrollTop; if (!m){ closeSheets(); return; }
+  draft.fruits = (draft.fruits || []).filter(f => availFruits().some(x => x.name === f)); draft.days = (draft.days || []).filter(okRound); if (!okRound(draft.round)) draft.round = draft.days[0] || defaultRound(); if (editIndex < 0 && !draft.days.length && draft.round) draft.days = [draft.round];
+  Object.keys(draft.addons).forEach(id => { if (!addonsFor(m).some(x => x.id === id)) delete draft.addons[id]; }); if (draft.reward && !scoopCount()) draft.reward = 0;
+  drawItem(m); startItem(m); $('itemSheet').scrollTop = y; $('itemSheet').dispatchEvent(new Event('scroll')); }
+function drawItem(m){
   const sizeBox = m.sizes && m.sizes.length ? `
     <div class="box" id="sizeBox">
       <h3><span>เลือกขนาด <span class="req">*</span></span><small>ราคาต่อกล่อง</small></h3>
@@ -2653,7 +2732,7 @@ function openItem(menuId, idx){
     <div class="title-row"><h2 class="h">${esc(m.name)}</h2><div class="prs" id="titlePrice"></div></div>
     <div id="saleHint"></div>
     ${m.desc ? `<div class="sub">${esc(m.desc)}</div>` : ''}
-    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">${Poll.voting() ? 'ดูเมนูได้ตามสบาย ผลไม้ให้เลือกจะเปลี่ยนตามผลโหวต' : 'ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่'}</div></div>`}
     ${sizeBox}
     ${fruitsBox}
     ${addonsFor(m).length ? `<div class="box" id="addonBox" style="padding-top:6px;padding-bottom:6px">${rewardRow(m)}${addons}</div>` : ''}
@@ -2663,10 +2742,8 @@ function openItem(menuId, idx){
     <div class="box" id="qtyBox" style="padding-top:6px;padding-bottom:6px"><div class="row"><div class="lbl">จำนวน<small id="unitTxt"></small></div>
       <div class="stepper"><button id="qm" aria-label="ลดจำนวน" onclick="setQty(-1)">−</button><span id="qv">1</span><button aria-label="เพิ่มจำนวน" onclick="setQty(1)">+</button></div></div></div>
     <div class="sheet-bar"><button class="btn" id="addBtn" onclick="commitItem()"><span id="addLbl"></span><span id="addPrice"></span></button></div>`;
-  $('itemSheet').scrollTop = 0; show('itemSheet');
-  Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {}
-  if (rewardArmed && editIndex < 0 && rewardRow(m)) setTimeout(() => { if (!draft.reward) toggleReward(); rewardArmed = false; render(); }, 450);
 }
+function startItem(m){ Scene.tick(1); Stage.open($('stage3'), m); stageQuiet = true; refreshItem(); stageQuiet = false; try { Peek.open($('stage3').parentElement); } catch (e) {} }
 let stageQuiet = false;
 function refreshItem(){
   const m = menuOf(draft.menuId);
@@ -2801,28 +2878,39 @@ function commitItem(){
 function openCart(){
   renderCart(); show('cartSheet');
   // re-check the shop (open/closed, days) so a phone left open since earlier can't order into a closed shop
-  refreshConfig().then(() => { if (sheetOpen === 'cartSheet') renderCart(); }).catch(() => {});
+  refreshConfig().catch(() => {});
 }
-function refreshConfig(){
-  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now();
+const cfgSig = () => C ? JSON.stringify([C.open, C.closedMsg, !!C.checking, C.fruits, C.rounds, C.menu, C.addons, C.promo, C.maxCups, C.poll && [C.poll.id, C.poll.open, C.poll.counting, C.poll.until, C.poll.options]]) : '';
+let ordering = false;      // an order is on its way: hands off the cart
+// a menu taken off sale: out of the cart, and said so
+function dropGone(){ const n = cart.length; cart = cart.filter(it => menuOf(it.menuId)); if (cart.length === n) return false; save('greek_cart', cart); pxToast('มีเมนูที่รอบนี้ไม่มีแล้ว', 'เอาออกจากตะกร้าให้แล้วนะ'); return true; }
+// the sheet that is open, with what the shop says now
+function redrawSheet(){
+  if (sheetOpen === 'itemSheet') redrawItem(); else if (sheetOpen === 'histSheet') renderHistory();
+  else if (sheetOpen === 'cartSheet' && !ordering){ const e = $('err'), said = C.open && e && e.style.display === 'block' ? e.innerHTML : ''; renderCart(); if (said && $('err')){ $('err').innerHTML = said; $('err').style.display = 'block'; } } }
+// quiet = by itself, in the background: the first page is only drawn again when something is different
+function refreshConfig(quiet){
+  return call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); const was = cfgSig();
     C = cfg; C.addons = C.addons || []; C.rounds = C.rounds || []; C.fruits = C.fruits || []; cleanConfig(C); demoPromo(); allPastClosed(); applyTheme();
-    if (!sheetOpen && !document.querySelector('.done')) render();
-    else if (sheetOpen === 'itemSheet' && C.open){ const x = $('itemClosed'); if (x) x.remove(); if (typeof refreshItem === 'function') refreshItem(); } });
+    if (!ordering && dropGone() && sheetOpen === 'itemSheet' && editIndex >= 0) closeSheets({ stay: true });
+    const changed = cfgSig() !== was; if (!document.querySelector('.done') && (sheetOpen ? changed : !quiet || changed)) render();
+    if (sheetOpen === 'pollSheet') Poll.changed(); else if (changed) redrawSheet(); });
 }
 function renderCart(){
   if (!cart.length){ closeSheets(); render(); return; }
+  const at = document.activeElement, keep = at && /^(fName|fNote)$/.test(at.id) ? [at.id, at.selectionStart] : null;      // drawn again while somebody types: stay in the field
   cart.forEach(it => { if (!okRound(it.round)) { const live = liveRounds(); it.round = live.length === 1 ? live[0] : ''; } });   // a day that has passed needs a new day
   const groups = (C.rounds.length ? liveRounds().concat(['']) : ['']).map(r => ({ r, items: cart.map((it,i) => ({it, i})).filter(x => (x.it.round || '') === r) })).filter(g => g.items.length);
   const itemRow = ({it, i}) => { const m = menuOf(it.menuId); return `
         <div class="ci"><div class="thumb" data-i="${i}" style="background-color:${mixHex(mainOf(m), '#FFFFFF', .62)}">${cup(m, {size:76, fruits: it.fruits, syrup: !!(it.addons && it.addons.HER), pcs: pcsOf(m, it.size)})}</div>
           <div class="info"><div class="nm">${esc(m.name)} <span style="white-space:nowrap">×${it.qty}</span></div>
             <div class="opt">${esc(describe(it)) || esc(m.desc || '')}</div>
-            ${soldOut(it).length ? `<div class="gone">${esc(soldOut(it).join(', '))} หมดแล้ว · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
+            ${soldOut(it).length ? `<div class="gone">${esc(goneTxt(it))} · แตะ "แก้ไข" เลือกใหม่นะ</div>` : ''}
             <div class="ci-act"><button class="mini" onclick="editItem(${i})">แก้ไข</button><button class="mini del" onclick="removeItem(${i})" aria-label="ลบ ${esc(m.name)}">ลบ</button></div></div>
           <div class="pr">${baht(linePrice(it))}${isPromoDay(it.round) ? `<span class="saletag" style="display:block;margin-top:4px">-${C.promo.pct}%</span>` : ''}</div></div>`; };
   $('cartInner').innerHTML = `
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับไปเลือกเมนู</span></button></div>
-    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">${Poll.voting() ? 'ของในตะกร้ายังอยู่ครบ แต่ผลไม้จะเปลี่ยนตามผลโหวต เช็คอีกทีก่อนสั่งนะ' : 'ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย'}</div></div>`}
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ตะกร้าของคุณ</h2><div class="sub" style="font-size:13px">${cupCount()} ถ้วย · แตะ "แก้ไข" เพื่อเปลี่ยนผลไม้ จำนวน หรือวันรับ</div>
     ${groups.map(g => `<div class="box" style="padding-top:10px">
       <div class="dayhead">${g.r ? `${esc(roundLabel(g.r))}${isPromoDay(g.r) ? ` <span class="saletag">SALE -${C.promo.pct}%</span>` : ''}` : '<span style="color:var(--danger)">รับวันไหนดี?</span>'}
@@ -2851,6 +2939,7 @@ function renderCart(){
     <div class="err" id="err" role="alert"></div>
     <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับออเดอร์อยู่')}</span><span>${baht(foodTotal())}</span></button></div>`;
   FullCup.fill($('cartInner'));
+  if (keep){ const f = $(keep[0]); f.focus({ preventScroll: true }); try { f.setSelectionRange(keep[1], keep[1]); } catch (e) {} }
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
 function need(id, on){ const b = $(id); if (b) b.classList.toggle('need', !!on); }
@@ -2882,8 +2971,8 @@ function submit(){
   if ([...info.name.trim()].length < 2) { fail('ชื่อสั้นไป ใส่อย่างน้อย 2 ตัวอักษรนะ'); bump('nameBox'); return; }
   if (cart.some(it => menuOf(it.menuId).fruitPick > 0 && !(it.fruits || []).length)) { fail('มีถ้วยที่ยังไม่ได้เลือกผลไม้ แตะ "แก้ไข" ที่ถ้วยนั้น'); return; }
   if (C.rounds.length && cart.some(it => !okRound(it.round))) { fail('เลือกวันรับก่อนนะ'); bump('noDay'); return; }
-  { const it = cart.find(x => soldOut(x).length); if (it){ fail(soldOut(it).join(', ') + ' หมดแล้ว แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่'); return; } }
-  const btn = $('submitBtn'); btn.disabled = true; btn.innerHTML = '<span>กำลังส่งออเดอร์…</span><span class="spin"></span>';
+  { const it = cart.find(x => soldOut(x).length); if (it){ fail(goneTxt(it) + ' แตะ "แก้ไข" ที่ถ้วยนั้นเพื่อเลือกใหม่นะ'); return; } }
+  const btn = $('submitBtn'); btn.disabled = true; ordering = true; btn.innerHTML = '<span>กำลังส่งออเดอร์…</span><span class="spin"></span>';
   save('greek_form', {name: info.name});
   const payload = { name: info.name.trim(), note: info.note, payLater: !!info.payLater, items: cart, device: deviceId() };
   if (cart.some(it => it.reward)) payload.proof = history_().map(h => ({ orderId: h.orderId, token: h.token })).concat(stampBook().proof);   // the shop re-counts the coins from these
@@ -2900,7 +2989,7 @@ function submit(){
       co.lost = 1; save('greek_checkout', co); if (!C.rid || n >= 2) throw e;
       say('สัญญาณหลุด กำลังลองให้อีกครั้ง…'); return new Promise(ok => setTimeout(ok, n ? 5000 : 2000)).then(() => send(n + 1)); });
     return send(0).then(res => adoptOrder(res, co));
-  }).catch(e => { renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' });
+  }).catch(e => { ordering = false; dropGone(); renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' });
     if (!(e && e.lost)) refreshConfig().then(() => { if (sheetOpen === 'cartSheet' && !C.open){ renderCart(); $('cartSheet').scrollTop = 0; } }).catch(() => {}); });      // refused because the shop closed (or a vote began) meanwhile: say so on the page too
 }
 /* One checkout = one number (rid), kept on the phone until the shop has answered. The shop remembers it and gives the same order back,
@@ -2908,7 +2997,7 @@ function submit(){
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
 const checkoutSig = p => JSON.stringify([p.name, p.note || '', p.payLater, p.items]);
 const askCheckout = co => call('submitOrder', { rid: co.rid, check: true, device: deviceId() }).then(r => r && r.orderId ? r : null, e => { if (e.lost) throw e; return null; });
-function adoptOrder(res, co, keepCart){
+function adoptOrder(res, co, keepCart){ ordering = false;
   const items = co.items, done = Object.assign({}, res, { name: co.name, itemsText: items.map(it => (menuOf(it.menuId) || { name: it.menuId }).name + ' x' + it.qty).join(', '), items });
   forget('greek_checkout'); if (!res.payLater) save('greek_pending', done);         // remember until the slip is in
   if (!history_().some(h => h.orderId === res.orderId)){
@@ -3186,7 +3275,7 @@ function slipPopup(r, slip, img){
   setTimeout(() => { const b = w.querySelector('.btn'); if (b) b.focus(); }, 50);
 }
 // swap = another pop-up takes its place; otherwise what should happen after it (w._after) happens now
-function closeSlipPopup(swap){ const w = $('slipPop'); if (!w) return; if (w._bye) w._bye(); if (w._after && swap !== true) setTimeout(w._after, 240); if (w.dataset.pic) setTimeout(() => URL.revokeObjectURL(w.dataset.pic), 1000); w.remove(); if (!sheetOpen) unlockPage(); }
+function closeSlipPopup(swap){ const w = $('slipPop'); if (!w) return; if (w._bye) w._bye(); if (w._after && swap !== true) setTimeout(w._after, 240); if (w.dataset.pic) setTimeout(() => URL.revokeObjectURL(w.dataset.pic), 1000); w.remove(); if (!sheetOpen) unlockPage(); if (w.dataset.step && !swap && history.state && history.state.pop && !ignorePop){ ignorePop = true; history.back(); } }
 // a small copy of an image (data URL) — the preview kept inside the sheet
 function shrinkTo(dataUrl, maxW, q){
   return new Promise(ok => { const im = new Image(); im.onload = () => {
@@ -3289,7 +3378,7 @@ function renderHistory(note){
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับ</span></button></div>
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ออเดอร์ของฉัน</h2>
     <div class="sub" style="font-size:13px">${histLive === null ? '<span class="spin"></span> กำลังอัปเดตสถานะ…' : esc(note || 'สถานะล่าสุดจากร้าน')}</div>
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}" style="margin-top:12px">${esc(C.closedMsg)}${C.checking ? '' : ' · สั่งซ้ำได้ตอนร้านเปิด'}</div>`}
     ${hs.map((h, k) => { const live = histLive && histLive[h.orderId];
       const rows = live || (h.parts || []).map(p => ({ id: p.orderId, round: p.round, total: p.total }));
       const alive = live ? live.filter(r => r.status !== 'ยกเลิก') : rows;
@@ -3345,7 +3434,7 @@ function reorder(k){
     Object.keys(c.addons || {}).forEach(id => { if (!addonOf(id)) delete c.addons[id]; }); return c; };
   const add = (h.items || []).filter(it => { const m = menuOf(it.menuId); return m && !(m.sizes && m.sizes.length && !sizeOf(m, it.size)); }).map(it => Object.assign(free(it), {
     round: okRound(it.round) ? it.round : (liveRounds().length === 1 ? liveRounds()[0] : ''),
-    fruits: (it.fruits || []).filter(f => availFruits().some(x => x.name === f)) }));
+    fruits: (it.fruits || []).slice() }));      // a fruit that is gone stays on the line, so the cart asks for another one instead of quietly making a smaller cup
   if (!add.length) { pxToast('เมนูในออเดอร์นั้นไม่มีในรอบนี้', 'ลองเลือกเมนูอื่นดูนะ'); return; }
   cart = cart.concat(add); save('greek_cart', cart);
   closeSheets({stay: true}); render(); setTimeout(openCart, 260);
@@ -3385,6 +3474,7 @@ function closeSheets(opts){
 }
 window.addEventListener('popstate', () => {
   if (ignorePop){ ignorePop = false; return; }
+  { const w = $('slipPop'); if (w && w.dataset.step){ closeSlipPopup('back'); return; } }
   if (sheetOpen) closeSheets();                                   // phone back button on a sheet
   else if (document.querySelector('.done')) render();             // back from the "ordered" screen
 });
@@ -3493,11 +3583,10 @@ const coinImg = (i, cls) => `<img class="pxi${cls ? ' ' + cls : ''}" src="${xmas
 const coinWord = () => xmas() ? 'ลูกบอล' : 'ดวง';
 function stampCard(){
   const st = stampState(); if (!st) return '';
-  const left = rewardsLeft(), solid = st.k, faded = Math.min(st.pend, st.g - solid);
-  return `<button class="stamp${left > 0 ? ' full' : ''}" onclick="openStamps()" aria-label="บัตรสะสม ${st.k} จาก ${st.g}">
-    <span class="st-row">${Array.from({ length: st.g }, (_, i) => i < solid ? coinImg(i) : i < solid + faded ? coinImg(i, 'wait') : `<img class="pxi gh" src="${i === st.g - 1 ? Pals.scoopURL() : Pals.pawURL(1)}" alt="">`).join('')}</span>
-    <span class="st-n"><b>${st.k}</b>/${st.g}</span>
-    <small class="st-msg">${rewardArmed ? '👉 แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : cart.some(it => it.reward) && left <= 0 ? '🎁 ใส่สิทธิ์ Scoop ฟรีในตะกร้าแล้ว · กดยืนยันสั่งเพื่อรับ' : left > 0 ? `🎁 มี ${left} สิทธิ์ ${esc(st.reward)} · แตะเพื่อใช้` : st.pend ? `ได้แล้ว ${st.k} · รอร้านยืนยัน ${st.pend} · ครบ ${st.g} ${coinWord()} รับ ${esc(st.reward)}` : `อีก ${st.left} ถ้วย รับ ${esc(st.reward)}`}</small></button>`;
+  const left = rewardsLeft(), prize = `<b>${esc(st.reward)}</b>`;
+  const inCart = cart.some(it => it.reward) && left <= 0, can = C.open || C.checking;
+  return Walk.html(st, left > 0, rewardArmed && C.open ? 'แตะเมนูที่มีกรอบทองด้านล่าง เพื่อใช้สิทธิ์' : inCart ? `ใส่ ${prize} ในตะกร้าแล้ว ${can ? 'กดยืนยันสั่งได้เลย' : 'รอร้านเปิดนะ'}`
+    : left > 0 ? `มี <b>${left} สิทธิ์</b> ${prize} ${can ? 'แตะเพื่อใช้' : 'เก็บไว้ใช้ตอนร้านเปิดนะ'}` : st.pend >= st.left ? `ครบแล้ว! รอร้านยืนยัน ${st.pend} ถ้วย` : `อีก <b>${st.left} ถ้วย</b> ได้ ${prize}${st.pend ? ` <i>รอร้านยืนยัน ${st.pend}</i>` : ''}`);
 }
 function openStamps(){
   const st = stampState(); if (!st) return;
@@ -3523,15 +3612,15 @@ function openStamps(){
         ${grid}</div>
       <div class="sp-body">
         <h2 id="spT" class="h" style="text-align:center;margin:0;font-size:28px">${left > 0 ? `มี ${left} สิทธิ์ ${esc(st.reward)}!` : `${st.k} / ${st.g} ${coinWord()}`}</h2>
-        <div class="sub" style="text-align:center">${left > 0 ? `กดใช้สิทธิ์ แล้วเลือกเมนู (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>อีก ${st.left} ถ้วยเท่านั้น!`}</div>
+        <div class="sub" style="text-align:center">${left > 0 ? `${C.open ? 'กดใช้สิทธิ์ แล้วเลือกเมนู' : 'ร้านเปิดเมื่อไหร่ ใช้ได้กับ'} (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>${st.pend >= st.left ? 'ครบแล้ว! รอร้านยืนยันก่อนนะ' : `อีก ${st.left} ถ้วยเท่านั้น!`}`}</div>
         ${st.pend ? `<div class="st-note">${coinImg(0, 'wait')} ${coinWord()}จาง = รอร้านยืนยัน ${st.pend} ถ้วย (นับเมื่อจ่ายแล้วหรือรับของแล้ว)</div>` : ''}
         ${st.earned ? `<div class="st-earned">🏆 สะสมครบมาแล้ว ${st.earned} ครั้ง · ใช้ไปแล้ว ${st.used} ครั้ง</div>` : ''}
-        ${left > 0 ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
+        ${left > 0 && C.open ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
         ${demo ? `<div class="uat-row"><button class="mini" onclick="uatStamp(1)">+1 ถ้วย</button><button class="mini" onclick="uatConfirm()">ร้านยืนยันทุกออเดอร์</button><button class="mini" onclick="uatStamp(0)">ล้าง</button></div><div class="sub" style="text-align:center;font-size:11px">ปุ่มเทสเฉพาะ UAT</div>` : ''}
-        <button class="${left > 0 ? 'link' : 'btn center'}" ${left > 0 ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
+        <button class="${left > 0 && C.open ? 'link' : 'btn center'}" ${left > 0 && C.open ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 && C.open ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
       </div></div>`;
   w.addEventListener('click', e => { if (e.target === w) closeSlipPopup(); });
-  document.body.appendChild(w); lockPage();
+  w.dataset.step = 1; document.body.appendChild(w); lockPage(); try { if (!(history.state && history.state.pop)) history.pushState({ pop: 1 }, ''); } catch (e) {}
 }
 // "use it": highlight the menus that can take a free scoop; opening one switches the reward on
 function armReward(){
@@ -3765,7 +3854,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     root.style.setProperty('--kb', kb + 'px');
     document.body.classList.toggle('typing', kb > 80);
   };
-  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+  // a keyboard that comes up late still leaves the field in view
+  let tall = vv.height; const typing = () => { const el = document.activeElement; return el && el.matches && el.matches('input:not([type=file]),textarea') ? el : null; };
+  vv.addEventListener('resize', () => { const h = vv.height, el = h < tall - 80 && typing(); tall = h; fit(); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }); vv.addEventListener('scroll', fit); fit();
   document.addEventListener('focusin', e => {
     const el = e.target; if (!el.matches || !el.matches('input:not([type=file]),textarea')) return;
     setTimeout(() => { fit(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320);
@@ -3780,11 +3871,13 @@ function freshen(){
   if (!C.open && !C.checking){ C.checking = true; C._closedMsg = C.closedMsg; C.closedMsg = CHECKING_MSG;
     if (!sheetOpen && !document.querySelector('.done')) render(); }
   cfgAt = Date.now();
-  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!sheetOpen && !document.querySelector('.done')) render(); } });
+  refreshConfig().catch(() => { if (C && C.checking){ C.checking = false; if (C._closedMsg) C.closedMsg = C._closedMsg; if (!document.querySelector('.done')) render(); redrawSheet(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') freshen(); });
 window.addEventListener('pageshow', e => { if (e.persisted) freshen(); });     // iPhone Safari brings the old page back from memory
 setTimeout(checkUpdate, 1500);
+// while people vote, and until the shop is open after it, the page looks by itself how things stand (once a minute, only when it is on the screen; every 15 s while the votes are counted)
+setInterval(() => { if (document.hidden || IS_GAS || !API_URL || !C || !C.poll || !(C.poll.open || C.poll.counting || !C.open) || ordering || Date.now() - cfgAt < (C.poll.counting ? 15000 : 60000)) return; cfgAt = Date.now(); refreshConfig(true).catch(() => {}); }, 5000);
 $('itemSheet').addEventListener('scroll', e => { const h = e.target.querySelector('.hero'); if (!h) return; const was = h.classList.contains('slim'), now = innerHeight > 640 && e.target.scrollTop > (was ? 26 : 58); if (was !== now){ h.classList.toggle('slim', now); Scene.plate(h, now); } }, { passive: true });
 
 </script>

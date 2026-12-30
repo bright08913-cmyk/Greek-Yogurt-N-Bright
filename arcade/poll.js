@@ -106,7 +106,8 @@ const Poll = (() => {
     if (!p){ closeSheets(); pxToast('ร้านยกเลิกโหวตรอบนี้แล้ว', C.open ? 'สั่งได้ตามปกติเลย~' : 'รอร้านเปิดรับนะ'); return; }
     if (was && was[0] !== p.id){ picks = []; res = null; view = 'pick'; pxToast('ร้านเปิดโหวตรอบใหม่แล้ว', 'เลือกผลไม้อีกครั้งนะ'); }
     if (!p.open){ if (p.results) res = p.results; view = 'res'; act('calm', true); } picks = picks.filter(n => p.options.some(o => o.name === n));
-    const e = $('pollErr'), t = e && e.style.display === 'block' && view === 'pick' ? e.innerHTML : ''; body(); if (t) oops(t); }
+    const e = $('pollErr'), t = e && e.style.display === 'block' && view === 'pick' ? e.innerHTML : '', i = $('pName'), at = i && document.activeElement === i ? i.selectionStart : -1; if (i) naming = true;      // still typing the name: the field stays
+    body(); if (t) oops(t); const f = $('pName'); if (f && at >= 0){ f.focus({ preventScroll: true }); try { f.setSelectionRange(at, at); } catch (e) {} } }
   // the score as it is now (other people vote too)
   function refresh(){ const n = ++asked; call('pollState', { device: deviceId() }).then(r => { if (n !== asked || sheetOpen !== 'pollSheet' || view !== 'res' || !cfg()) return; if (r.id !== cfg().id) return refreshConfig();
       if (r.open && !r.mine){ forget(key); view = 'pick'; picks = []; body(); act('calm', false); return; } took(r); body(); render(); }).catch(() => { const e = $('pollLive'); if (e) e.textContent = 'อัปเดตคะแนนไม่ได้ตอนนี้'; }); }
