@@ -308,12 +308,15 @@ function getConfig() {
   const rounds = roundRows ? roundRows.map(r => roundName(r[0])) : list_(s.pickup_rounds);
   const roundNotes = {};
   if (roundRows) roundRows.forEach(r => { if (r[2]) roundNotes[roundName(r[0])] = String(r[2]); });
+  // โหวตผลไม้ (ปิดอยู่ = null) พังก็ไม่ทำให้ร้านเปิดไม่ได้ · ระหว่างโหวตสั่งไม่ได้เสมอ ต่อให้ order_open ติ๊กอยู่
+  let poll = null; try { poll = pollCfg_(s); } catch (e) { console.error('poll: ' + e); }
+  const voting = !!poll && poll.open;
   return {
     shopName: s.shop_name || 'Greek Yogurt',
     promo: promo_(s, rounds),
-    open: isOn_(s.order_open) && (!roundRows || roundRows.length > 0) && (!rounds.length || rounds.some(r => !isPastDay_(r, cutoffMin_(s.same_day_cutoff)))),
+    open: !voting && isOn_(s.order_open) && (!roundRows || roundRows.length > 0) && (!rounds.length || rounds.some(r => !isPastDay_(r, cutoffMin_(s.same_day_cutoff)))),
     sameDayCutoff: cutoffMin_(s.same_day_cutoff) === null ? '' : hhmm_(cutoffMin_(s.same_day_cutoff)),  // ไม่มีรอบเปิด / ผ่านไปหมดแล้ว = ปิดรับ
-    closedMsg: s.closed_message || 'ตอนนี้ปิดรับออเดอร์ชั่วคราว',
+    closedMsg: voting ? 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (poll.opens ? ' โหวตจบแล้วเปิดให้สั่งเลย' : '') : s.closed_message || 'ตอนนี้ปิดรับออเดอร์ชั่วคราว',
     rounds, roundNotes,
     delivery: list_(s.delivery_options).map(x => {
       const [name, fee] = x.split(':');
@@ -335,7 +338,7 @@ function getConfig() {
     rid: true,                                                              // บอกแอปว่ากดสั่งซ้ำได้โดยไม่เกิดออเดอร์ซ้ำ
     pickupInfo: String(s.pickup_info || '').trim().slice(0, 120),            // จุดรับ/เวลา โชว์หลังสั่งและในการ์ดวันรับ (ว่าง = ไม่โชว์)
     lineGroupUrl: /^https:\/\/(line\.me|lin\.ee)\//.test(String(s.line_group_url || '').trim()) ? String(s.line_group_url).trim() : '',
-    poll: (() => { try { return pollCfg_(s); } catch (e) { console.error('poll: ' + e); return null; } })(),      // โหวตผลไม้ (ปิดอยู่ = null) พังก็ไม่ทำให้ร้านเปิดไม่ได้
+    poll,
     menu, addons, fruits
   };
 }
@@ -1491,7 +1494,7 @@ function pollCfg_(s) {
   if (!id) { id = 'P' + pollNow_(); props.setProperty('POLL_ID', id); }              // somebody typed "open" in the sheet instead of using the menu
   const end = pollEnd_(s.poll_until), open = mode === 'open' && !(end && pollNow_() >= end.key), n = (v, d) => Math.min(options.length, Math.max(1, limit_(v, d)));
   return { id, open, title: String(s.poll_title || '').trim().slice(0, 40) || 'โหวตผลไม้รอบหน้า', pick: n(s.poll_pick, 4), top: n(s.poll_top, 4), until: open && end ? end.text : '', voters: Number(props.getProperty('POLL_N')) || 0,
-    opens: open && pollWillOpen_(s) && !isOn_(s.order_open),                       // บอกลูกค้าได้ว่า "โหวตจบแล้วเปิดให้สั่งเลย"
+    opens: open && pollWillOpen_(s),                       // บอกลูกค้าได้ว่า "โหวตจบแล้วเปิดให้สั่งเลย"
     options: options.map(o => ({ name: o.name, emoji: o.emoji, shape: o.shape, color: o.color })), results: open ? null : options.map(o => ({ name: o.name, votes: o.votes })) };
 }
 const pollDev_ = id => { id = String(id || ''); if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) throw new Error('แอปเวอร์ชันเก่า ปิดแล้วเปิดใหม่ (หรือรีเฟรช) แล้วโหวตอีกครั้งนะ'); return '#' + id.slice(-12); };      // the # keeps Sheets from reading an id as a number
@@ -1550,6 +1553,7 @@ function pollStart_(until) {
   setSetting_('poll_until', '', 'โหวตจบเองเมื่อไหร่ เช่น 2 Jan 20:00 (เว้นว่าง = จบจากเมนู 🗳️)');
   const st = SpreadsheetApp.getActive().getSheetByName(SH.SET), at = st.getRange(1, 1, st.getLastRow(), 1).getValues().map(r => String(r[0]).trim()).indexOf('poll_until') + 1;
   st.getRange(at, 2).setNumberFormat('@').setValue(until || '');                       // plain text, or Sheets makes a date of this year out of it
+  setSetting_('order_open', false);                                                    // no orders while people vote (getConfig makes sure of it too)
   setSetting_('poll', 'open', 'โหวตผลไม้: open = เปิดโหวต · result = โชว์ผล · เว้นว่าง = ไม่โชว์ (ใช้เมนู 🥣 Greek Shop → 🗳️ โหวตผลไม้)'); pollTimer_(true); return id;
 }
 /* the end of a poll, by itself. Two ways to notice the time: a timer every 10 minutes, and the first customer who opens the app after it
@@ -1606,7 +1610,7 @@ function pollOpen() {
   if (o.length < 2) { ui.alert('🗳️ โหวตผลไม้', 'ต้องมีผลไม้ที่ติ๊ก "ให้โหวต" ในแท็บ Poll อย่างน้อย 2 อย่าง', ui.ButtonSet.OK); return; }
   const a = ui.prompt('🗳️ เปิดโหวตรอบใหม่', (fresh ? 'สร้างแท็บ Poll ให้แล้ว แก้รายชื่อผลไม้ได้ตลอด\n\n' : '') + (now && now.open ? '⚠️ ตอนนี้เปิดโหวตอยู่ มีคนโหวตแล้ว ' + now.voters + ' คน กดตกลง = เริ่มนับใหม่จาก 0\n\n' : '') +
     'ผลไม้ที่ให้โหวต (' + o.length + '): ' + o.map(x => x.name).join(', ') + '\n\nพอโหวตจบ อันดับต้นๆ จะไปอยู่ในแท็บ Fruits แล้วเปิดขายให้เลย' +
-    (isOn_(s.order_open) ? '\n⚠️ ตอนนี้ร้านเปิดรับอยู่ พอโหวตจบ ผลไม้ของรอบนี้จะเปลี่ยนทันที' : !pollDays_(s).length ? '\n⚠️ แท็บ Rounds ยังไม่มีวันรับรอบใหม่ ใส่ก่อนโหวตจบ ไม่งั้นร้านจะยังไม่เปิดให้' : '\nวันรับที่จะเปิด: ' + pollDays_(s).join(', ')) +
+    '\nระหว่างโหวต ลูกค้าดูเมนูได้แต่สั่งไม่ได้' + (isOn_(s.order_open) ? '\n⚠️ ตอนนี้ร้านเปิดรับอยู่ กดตกลง = หยุดรับออเดอร์ทันทีจนกว่าโหวตจบ' : '') + (!pollDays_(s).length ? '\n⚠️ แท็บ Rounds ยังไม่มีวันรับรอบใหม่ ใส่ก่อนโหวตจบ ไม่งั้นร้านจะยังไม่เปิดให้' : '\nวันรับที่จะเปิด: ' + pollDays_(s).join(', ')) +
     '\n\nให้โหวตจบเมื่อไหร่? พิมพ์แบบ 2 Jan 20:00 (เว้นว่าง = กดจบเองจากเมนู)', ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() !== ui.Button.OK) return;
   const t = String(a.getResponseText() || '').trim(), end = pollEnd_(t);
@@ -1620,7 +1624,7 @@ function pollClose() {
   if (ui.alert('🏆 จบโหวตเลยไหม', pollRank_(w) + '\n\nกดตกลง = ใส่ ' + w.win.length + ' อันดับแรกในแท็บ Fruits แล้วเปิดขายเลย' + (isOn_(s.order_open) ? '\n⚠️ ตอนนี้ร้านเปิดรับอยู่ ผลไม้ที่ลูกค้ากำลังเลือกจะเปลี่ยนทันที' : ''), ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
   const r = pollFinish_(true); pollTimer_(false); ss.setActiveSheet(ss.getSheetByName(SH.FRUIT)); ui.alert('🏆 โหวตจบแล้ว', pollText_(r), ui.ButtonSet.OK);
 }
-function pollHide() { setSetting_('poll', ''); pollTimer_(false); SpreadsheetApp.getActive().toast('ซ่อนการ์ดโหวตแล้ว คะแนนยังอยู่ในแท็บ Poll', '🗳️ โหวตผลไม้', 5); }
+function pollHide() { const was = String(settings_().poll || '').trim().toLowerCase() === 'open'; setSetting_('poll', ''); pollTimer_(false); SpreadsheetApp.getActive().toast('ซ่อนการ์ดโหวตแล้ว คะแนนยังอยู่ในแท็บ Poll' + (was ? ' · ร้านยังปิดรับอยู่ ติ๊ก order_open ถ้าจะเปิดขาย' : ''), '🗳️ โหวตผลไม้', 5); }
 
 
 /* ---------------- Live Log: one row per visit in the "Live Log" tab ----------------

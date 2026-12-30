@@ -79,6 +79,7 @@
   /* notices */
   .closed{border-image:var(--f-warm);background:var(--b-warm) padding-box;padding:6px 10px 10px;margin-top:12px;text-align:center;font-weight:600;line-height:1.5}
   .closed::before{content:'❚❚ ปิดรับอยู่';display:block;font-weight:700;font-size:16px;color:var(--pink-dark)}
+  .closed.vote::before{content:'❚❚ พักรับออเดอร์'}
   .closed.checking{border-image:var(--f-panel);background:var(--b-panel) padding-box;color:var(--muted);font-weight:500}
   .closed.checking::before{content:none}
   .promo{border-image:var(--f-warm);background:var(--b-warm) padding-box;display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:4px 8px 8px}

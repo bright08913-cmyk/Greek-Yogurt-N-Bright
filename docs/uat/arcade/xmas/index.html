@@ -92,6 +92,7 @@
   /* notices */
   .closed{border-image:var(--f-warm);background:var(--b-warm) padding-box;padding:6px 10px 10px;margin-top:12px;text-align:center;font-weight:600;line-height:1.5}
   .closed::before{content:'❚❚ ปิดรับอยู่';display:block;font-weight:700;font-size:16px;color:var(--pink-dark)}
+  .closed.vote::before{content:'❚❚ พักรับออเดอร์'}
   .closed.checking{border-image:var(--f-panel);background:var(--b-panel) padding-box;color:var(--muted);font-weight:500}
   .closed.checking::before{content:none}
   .promo{border-image:var(--f-warm);background:var(--b-warm) padding-box;display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:4px 8px 8px}
@@ -1963,7 +1964,7 @@ const Pals = (() => {
       if (emote){ const u = A.t - emote.t0; if (u > 1.5) emote = null; else Emote(P.dot, CX + 36, Math.max(15, 30 + p.y), emote.k, u, -1); }
       if (asleep){ const u = A.t % 2.6, Z = ['#####', '...#.', '..#..', '.#...', '#####']; [0, 1].forEach(n => { if (u < .4 + n * .7 || u > 2.4) return; const zx = CX + 27 + n * 9, zy = Math.round(36 - n * 10 - (u - .4) * 2); [1, 0].forEach(o => Z.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '#') return; if (!o) return P.dot(zx + i, zy + j, 0xFFFFFF); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) P.dot(zx + i + a, zy + j + b, 0x3A1F4E); }))); }); }
       P.show(); }
-    const shut = () => !!C && !C.open && !C.checking;
+    const vote = () => !!C && !!C.poll && C.poll.open, shut = () => !!C && !C.open && !C.checking && !vote();      // he stays awake while people vote
     const seen = () => { if (!cv || !cv.isConnected || document.hidden || sheetOpen || $('slipPop') || document.body.classList.contains('gating')) return false; const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
     function step(me){ if (me !== gen || !cv || !cv.isConnected) return; const n = clock(), dt = Math.min(.13, n - last); last = n; const go = seen();
       if (go){ if (!met){ met = true; if (shut()) asleep = shutNap = true; else A.play(ACTS.hello); greet(); } else if (shutNap && !shut()){ shutNap = false; if (asleep){ asleep = false; A.play(ACTS.hello); } } A.step(dt); idle += dt; if (!asleep && idle > (shut() ? 7 : 26) && !A.busy){ asleep = true; shutNap = shut(); } draw(); }
@@ -1973,7 +1974,7 @@ const Pals = (() => {
     function word(txt){ const top = host && host.parentElement; if (!top) return; top.querySelectorAll('.mk-pop').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'mk-pop'; e.textContent = txt; top.appendChild(e); setTimeout(() => e.remove(), 950); }
     function say(txt, ms){ const b = host && host.parentElement && host.parentElement.querySelector('.mk-say'); if (!b) return; heard = txt; b.textContent = txt; b.hidden = false; b.classList.remove('hi'); void b.offsetWidth; b.classList.add('hi'); clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, ms || 2600); }
     const hush = () => { const b = host && host.parentElement && host.parentElement.querySelector('.mk-say'); if (b) b.hidden = true; };
-    function greet(){ setTimeout(() => { if (!host || !host.isConnected) return; if (shut()) return say('ร้านปิดอยู่ ขอนอนก่อน~', 4200); if (!load('greek_bear_met')) say('แตะเล่นกับหมีได้นะ!', 6500); else { const h = new Date().getHours(); say(cupCount() ? 'ถ้วยในตะกร้ารออยู่น้า~' : h < 11 ? 'อรุณสวัสดิ์~ หิวยัง?' : h < 17 ? 'สวัสดี~ กินอะไรดี?' : 'ค่ำแล้ว ของหวานมั้ย~', 3600); } }, 700); }
+    function greet(){ setTimeout(() => { if (!host || !host.isConnected) return; if (shut()) return say('ร้านปิดอยู่ ขอนอนก่อน~', 4200); if (vote()) return say(load('greek_vote') ? 'ลุ้นผลโหวตกัน~' : 'มาโหวตผลไม้กัน~', 6500); if (!load('greek_bear_met')) say('แตะเล่นกับหมีได้นะ!', 6500); else { const h = new Date().getHours(); say(cupCount() ? 'ถ้วยในตะกร้ารออยู่น้า~' : h < 11 ? 'อรุณสวัสดิ์~ หิวยัง?' : h < 17 ? 'สวัสดี~ กินอะไรดี?' : 'ค่ำแล้ว ของหวานมั้ย~', 3600); } }, 700); }
 
     // where on him was the tap?
     function zone(x, y){ const dy = S ? S.y : 0, X = x - CX, Y = y - EDGE - dy, m = S && S.at && S.at.mouth || { x: 0, y: -46 }, mx = X - m.x, my = y - EDGE - m.y; if (y > NAME + 3) return 'name'; if (Math.abs(X) > 30 && Y > -62 && Y < -10) return X < 0 ? 'fiveL' : 'fiveR'; if (Y < -68 && Math.abs(X) < 24) return 'hat'; if (Y < -52 && Math.abs(X) > 17) return X < 0 ? 'earL' : 'earR'; if (Math.abs(mx) < 8 && my > -15 && my < -1) return 'nose'; if (Y > -36) return 'belly'; return 'cheek'; }
@@ -2067,6 +2068,7 @@ const Poll = (() => {
   const act = (k, ...v) => { if (S) S[k](...v); }, here = () => sheetOpen === 'pollSheet';      // the sheet can be closed while an answer is on its way
   const cfg = () => C && C.poll, mine = () => { const v = load(key), p = cfg(); return v && p && v.id === p.id ? v.picks : null; };
   const opt = n => cfg().options.find(o => o.name === n) || { name: n }, icon = (o, w) => `<img class="pxi" src="${Art.fruitURL(fruitLook(o))}" width="${w}" height="${w}" alt="" aria-hidden="true">`;
+  const voting = c => { const q = c || C; return !!(q && q.poll && q.poll.open); }, wait = p => 'กำลังโหวตผลไม้กันอยู่ ยังสั่งไม่ได้น้า' + (p.opens ? ' โหวตจบแล้วเปิดให้สั่งเลย' : '');
   // most votes first; the same number keeps the shop's order (that's also how the shop picks its winners)
   const rank = list => list.map((r, i) => O({ i }, r)).sort((a, b) => b.votes - a.votes || a.i - b.i);
   const clean = p => { if (!p || !Array.isArray(p.options) || !p.id) return null; const num = (v, d, m) => Math.max(1, Math.min(m, Math.round(Number(v)) || d)), n = p.options.length; if (n < 2) return null;
@@ -2161,15 +2163,15 @@ const Poll = (() => {
 
   /* ---------- UAT only: a pretend shop ---------- */
   const NAMES = ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'องุ่นแดง', 'แอปเปิ้ลแดงฟูจิ', 'สตรอว์เบอร์รี่', 'กีวี่', 'มะม่วง', 'เมล่อน', 'ส้ม', 'กล้วยหอม'], BASE = [11, 13, 6, 5, 16, 8, 12, 4, 3, 7], USUAL = ['บลูเบอร์รี่', 'องุ่นไชน์มัสแคท', 'แอปเปิ้ลแดงฟูจิ', 'องุ่นแดง'];
-  const uat = () => load('uat_poll') || { mode: 'open', id: 'UAT1', n: 1, use: false }, uatScore = () => { const v = load('uat_poll_mine') || []; return NAMES.map((name, i) => ({ name, votes: BASE[i] + (v.indexOf(name) >= 0 ? 1 : 0) })); }, people = () => 23 + (load('uat_poll_mine') ? 1 : 0);
-  function demoCfg(){ const u = uat(); return u.mode === 'off' ? null : { id: u.id, open: u.mode === 'open', title: 'โหวตผลไม้รอบหน้า', pick: 4, top: 4, until: u.auto ? 'คืนนี้ 20:00' : '', opens: !!u.auto, voters: people(), options: NAMES.map(name => ({ name })), results: u.mode === 'open' ? null : uatScore() }; }
+  const uat = () => load('uat_poll') || { mode: 'off', id: 'UAT1', n: 1, use: false }, uatScore = () => { const v = load('uat_poll_mine') || []; return NAMES.map((name, i) => ({ name, votes: BASE[i] + (v.indexOf(name) >= 0 ? 1 : 0) })); }, people = () => 23 + (load('uat_poll_mine') ? 1 : 0);
+  function demoCfg(){ const u = uat(); return u.mode === 'off' ? null : { id: u.id, open: u.mode === 'open', title: 'โหวตผลไม้รอบหน้า', pick: 4, top: 4, until: u.mode === 'open' ? 'คืนนี้ 20:00' : '', opens: u.mode === 'open', voters: people(), options: NAMES.map(name => ({ name })), results: u.mode === 'open' ? null : uatScore() }; }
   function demo(fn, arg){ const u = uat(); if (fn === 'vote'){ if (u.mode !== 'open') throw new Error('โหวตรอบนี้ปิดแล้ว|รอดูผลในแอปได้เลยนะ'); save('uat_poll_mine', arg.picks); } const v = load('uat_poll_mine'); if (load('uat_net') === 'vote'){ save('uat_net', ''); throw lostErr('เชื่อมต่อไม่ได้'); }
     return { id: u.id, open: u.mode === 'open', voters: people(), mine: v, results: v || u.mode !== 'open' ? uatScore() : null }; }
   // the buttons of the UAT panel: open (a new poll) / result / use the winners / off
-  function uatDo(k){ const u = uat(); if (k === 'open'){ u.n++; u.id = 'UAT' + u.n; u.mode = 'open'; u.use = false; u.auto = true; forget('uat_poll_mine'); } else if (k === 'use'){ u.mode = 'result'; u.use = true; u.auto = false; } else { u.mode = k; u.auto = false; } save('uat_poll', u); demoFruits(); C.poll = clean(demoCfg()); C.fruits = DEMO_CONFIG.fruits; C.open = DEMO_CONFIG.open; C.closedMsg = DEMO_CONFIG.closedMsg; uatSet({ open: false }); if (k === 'use') pxToast('โหวตจบแล้ว ร้านเปิดเองเลย~', 'Top 4 ไปอยู่ในแท็บ Fruits และเป็นตัวเลือกในแอปแล้ว'); }
-  function demoFruits(){ const u = uat(), names = u.use ? rank(uatScore()).slice(0, 4).map(r => r.name) : USUAL; if (DEMO_CONFIG.fruits.map(f => f.name).join() !== names.join()) DEMO_CONFIG.fruits = names.map(name => ({ name, available: true })); if (u.auto){ DEMO_CONFIG.open = false; DEMO_CONFIG.closedMsg = 'รอโหวตผลไม้จบก่อนน้า แล้วร้านเปิดให้สั่งเลย~'; } else if (u.use){ DEMO_CONFIG.open = true; DEMO_CONFIG.closedMsg = ''; } }
-  const uatHTML = () => { const u = uat(), b = (k, t, on) => `<button class="mini ${on ? 'pink' : ''}" onclick="Poll.uatDo('${k}')">${t}</button>`; return `<div class="sub" style="font-size:12px;margin:8px 0 4px">โหวตผลไม้ (แทนเมนูในชีทของร้าน)</div><div class="uat-days">${b('open', '1. เปิดโหวต (ร้านปิด)', u.mode === 'open' && u.auto)}${b('use', '2. ถึงเวลาโหวตจบ', u.mode === 'result')}${b('off', 'ซ่อนโหวต', u.mode === 'off')}</div>`; };
-  return { card, open, tap, send, again, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
+  function uatDo(k){ const u = uat(); if (k === 'open'){ u.n++; u.id = 'UAT' + u.n; u.mode = 'open'; u.use = false; forget('uat_poll_mine'); } else if (k === 'use'){ u.mode = 'result'; u.use = true; } else { u.mode = k; u.use = false; } save('uat_poll', u); demoFruits(); C.poll = demoCfg(); C.fruits = DEMO_CONFIG.fruits; C.open = DEMO_CONFIG.open; C.closedMsg = DEMO_CONFIG.closedMsg; cleanConfig(C); uatSet({ open: false }); if (k === 'use') pxToast('โหวตจบแล้ว ร้านเปิดเองเลย~', 'Top 4 ไปอยู่ในแท็บ Fruits และเป็นตัวเลือกในแอปแล้ว'); }
+  function demoFruits(){ const u = uat(), names = u.use ? rank(uatScore()).slice(0, 4).map(r => r.name) : USUAL; if (DEMO_CONFIG.fruits.map(f => f.name).join() !== names.join()) DEMO_CONFIG.fruits = names.map(name => ({ name, available: true })); if (u.mode === 'open') DEMO_CONFIG.held = true; else if (DEMO_CONFIG.held || u.use){ DEMO_CONFIG.held = false; DEMO_CONFIG.open = true; DEMO_CONFIG.closedMsg = ''; } }
+  const uatHTML = () => { const u = uat(), b = (k, t, on) => `<button class="mini ${on ? 'pink' : ''}" onclick="Poll.uatDo('${k}')">${t}</button>`; return `<div class="sub" style="font-size:12px;margin:8px 0 4px">โหวตผลไม้ (แทนเมนูในชีทของร้าน)</div><div class="uat-days">${b('open', '1. เปิดโหวต (หยุดรับออเดอร์)', u.mode === 'open')}${b('use', '2. ถึงเวลาโหวตจบ', u.mode === 'result')}${b('off', 'ซ่อนโหวต', u.mode === 'off')}</div>`; };
+  return { voting, wait, card, open, tap, send, again, stop, clean, demo, demoCfg, demoFruits, uatDo, uatHTML };
 })();
 
 /* ---------- data ---------- */
@@ -2294,7 +2296,8 @@ function cleanConfig(c){
     .map(z => ({ id: String(z.id), name: String(z.name || z.id).slice(0, 20), price: Number(z.price) })) : []; });
   c.rounds = (c.rounds || []).map(String);
   c.hidden = c.hidden ? String(c.hidden).slice(0, 60) : '';
-  c.poll = Poll.clean(c.poll); c.pickup = !!c.pickup; c.rid = !!c.rid; c.pickupInfo = String(c.pickupInfo || '').slice(0, 120);
+  c.poll = Poll.clean(c.poll); if (Poll.voting(c)){ c.open = false; c.closedMsg = Poll.wait(c.poll); }      // no orders while people vote
+  c.pickup = !!c.pickup; c.rid = !!c.rid; c.pickupInfo = String(c.pickupInfo || '').slice(0, 120);
   c.stamp = c.stamp && Number(c.stamp.goal) > 0 ? { goal: Math.min(50, Math.round(Number(c.stamp.goal))), reward: String(c.stamp.reward || 'ของรางวัล').slice(0, 40) } : null;
   return c;
 }
@@ -2557,10 +2560,10 @@ function render(){
       ${star.html}
     </section>
     <div class="page">
-    <h2 class="hello">${!C.open && !C.checking ? 'ดูเมนูก่อนได้น้า~' : xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h2>
+    <h2 class="hello">${Poll.voting() ? 'มาโหวตผลไม้กันก่อน~' : !C.open && !C.checking ? 'ดูเมนูก่อนได้น้า~' : xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h2>
     ${promoDaysLive().length ? `<div class="promo"><span class="promo-pct">-${C.promo.pct}%</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div></div>` : ''}
     ${IS_GAS || API_URL ? '' : '<div class="demo">UAT Arcade · ลองกดได้ทุกอย่าง ไม่ส่งออเดอร์จริง</div>'}
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
     ${(u => !u.length ? '' : u.length > 1 ? `<button class="banner" onclick="openHistory()">${ICON.qr}<span>มี ${u.length} ออเดอร์ยังไม่ได้แนบสลิป</span><b class="go">ดูเลย</b></button>`
       : `<button class="banner" onclick="resumePay('${u[0].orderId}')">${ICON.qr}<span>ออเดอร์ ${esc(u[0].orderId)} เหลือแนบสลิปอีกขั้นเดียว~</span><b class="go">ไปแนบ</b></button>`)(unpaid())}
     ${pickupBanner()}
@@ -2583,7 +2586,7 @@ function render(){
   Scene.tick(1); try { Pals.logo.mount(document.querySelector('.mk')); } catch (e) {}
   const n = cupCount();
   $('bar').style.display = n ? 'block' : 'none';
-  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : 'ร้านปิดรับอยู่'}</span>`;
+  $('barBtn').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${ICON.cart}ตะกร้า · ${n} ถ้วย</span><span>${C.open ? baht(foodTotal()) : C.checking ? 'กำลังเช็คร้าน…' : (Poll.voting() ? 'กำลังโหวตผลไม้' : 'ร้านปิดรับอยู่')}</span>`;
 }
 // what "the same again" is, in a few words
 const lastTxt = () => ((history_()[0] || {}).items || []).map(it => (menuOf(it.menuId) || { name: '' }).name + (it.qty > 1 ? ' ×' + it.qty : '')).filter(Boolean).join(', ');
@@ -2637,7 +2640,7 @@ function openItem(menuId, idx){
     <div class="title-row"><h2 class="h">${esc(m.name)}</h2><div class="prs" id="titlePrice"></div></div>
     <div id="saleHint"></div>
     ${m.desc ? `<div class="sub">${esc(m.desc)}</div>` : ''}
-    ${C.open ? '' : `<div class="closed" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}" id="itemClosed" style="margin-top:12px">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ดูเมนูได้ตามสบาย แต่ยังสั่งไม่ได้จนกว่าร้านจะเปิดรอบใหม่</div></div>`}
     ${sizeBox}
     ${fruitsBox}
     ${addonsFor(m).length ? `<div class="box" id="addonBox" style="padding-top:6px;padding-bottom:6px">${rewardRow(m)}${addons}</div>` : ''}
@@ -2695,7 +2698,7 @@ function refreshItem(){
   const needFruit = m.fruitPick > 0 && !draft.fruits.length;
   const needDay = C.rounds.length && !okRound(draft.round);
   $('addBtn').classList.toggle('dim', needSize || needFruit || needDay || !C.open);
-  if (!C.open){ $('addLbl').textContent = C.checking ? CHECKING_MSG : 'ร้านปิดรับอยู่ · ดูได้อย่างเดียว'; need('fruitBox', false); need('dayBox', false); need('sizeBox', false); return; }
+  if (!C.open){ $('addLbl').textContent = C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับอยู่ · ดูได้อย่างเดียว'); need('fruitBox', false); need('dayBox', false); need('sizeBox', false); return; }
   need('sizeBox', needSize); need('fruitBox', needFruit); need('dayBox', needDay);
   $('addLbl').textContent = needSize ? 'เลือกขนาดก่อนนะ' : needFruit ? 'เลือกผลไม้ก่อนนะ' : needDay ? 'เลือกวันรับก่อนนะ' : editIndex >= 0 ? 'บันทึก' : multi ? `ใส่ตะกร้า · ${draft.days.length} วัน ${cupsAll} ถ้วย` : draft.round ? 'ใส่ตะกร้า · ' + roundLabel(draft.round) : 'ใส่ตะกร้า';
 }
@@ -2806,7 +2809,7 @@ function renderCart(){
           <div class="pr">${baht(linePrice(it))}${isPromoDay(it.round) ? `<span class="saletag" style="display:block;margin-top:4px">-${C.promo.pct}%</span>` : ''}</div></div>`; };
   $('cartInner').innerHTML = `
     <div style="padding-top:16px"><button class="back-btn" onclick="closeSheets()">${ICON.back}<span>กลับไปเลือกเมนู</span></button></div>
-    ${C.open ? '' : `<div class="closed">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
+    ${C.open ? '' : `<div class="closed${Poll.voting() ? ' vote' : ''}">${esc(C.closedMsg)}<div style="font-weight:400;font-size:13px;margin-top:4px">ของในตะกร้ายังเก็บไว้ให้ เปิดรอบหน้ากดสั่งต่อได้เลย</div></div>`}
     <h2 class="h" style="margin:14px 0 0;font-size:26px">ตะกร้าของคุณ</h2><div class="sub" style="font-size:13px">${cupCount()} ถ้วย · แตะ "แก้ไข" เพื่อเปลี่ยนผลไม้ จำนวน หรือวันรับ</div>
     ${groups.map(g => `<div class="box" style="padding-top:10px">
       <div class="dayhead">${g.r ? `${esc(roundLabel(g.r))}${isPromoDay(g.r) ? ` <span class="saletag">SALE -${C.promo.pct}%</span>` : ''}` : '<span style="color:var(--danger)">รับวันไหนดี?</span>'}
@@ -2833,7 +2836,7 @@ function renderCart(){
       <div class="total" style="margin-top:14px"><span style="font-weight:600;font-size:17px">ยอดรวม</span><b>${baht(foodTotal())}</b></div>
     </div>
     <div class="err" id="err" role="alert"></div>
-    <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : 'ร้านปิดรับออเดอร์อยู่'}</span><span>${baht(foodTotal())}</span></button></div>`;
+    <div class="sheet-bar"><button class="btn" id="submitBtn" onclick="submit()" ${C.open ? '' : 'disabled'}><span>${C.open ? 'ยืนยันสั่ง' : C.checking ? CHECKING_MSG : (Poll.voting() ? 'กำลังโหวตผลไม้ · ยังสั่งไม่ได้' : 'ร้านปิดรับออเดอร์อยู่')}</span><span>${baht(foodTotal())}</span></button></div>`;
   FullCup.fill($('cartInner'));
 }
 // required box: dashed pink + a small shake every few seconds until it's filled
@@ -2884,7 +2887,8 @@ function submit(){
       co.lost = 1; save('greek_checkout', co); if (!C.rid || n >= 2) throw e;
       say('สัญญาณหลุด กำลังลองให้อีกครั้ง…'); return new Promise(ok => setTimeout(ok, n ? 5000 : 2000)).then(() => send(n + 1)); });
     return send(0).then(res => adoptOrder(res, co));
-  }).catch(e => { renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' }); });
+  }).catch(e => { renderCart(); $('err').innerHTML = e && e.lost && C.rid ? 'ยังไม่ได้รับคำตอบจากร้าน อาจเป็นที่สัญญาณเน็ต<br>กด "ยืนยันสั่ง" อีกครั้งได้เลย ไม่ต้องกลัวสั่งซ้ำ' : esc((e && e.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง').replace('|', '<br>'); $('err').style.display = 'block'; $('err').scrollIntoView({ block: 'center' });
+    if (!(e && e.lost)) refreshConfig().then(() => { if (sheetOpen === 'cartSheet' && !C.open){ renderCart(); $('cartSheet').scrollTop = 0; } }).catch(() => {}); });      // refused because the shop closed (or a vote began) meanwhile: say so on the page too
 }
 /* One checkout = one number (rid), kept on the phone until the shop has answered. The shop remembers it and gives the same order back,
    so pressing again after a lost connection never makes a second order.  C.rid = the shop's backend knows about these numbers. */
