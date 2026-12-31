@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/og.png?v=495c408e">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script>window.GREEK_LIVE = 1; window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "e7ca8e90e0";</script>
+<script>window.GREEK_LIVE = 1; window.GREEK_API = "https://script.google.com/macros/s/AKfycbxRHkfgL8I-EUmYW4I2Qj5E2VPY_N6N7MQSYqp6RlNZPaphzg_xpDAWKYjUp5z2YIl5/exec"; window.APP_VER = "a89f679ba1";</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Jersey+10&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -488,6 +488,10 @@
   @keyframes stPop{from{transform:scale(0)}60%{transform:scale(1.25)}}
   .st-slot img{width:32px;height:32px;object-fit:contain;max-width:100%}
   .st-slot.wait em{position:absolute;bottom:-2px;right:0;font-style:normal;font-family:var(--th);font-size:11px;font-weight:700;color:var(--muted)}
+  .st-back{text-align:center}
+  .st-back .link{margin:0;padding:4px 0;font-size:13px}
+  .st-back .f{display:block;text-align:left;font-size:14px;margin-bottom:4px}
+  .st-back .err{margin-top:6px;font-size:13px}
   .st-earned{text-align:center;font-size:13px;font-weight:600}
   .st-note{display:flex;align-items:center;gap:7px;justify-content:center;font-size:12.5px;line-height:1.4;color:var(--muted)}
   .st-note img{width:24px;height:24px;flex:none;object-fit:contain}
@@ -3615,6 +3619,7 @@ function openStamps(){
         <div class="sub" style="text-align:center">${left > 0 ? `${C.open ? 'กดใช้สิทธิ์ แล้วเลือกเมนู' : 'ร้านเปิดเมื่อไหร่ ใช้ได้กับ'} (${esc(names)})<br>ร้านใส่ Scoop เพิ่มให้ 1 ลูก <b>ไม่คิดเงิน</b>` : `ทุก 1 ถ้วย = 1 ${coinWord()} · ครบ ${st.g} ${coinWord()} รับ <b>${esc(st.reward)}</b><br>${st.pend >= st.left ? 'ครบแล้ว! รอร้านยืนยันก่อนนะ' : `อีก ${st.left} ถ้วยเท่านั้น!`}`}</div>
         ${st.pend ? `<div class="st-note">${coinImg(0, 'wait')} ${coinWord()}จาง = รอร้านยืนยัน ${st.pend} ถ้วย (นับเมื่อจ่ายแล้วหรือรับของแล้ว)</div>` : ''}
         ${st.earned ? `<div class="st-earned">🏆 สะสมครบมาแล้ว ${st.earned} ครั้ง · ใช้ไปแล้ว ${st.used} ครั้ง</div>` : ''}
+        ${load('greek_back') ? '' : `<div id="backBox" class="st-back"><button class="link" onclick="askBack()">มีลิงก์คืนแต้มจากร้าน? แตะที่นี่</button></div>`}
         ${left > 0 && C.open ? `<button class="btn center gold" onclick="armReward()">🎁 ใช้สิทธิ์เลย</button>` : ''}
         ${demo ? `<div class="uat-row"><button class="mini" onclick="uatStamp(1)">+1 ถ้วย</button><button class="mini" onclick="uatConfirm()">ร้านยืนยันทุกออเดอร์</button><button class="mini" onclick="uatStamp(0)">ล้าง</button></div><div class="sub" style="text-align:center;font-size:11px">ปุ่มเทสเฉพาะ UAT</div>` : ''}
         <button class="${left > 0 && C.open ? 'link' : 'btn center'}" ${left > 0 && C.open ? 'style="align-self:center"' : ''} onclick="closeSlipPopup()">${left > 0 && C.open ? 'ไว้ใช้ทีหลัง' : 'โอเค!'}</button>
@@ -3622,6 +3627,28 @@ function openStamps(){
   w.addEventListener('click', e => { if (e.target === w) closeSlipPopup(); });
   w.dataset.step = 1; document.body.appendChild(w); lockPage(); try { if (!(history.state && history.state.pop)) history.pushState({ pop: 1 }, ''); } catch (e) {}
 }
+/* ---------- one time only: the shop gives stamps back that phones had forgotten (orders of 28 Nov – 4 Dec 2026) ----------
+   Every customer gets an own link, ?stamp=…: the numbers, cups and keys of the orders behind the lost stamps. 60% of them come back, rounded down.
+   Orders this phone still knows are left out, so nothing counts twice; the shop re-counts from the same keys when a free scoop is used. */
+const BACK_SHARE = 60;
+// bytes: how many orders · per order: number (2), cups (1), key (16) · the name · checksum (2)
+function readBack(text){
+  const m = String(text || '').match(/[?&]stamp=([A-Za-z0-9_-]{24,})/) || String(text || '').trim().match(/^([A-Za-z0-9_-]{24,})$/); if (!m) return null;
+  try { const b = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), n = b[0], end = 1 + n * 19, orders = []; let sum = 7; for (let i = 0; i < b.length - 2; i++) sum = (sum * 31 + b[i]) % 65521;
+    if (!n || b.length < end + 2 || sum !== b[b.length - 2] * 256 + b[b.length - 1]) return null;
+    for (let i = 0; i < n; i++){ const o = 1 + i * 19, k = [...b.slice(o + 3, o + 19)].map(x => ('0' + x.toString(16)).slice(-2)).join(''); orders.push({ orderId: 'G' + ('000' + (b[o] * 256 + b[o + 1])).slice(-4), cups: b[o + 2], token: k.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-') }); }
+    return { name: new TextDecoder().decode(b.slice(end, b.length - 2)), orders }; } catch (e) { return null; } }
+function giveBack(d){
+  const book = stampBook(), before = (stampState() || { n: 0 }).n, have = new Set(history_().map(h => h.orderId).concat(book.proof.map(x => x.orderId))), lost = d.orders.filter(o => !have.has(o.orderId)), got = Math.floor(lost.reduce((t, o) => t + o.cups, 0) * BACK_SHARE / 100);
+  save('greek_back', 1); if (lost.length){ book.cups += got; lost.forEach(o => book.proof.push({ orderId: o.orderId, token: o.token })); save('greek_stamp_book', book); } if (got) save('greek_walk', before);      // the bear walks on from where he stood
+  if (!info.name.trim() && d.name){ info.name = d.name; save('greek_form', { name: d.name }); }
+  if (!document.querySelector('.done')) render(); const s = document.querySelector('.stamp'); if (s && !sheetOpen) setTimeout(() => s.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'center' }), 320);
+  pxToast(got ? `ยินดีต้อนรับกลับ ${d.name}~` : 'รับแต้มคืนไปแล้ว~', got ? `ร้านคืนแต้มสะสมให้ ${got} แต้ม` : `ตอนนี้มี ${(stampState() || { n: 0 }).n} แต้ม`); return got; }
+// opened from the link
+function backFromLink(){ const t = load('greek_back_in'); if (!t || !C || !C.stamp) return; if ($('gate')){ setTimeout(backFromLink, 250); return; } forget('greek_back_in'); const d = readBack(t); if (d) giveBack(d); else pxToast('ลิงก์คืนแต้มไม่ครบ', 'ลองแตะลิงก์จากร้านอีกครั้ง หรือทักร้านนะ'); }
+// the app from the home screen can't be opened with a link: paste the shop's message instead
+function askBack(){ const b = $('backBox'); if (!b) return; b.innerHTML = `<label class="f" for="bkIn">วางข้อความหรือลิงก์ที่ร้านส่งให้</label><input id="bkIn" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="แตะค้างแล้วเลือกวาง" oninput="tryBack()"><div class="err" id="bkErr" role="alert"></div>`; const i = $('bkIn'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); }
+function tryBack(){ const i = $('bkIn'), d = readBack(i.value), e = $('bkErr'); if (d){ i.blur(); closeSlipPopup(); setTimeout(() => giveBack(d), 60); return; } e.style.display = i.value.trim() ? 'block' : 'none'; e.textContent = 'ยังไม่ใช่ลิงก์คืนแต้ม ก๊อปข้อความจากร้านมาทั้งก้อนเลยนะ'; }
 // "use it": highlight the menus that can take a free scoop; opening one switches the reward on
 function armReward(){
   closeSlipPopup(); rewardArmed = true; render();
@@ -3789,11 +3816,12 @@ const Gate = (() => {
   }
   return { start, done, fail, close };
 })();
+try { if (/[?&]stamp=/.test(location.search)){ if (API_URL) save('greek_back_in', location.search); history.replaceState(history.state, '', location.pathname + location.hash); } } catch (e) {}
 const cached = !IS_GAS && API_URL ? load('greek_cfg') : null;
 if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // ready behind the loading screen (and as a fallback)
 Gate.start(cached); Night.check();
 function loadFresh(){
-  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); })
+  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); backFromLink(); })
     .catch(e => { if (cached) boot(cached); Gate.fail(e.message || String(e), loadFresh, !!cached); });
 }
 loadFresh();
