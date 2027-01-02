@@ -932,8 +932,10 @@ function testEasySlip() {
   ui.alert(head + '\n\nแอป: ' + (d.application || '-') + '\nใช้ไปแล้ว: ' + (d.usedQuota != null ? d.usedQuota : '-') +
     ' / ' + (d.maxQuota != null ? d.maxQuota : '-') + '\nเหลือ: ' + (d.remainingQuota != null ? d.remainingQuota : '-') + '\nหมดอายุ: ' + expTxt + (expired ? ' (หมดแล้ว)' : '') + auto);
 }
-/** กด Run ฟังก์ชันนี้ 1 ครั้งใน Apps Script เพื่ออนุญาตให้เก็บสลิปใน Google Drive */
+/** กด Run ฟังก์ชันนี้ 1 ครั้งใน Apps Script เพื่ออนุญาตทุกสิทธิ์ที่ระบบใช้: เก็บสลิปใน Drive, ส่งอีเมล, ตั้งเวลาทำงานเอง
+ * บรรทัดแรกทำให้ Google ถามสิทธิ์ที่ยังขาดซ้ำ (ถ้าครั้งก่อนติ๊กไม่ครบ) */
 function authorize() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   const f = slipFolder_();
   Logger.log('โฟลเดอร์สลิปพร้อมแล้ว: ' + f.getUrl());
   Logger.log('อีเมลแจ้งเตือนเหลือส่งได้วันนี้: ' + MailApp.getRemainingDailyQuota() + ' ฉบับ · ส่งไปที่ ' + alertTo_());
