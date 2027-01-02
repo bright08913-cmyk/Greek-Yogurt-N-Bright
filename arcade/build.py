@@ -9,6 +9,7 @@ index = (root / 'Index.html').read_text()
 qr = re.search(r'<script>/\* QR Code Generator.*?</script>', index, re.S).group(0)
 base = (here / 'page.html').read_text()
 base = re.sub(r'/\*@([\w.]+\.\w+)\*/', lambda m: (here / m.group(1)).read_text(), base).replace('/*QRLIB*/', qr).replace('/*SHOP*/', SHOP)
+BELL = '--bell' in sys.argv          # "remind me when the shop opens": still UAT only
 PICS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'og.png', 'badge-96.png']; uat = root / 'docs' / 'uat' / 'arcade'
 
 def tags(url, title, v):          # icon, install and share tags (v = changes when the pictures change, so phones fetch them again)
@@ -63,7 +64,7 @@ def build_live():
     if not pp or not pic: sys.exit('STOP: PromptPay number or QR picture not found in Index.html')
     page = base.replace('/*@PPID*/', pp.group(1)).replace('/*@QRIMG*/', pic.group(1))
     ver = hashlib.sha1((page + pics).encode()).hexdigest()[:10]
-    page = page.replace('/*TITLE*/', SHOP).replace('/*HEAD*/', tags(SITE, SHOP, pics) + f'\n<script>window.GREEK_LIVE = 1; window.GREEK_API = {json.dumps(api)}; window.APP_VER = {json.dumps(ver)};</script>')
+    page = page.replace('/*TITLE*/', SHOP).replace('/*HEAD*/', tags(SITE, SHOP, pics) + f'\n<script>{"" if BELL else "window.NO_BELL = 1; "}window.GREEK_LIVE = 1; window.GREEK_API = {json.dumps(api)}; window.APP_VER = {json.dumps(ver)};</script>')
     top = page.split('</head>')[0].split('<style>')[0]
     for bad in ('noindex', 'UAT', 'FORCE_THEME', '/*'):
         if bad in top: sys.exit(f'STOP: "{bad}" in the head of the real page')
@@ -77,4 +78,4 @@ def build_live():
     (root / 'dist' / 'livepage').mkdir(exist_ok=True); (root / 'dist' / 'livepage' / 'index.html').write_text(live_page(api, f'{SHOP} · Live'))
     print('built (not published)', out.relative_to(root), ver, f'{len(page)//1024}KB')
 
-if __name__ == '__main__': build_live() if sys.argv[1:] == ['live'] else build_uat()
+if __name__ == '__main__': build_live() if sys.argv[1:2] == ['live'] else build_uat()

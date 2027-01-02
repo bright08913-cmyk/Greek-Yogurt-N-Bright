@@ -72,7 +72,7 @@ const mineNote = n => mine.length ? `<p class="sub" style="text-align:center;mar
 const emptyHTML = (a, b) => `<div class="box lv-empty"><canvas data-bear="1"></canvas><b>${a}</b>${b || ''}</div>`;
 // how many customers have the shop on their home screen, and how many asked to be told when it opens
 function fans(){ const o = S.orders, l = S.log; if (!o || o.bells === undefined || !l) return ''; const t = new Set(l.list.concat(l.open).filter(r => r.app).map(r => r.tag).concat(S.list.filter(p => p.a).map(p => tagOf(p.id))).filter(x => mine.indexOf(x) < 0));
-  return `<div class="box fans"><h3>แอปในเครื่องลูกค้า</h3><div class="prep2"><div style="padding-left:6px"><span>เปิดแจ้งเตือนไว้</span><b>${o.bells}</b></div><div style="padding-left:6px"><span>เปิดจากไอคอน</span><b>${t.size}</b></div></div><p class="sub" style="margin:8px 0 0">นับเป็นเครื่อง · ส่งแจ้งเตือนได้ที่เมนู 📣 ในชีท</p></div>`; }
+  return `<div class="box fans"><h3>แอปในเครื่องลูกค้า</h3><div class="prep2">${o.bells ? `<div style="padding-left:6px"><span>เปิดแจ้งเตือนไว้</span><b>${o.bells}</b></div>` : ''}<div style="padding-left:6px"><span>เปิดจากไอคอน</span><b>${t.size}</b></div></div><p class="sub" style="margin:8px 0 0">นับเป็นเครื่อง ตั้งแต่ Jan 2027${o.bells ? ' · ส่งแจ้งเตือนได้ที่เมนู 📣 ในชีท' : ''}</p></div>`; }
 const appChip = on => on ? ' <span class="chip info">แอป</span>' : '';
 function setMine(tag, on){ if (on){ if (mine.indexOf(tag) < 0) mine.push(tag); } else mine = []; save('mine', mine.length ? mine : null); draw(); }
 

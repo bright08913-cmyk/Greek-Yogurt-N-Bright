@@ -4,7 +4,7 @@
    Bell.view('shut' | 'card' | 'done')   Bell.tap()   Bell.off()   Bell.pop('can' | 'add' | 'app' | 'denied' | 'give' | 'take')   Bell.start() once the shop has answered */
 const Bell = (() => {
   const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, LINE = /\bLine\//i.test(UA), INAPP = LINE || /FBAN|FBAV|FB_IAB|Instagram|Messenger|musical_ly|Bytedance|TikTok/i.test(UA), SYS = IOS ? 'iOS' : /Android/.test(UA) ? 'Android' : '';
-  const key = () => IS_GAS ? '' : API_URL ? String(C && C.bell || '') : 'demo', got = () => load('greek_bell'), can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const key = () => IS_GAS || window.NO_BELL ? '' : API_URL ? String(C && C.bell || '') : 'demo', got = () => load('greek_bell'), can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   function state(){ if (!key()) return ''; if (INAPP) return 'app'; if (can()) return Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && got() ? 'on' : 'can'; return IOS && !standalone() ? 'add' : 'none'; }
   let busy = false; const P = { bell: ['.....##.....', '....#yy#....', '...#yyyy#...', '..#yyyyyy#..', '..#ywyyyy#..', '..#ywyyyy#..', '..#yyyyyy#..', '.#yyyyyyyy#.', '############', '....#pp#....', '.....##.....'], share: ['....##....', '...####...', '..#.##.#..', '....##....', '.##.##.##.', '.#..##..#.', '.#..##..#.', '.#......#.', '.#......#.', '.########.'], plus: ['##########', '#........#', '#...##...#', '#...##...#', '#.######.#', '#.######.#', '#...##...#', '#...##...#', '#........#', '##########'] }, pic = (k, n) => pxSvg(P[k], n || 22);
 

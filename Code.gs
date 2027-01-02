@@ -63,7 +63,7 @@ function doPost(e) {
         throw err;
       }
     }
-    if (body.action === 'config') return json_({ ok: true, data: Object.assign(getConfig(), { bell: bellPub_() }) });
+    if (body.action === 'config') return json_({ ok: true, data: Object.assign(getConfig(), { bell: bellPub_(), back: backOpen_() }) });
     if (body.action === 'ping') return json_({ ok: true, data: livePing_(body) });
     if (body.action === 'live') return json_({ ok: true, data: liveList_(body) });
     if (body.action === 'livelog') return json_({ ok: true, data: liveLog_(body) });
@@ -71,6 +71,7 @@ function doPost(e) {
     if (body.action === 'livelock') return json_({ ok: true, data: liveLock_(body) });
     if (body.action === 'history') return json_({ ok: true, data: myOrders(body) });
     if (body.action === 'cancel') return json_({ ok: true, data: cancelOrder(body) });
+    if (body.action === 'back') return json_({ ok: true, data: stampBack_(body) });
     if (body.action === 'bell') return json_({ ok: true, data: bellSet_(body) });
     if (body.action === 'moveout') return json_({ ok: true, data: moveOut_(body) });
     if (body.action === 'movein') return json_({ ok: true, data: moveIn_(body) });
@@ -1770,6 +1771,22 @@ function pollHide() {
   setSetting_('poll', 'off'); SpreadsheetApp.flush(); pollEdited_();
 }
 
+
+/* ---------------- 🐾 คืนแต้มให้เอง (แท็บ "คืนแต้ม") ----------------
+ * แอปถามร้านว่ามีแต้มรอเครื่องนี้ไหม → ตรงกับ "เครื่องที่เคยใช้สั่ง" (#4 ตัวท้าย) หรือ "ชื่อ" ที่ใช้สั่ง = แต้มเข้าแอปเลย แล้วติ๊ก "ส่งแล้ว" ให้ · 1 แถวได้ 1 เครื่อง
+ * ใครเปลี่ยนชื่อไปแล้ว: แก้ช่อง "ชื่อ" ให้ตรงกับชื่อที่ใช้ตอนนี้ หรือส่งข้อความในช่อง E ให้เหมือนเดิม */
+const BACK_SH = 'คืนแต้ม', sameName_ = v => String(v || '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const backRows_ = () => { const sh = SpreadsheetApp.getActive().getSheetByName(BACK_SH), n = sh ? sh.getLastRow() - 1 : 0; return n > 0 ? sh.getRange(2, 1, n, Math.min(8, sh.getMaxColumns())).getValues().map((r, i) => ({ sh, row: i + 2, name: sameName_(r[0]), cups: Number(r[2]) || 0, sent: isOn_(r[3]), code: (String(r[4]).match(/[?&]stamp=([A-Za-z0-9_-]{24,})/) || [])[1], got: String(r[6] || ''), was: String(r[7] || '').match(/#[A-Za-z0-9]{4}/g) || [] })).filter(r => r.cups > 0 && r.code) : []; };
+function backOpen_() { try { const c = CacheService.getScriptCache(), had = c.get('BACK_OPEN'); if (had !== null) return Number(had); const n = backRows_().some(r => !r.sent) ? 1 : 0; c.put('BACK_OPEN', String(n), 600); return n; } catch (e) { console.error('back: ' + e); return 0; } }
+function stampBack_(b) {
+  const dev = String(b.device || ''), name = sameName_(b.name), tag = '#' + dev.slice(-4); if (!/^[A-Za-z0-9-]{8,64}$/.test(dev)) return {};
+  const lock = LockService.getScriptLock(); lock.waitLock(8000);
+  try {
+    const rows = backRows_(), mine = rows.find(r => r.sent && r.got.indexOf(tag) === 0); if (mine) return { stamp: mine.code };      // the answer got lost on the way: the same phone may ask again
+    const r = rows.find(x => !x.sent && x.was.indexOf(tag) >= 0) || (name ? rows.find(x => !x.sent && x.name === name) : null); if (!r) return {};
+    const w = r.sh.getMaxColumns(); if (w < 7) r.sh.insertColumnsAfter(w, 7 - w); r.sh.getRange(r.row, 4).setValue(true); r.sh.getRange(r.row, 6, 1, 2).setValues([[new Date(), tag + (r.was.indexOf(tag) >= 0 ? ' (เครื่องเดิม)' : ' (ชื่อตรง)')]]); SpreadsheetApp.flush(); CacheService.getScriptCache().remove('BACK_OPEN'); return { stamp: r.code };
+  } finally { unlock_(lock); }
+}
 
 /* ---------------- 🔔 แจ้งเตือนลูกค้าว่าร้านเปิด (push) ----------------
  * ลูกค้ากด "เตือนฉัน" ในแอป → 1 เครื่อง 1 แถวในแท็บ "แจ้งเตือน" · ร้านกดส่งเองจากเมนู 🥣 Greek Shop → 📣 แจ้งเตือนลูกค้า
