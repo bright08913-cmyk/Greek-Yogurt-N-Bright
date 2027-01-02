@@ -9,7 +9,7 @@ index = (root / 'Index.html').read_text()
 qr = re.search(r'<script>/\* QR Code Generator.*?</script>', index, re.S).group(0)
 base = (here / 'page.html').read_text()
 base = re.sub(r'/\*@([\w.]+\.\w+)\*/', lambda m: (here / m.group(1)).read_text(), base).replace('/*QRLIB*/', qr).replace('/*SHOP*/', SHOP)
-PICS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'og.png']; uat = root / 'docs' / 'uat' / 'arcade'
+PICS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'og.png', 'badge-96.png']; uat = root / 'docs' / 'uat' / 'arcade'
 
 def tags(url, title, v):          # icon, install and share tags (v = changes when the pictures change, so phones fetch them again)
     return f'''<link rel="manifest" href="manifest.webmanifest">
@@ -37,7 +37,7 @@ def build_uat():
     page = base.replace('/*@PPID*/', '0' * 15).replace('/*@QRIMG*/', '')          # nobody can pay a pretend order for real
     page = page.replace("""'<div class="demo">โหมดตัวอย่าง (ยังไม่ต่อ Google Sheet)</div>'""", """'<div class="demo">UAT Arcade · ลองกดได้ทุกอย่าง ไม่ส่งออเดอร์จริง</div>'""")
     assert 'UAT Arcade' in page and '/*@' not in page
-    (uat / 'xmas').mkdir(parents=True, exist_ok=True); shutil.copy(root / 'docs' / 'jsqr.min.js', uat / 'jsqr.min.js')
+    (uat / 'xmas').mkdir(parents=True, exist_ok=True); shutil.copy(root / 'docs' / 'jsqr.min.js', uat / 'jsqr.min.js'); shutil.copy(here / 'sw.js', uat / 'sw.js')
     head = '<meta name="robots" content="noindex">\n'
     (uat / 'index.html').write_text(page.replace('/*TITLE*/', f'UAT · {SHOP}').replace('/*HEAD*/', head + tags(SITE + 'uat/arcade/', f'{SHOP} (UAT)', pics)))
     (uat / 'xmas' / 'index.html').write_text(page.replace('/*TITLE*/', f'UAT Christmas · {SHOP}').replace('/*HEAD*/', head + '<meta name="theme-color" content="#4CCBFF">\n<script>window.FORCE_THEME = "xmas";</script>').replace("'jsqr.min.js'", "'../jsqr.min.js'"))
@@ -73,7 +73,7 @@ def build_live():
     out.mkdir(parents=True, exist_ok=True)
     (out / 'index.html').write_text(page); (out / 'version.txt').write_text(ver); (out / 'manifest.webmanifest').write_text(manifest(SHOP, pics))
     for p in PICS: shutil.copy(uat / p, out / p)
-    for p in ('sw.js', 'jsqr.min.js'): shutil.copy(root / 'docs' / p, out / p)
+    shutil.copy(here / 'sw.js', out / 'sw.js'); shutil.copy(root / 'docs' / 'jsqr.min.js', out / 'jsqr.min.js')
     (root / 'dist' / 'livepage').mkdir(exist_ok=True); (root / 'dist' / 'livepage' / 'index.html').write_text(live_page(api, f'{SHOP} · Live'))
     print('built (not published)', out.relative_to(root), ver, f'{len(page)//1024}KB')
 

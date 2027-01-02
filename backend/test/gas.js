@@ -23,7 +23,7 @@ module.exports=function make(opt={}){
       if(typeof x==='string'&&x[0]==="'")x=x.slice(1); this.d[r-1][c-1]=x}
     getName(){return this.n} getLastRow(){return this.d.length} getLastColumn(){return Math.max(...this.d.map(r=>r.length),1)} getMaxRows(){return 1000} getMaxColumns(){return this.maxC||26} insertColumnAfter(){this.maxC=(this.maxC||26)+1}
     getRange(r,c,n,m){return new Rng(this,r,c,n,m)} appendRow(r){log.dirty=true;this.d.push(r)} setRowHeight(){} setFrozenRows(){} setColumnWidth(){} hideColumns(){} getSheetId(){return 0}
-    deleteRows(a,n){this.d.splice(a-1,n)}}
+    deleteRows(a,n){this.d.splice(a-1,n)} deleteRow(a){log.dirty=true;this.d.splice(a-1,1)}}
   const sheets={}; const mk=(n,d)=>sheets[n]=new Sh(n,d);
   const days=[1,2,3].map(k=>{const d=new Date(Date.now()+k*864e5);return d.getDate()+' '+d.toLocaleDateString('en-US',{month:'short'})});
   mk('Rounds',[['d','o','n'],...days.map(d=>[d,true,''])]);
@@ -41,12 +41,15 @@ module.exports=function make(opt={}){
   class D2 extends Date{constructor(...a){if(a.length)super(...a);else super(now())} static now(){return now()}}
   const fmt=(d,tz,f)=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d).map(x=>[x.type,x.value]));
     const mon=d.toLocaleDateString('en-US',{month:'short',timeZone:tz});return f.replace('yyyy',p.year).replace('MMM','\u0001').replace('MM',p.month).replace('dd',p.day).replace('HH',p.hour).replace('mm',p.minute).replace(/\bd\b/,String(+p.day)).replace('\u0001',mon)};
-  const ctx={console:{log(){},error(...a){(log.err=log.err||[]).push(a.join(' '))}},Date:D2,Math,JSON,String,Number,Array,Object,RegExp,Error,isNaN,parseInt,parseFloat,encodeURIComponent,Set,Infinity,
+  // Google hands out bytes as -128…127 and takes nothing else
+  const signed=b=>[...b].map(x=>x>127?x-256:x),bytes=a=>{if(!Array.isArray(a)&&!(a&&a.length>=0)||Array.from(a).some(x=>!Number.isInteger(x)||x<-128||x>127))throw new Error('Cannot convert to byte[]');return Buffer.from(Array.from(a,x=>x&255))};
+  const ctx={BigInt,console:{log(){},error(...a){(log.err=log.err||[]).push(a.join(' '))}},Date:D2,Math,JSON,String,Number,Array,Object,RegExp,Error,isNaN,parseInt,parseFloat,encodeURIComponent,Set,Infinity,
     SpreadsheetApp:SS,PropertiesService:{getScriptProperties:()=>P},CacheService:{getScriptCache:()=>CC},
     LockService:{getScriptLock:()=>({waitLock(ms){if(opt.lockBusy&&opt.lockBusy())throw new Error('Lock timeout: another process was holding the lock for too long.')},tryLock:()=>!(opt.lockBusy&&opt.lockBusy()),releaseLock(){if(log.dirty)(log.early=log.early||[]).push('lock')}})},
-    Utilities:{getUuid:()=>crypto.randomUUID(),formatDate:fmt,base64Decode:s=>[...Buffer.from(s,'base64')],newBlob:(b,m,n)=>({b,m,n}),computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()],DigestAlgorithm:{SHA_256:1}},
+    Utilities:{getUuid:()=>crypto.randomUUID(),formatDate:fmt,base64Decode:s=>[...Buffer.from(s,'base64')],newBlob:(b,m,n)=>({b,m,n,getBytes:()=>signed(Buffer.from(typeof b==='string'?b:bytes(b)))}),computeDigest:(a,s)=>signed(crypto.createHash('sha256').update(typeof s==='string'?s:bytes(s)).digest()),
+      base64EncodeWebSafe:a=>Buffer.from(typeof a==='string'?a:bytes(a)).toString('base64').replace(/\+/g,'-').replace(/\//g,'_'),base64DecodeWebSafe:s=>{if(s.length%4)throw new Error('Could not decode string.');return signed(Buffer.from(s,'base64url'))},computeHmacSha256Signature:(v,k)=>signed(crypto.createHmac('sha256',bytes(k)).update(bytes(v)).digest()),DigestAlgorithm:{SHA_256:1}},
     MailApp:{sendEmail:m=>{if(opt.noMail&&opt.noMail())throw new Error('no permission');log.mail.push(m.subject)},getRemainingDailyQuota:()=>100},Session:{getEffectiveUser:()=>({getEmail:()=>'x@example.com'})},
-    UrlFetchApp:{fetch:(u,o)=>{log.fetch.push(u.split('?')[0]);const r=(opt.easyslip||(()=>({status:500,message:'server_error'})))(u,o);if(r instanceof Error)throw r;return{getContentText:()=>JSON.stringify(r),getResponseCode:()=>200}}},
+    UrlFetchApp:{fetchAll:l=>l.map(q=>{if(opt.pushFail&&opt.pushFail(q))throw new Error('Address unavailable: '+q.url);log.push=(log.push||[]).concat({...q,payload:bytes(q.payload)});const r=opt.push?opt.push(q):201;return{getResponseCode:()=>r,getContentText:()=>'answer '+r}}),fetch:(u,o)=>{if(o&&o.headers&&o.headers.TTL){return ctx.UrlFetchApp.fetchAll([o])[0]}log.fetch.push(u.split('?')[0]);const r=(opt.easyslip||(()=>({status:500,message:'server_error'})))(u,o);if(r instanceof Error)throw r;return{getContentText:()=>JSON.stringify(r),getResponseCode:()=>200}}},
     DriveApp:{getFolderById:()=>folder,getFoldersByName:()=>({hasNext:()=>false}),createFolder:()=>folder,getFileById:()=>({getBlob:()=>({getBytes:()=>[1,2,3],getContentType:()=>'image/jpeg'})}),Access:{},Permission:{}},
     ScriptApp:{getProjectTriggers:()=>{if(opt.noTimer)throw new Error('no permission');return log.timers},newTrigger:f=>({timeBased:()=>({after:()=>({create(){if(opt.noTimer)throw new Error('no permission');log.timers.push({getHandlerFunction:()=>f})}}),everyMinutes:()=>({create(){log.timers.push({getHandlerFunction:()=>f})}})})}),deleteTrigger:t=>{log.timers.splice(log.timers.indexOf(t),1)}},
     ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}},HtmlService:{}};

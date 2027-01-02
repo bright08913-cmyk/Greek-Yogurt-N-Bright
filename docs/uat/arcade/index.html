@@ -7,8 +7,8 @@
 <title>UAT · Greek Nong Bright</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png?v=495c408e">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=495c408e">
+<link rel="icon" type="image/png" href="icon-192.png?v=82626d5c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=82626d5c">
 <meta name="theme-color" content="#4CCBFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 <meta property="og:url" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/uat/arcade/">
 <meta property="og:title" content="Greek Nong Bright (UAT)">
 <meta property="og:description" content="กรีกโยเกิร์ตโฮมเมด แตะเมนู เลือกผลไม้ แล้วกดสั่งได้เลย~">
-<meta property="og:image" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/uat/arcade/og.png?v=495c408e">
+<meta property="og:image" content="https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/uat/arcade/og.png?v=82626d5c">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,6 +131,21 @@
   .install{border-image:var(--f-panel);background:var(--b-panel) padding-box;display:flex;align-items:center;gap:10px;padding:2px 4px 6px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
   .install b{color:var(--ink);display:block;font-size:15px}
   .install button{border:6px solid transparent;border-image:var(--f-softS);background:var(--b-softS) padding-box;padding:3px 8px 5px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .bell-b{gap:9px;min-height:50px;margin-top:10px;font-size:16px}
+  .bell-b > span:last-child{font-family:var(--th);font-size:16px;font-weight:700;line-height:1.4}
+  .closed .bell-b{margin:8px 0 0}
+  .bell-on{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:6px;font-size:13.5px;color:var(--ink)}
+  .bell-on .link,.bell-lost{margin:0}
+  .bell-lost{display:block;width:100%;text-align:center}
+  .bell-steps{list-style:none;margin:2px 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45}
+  .bell-steps li{display:flex;gap:9px;align-items:flex-start}
+  .bell-steps i{flex:none;width:24px;height:24px;background:var(--ink);color:#FFE032;font:400 19px/24px var(--num);text-align:center}
+  .bell-steps svg{vertical-align:-3px;margin:0 2px}
+  .bell-note{border-image:var(--f-field);background:var(--b-field) padding-box;border-width:6px;border-style:solid;padding:6px 8px 8px;text-align:center;font-size:13px;line-height:1.5;color:var(--muted)}
+  .bell-note b{color:var(--ink)}
+  .bell-note .mini{display:block;margin:6px auto 0}
+  .bell-code{font-family:var(--num);font-size:30px;line-height:1.1;letter-spacing:1px;color:var(--pink-dark);margin:5px 0 3px;min-height:33px;user-select:all;-webkit-user-select:all}
+  .bell-in{font-family:var(--num)!important;font-size:28px!important;letter-spacing:1px;text-align:center;text-transform:uppercase}
   .install .x,.pk-x{border:0;border-image:none;background:none;color:var(--muted);width:40px;height:40px;padding:0;font-size:22px;line-height:1;cursor:pointer}
 
   /* ---------- menu cards: pick your player ---------- */
@@ -2260,6 +2275,74 @@ const Walk = (() => {
   return { html, mount };
 })();
 
+/* ---- Bell: "remind me when the shop opens" (push), and taking orders + stamps along to another place on the phone ----
+   Android: any browser.  iPhone: only the app on the home screen (iOS 16.4+), and that one starts EMPTY: Safari, the home-screen app and LINE each keep their own data.
+   → the old place leaves its data with the shop for a few hours under a code of 8; the new place fetches it: by itself (cookie, the only thing iOS copies along / ?mv= in the link out of LINE) or typed in.
+   Bell.view('shut' | 'card' | 'done')   Bell.tap()   Bell.off()   Bell.pop('can' | 'add' | 'app' | 'denied' | 'give' | 'take')   Bell.start() once the shop has answered */
+const Bell = (() => {
+  const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, LINE = /\bLine\//i.test(UA), INAPP = LINE || /FBAN|FBAV|FB_IAB|Instagram|Messenger|musical_ly|Bytedance|TikTok/i.test(UA), SYS = IOS ? 'iOS' : /Android/.test(UA) ? 'Android' : '';
+  const key = () => IS_GAS ? '' : API_URL ? String(C && C.bell || '') : 'demo', got = () => load('greek_bell'), can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function state(){ if (!key()) return ''; if (INAPP) return 'app'; if (can()) return Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && got() ? 'on' : 'can'; return IOS && !standalone() ? 'add' : 'none'; }
+  let busy = false; const P = { bell: ['.....##.....', '....#yy#....', '...#yyyy#...', '..#yyyyyy#..', '..#ywyyyy#..', '..#ywyyyy#..', '..#yyyyyy#..', '.#yyyyyyyy#.', '############', '....#pp#....', '.....##.....'], share: ['....##....', '...####...', '..#.##.#..', '....##....', '.##.##.##.', '.#..##..#.', '.#..##..#.', '.#......#.', '.#......#.', '.########.'], plus: ['##########', '#........#', '#...##...#', '#...##...#', '#.######.#', '#.######.#', '#...##...#', '#...##...#', '#........#', '##########'] }, pic = (k, n) => pxSvg(P[k], n || 22);
+
+  /* ---------- the button, in three places ---------- */
+  function view(where){ const s = state(), b = (c, t, x) => `<button class="${c}" ${busy ? 'disabled' : ''} onclick="Bell.tap()">${busy ? '<span class="spin"></span>' : pic('bell')}<span>${t}</span>${x || ''}</button>`; if (!s || s === 'none') return '';
+    if (where === 'shut') return s === 'on' ? `<div class="bell-on">${pic('bell', 18)}<span>ร้านเปิดเมื่อไหร่จะเตือนให้</span><button class="link" onclick="Bell.off()">ปิดแจ้งเตือน</button></div>` : b('btn center bell-b', 'เตือนฉันเมื่อร้านเปิด');
+    if (where === 'done') return s === 'on' ? '' : b('btn soft center bell-b', 'เตือนฉันเมื่อร้านเปิดรอบหน้า');
+    return s === 'on' || load('greek_nobell') ? '' : `<div class="install bell-c">${pic('bell', 30)}<div style="flex:1"><b>รอบหน้าให้เตือนไหม?</b>แจ้งเฉพาะตอนร้านเปิด</div><button ${busy ? 'disabled' : ''} onclick="Bell.tap()">${busy ? '<span class="spin"></span>' : 'เตือนฉัน'}</button><button class="x" aria-label="ปิด" onclick="save('greek_nobell',1);render()">×</button></div>`; }
+  const box = where => { const v = view(where); return v ? `<div data-bell="${where}">${v}</div>` : ''; }, redraw = all => { if (all && !sheetOpen && !document.querySelector('.done')) return render(); document.querySelectorAll('[data-bell]').forEach(e => { e.innerHTML = view(e.dataset.bell); }); };
+  // the iPhone app that was just added and knows nothing yet
+  const lost = () => key() && IOS && standalone() && !stuff() ? `<button class="link bell-lost" onclick="Bell.pop('take')">เคยสั่งมาก่อน? ย้ายออเดอร์กับแต้มมาที่นี่</button>` : '', giveLink = () => key() && stuff() && (INAPP || IOS && !standalone()) ? `<button class="link" style="margin:0" onclick="Bell.pop('give')">ย้ายออเดอร์กับแต้มไปแอปบนหน้าจอ</button>` : '';
+
+  /* ---------- on and off ---------- */
+  const bytes = k => Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), same = (a, b) => { a = new Uint8Array(a || []); return a.length === b.length && a.every((x, i) => x === b[i]); };
+  const worker = () => navigator.serviceWorker.register('sw.js').then(r => r.active ? r : Promise.race([navigator.serviceWorker.ready, new Promise((ok, no) => setTimeout(() => no(new Error('sw')), 9000))]));
+  async function subscribe(reg){ const k = bytes(key()); let s = await reg.pushManager.getSubscription(); if (s && s.options && s.options.applicationServerKey && !same(s.options.applicationServerKey, k)){ await s.unsubscribe(); s = null; } s = s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); const j = s.toJSON(); await call('bell', { on: 1, device: deviceId(), name: (info.name || '').trim(), p: SYS, a: standalone() ? 1 : 0, sub: { endpoint: j.endpoint, keys: j.keys } }); save('greek_bell', { end: j.endpoint, at: Date.now() }); return s; }
+  async function on(){ if (busy) return; const ask = Notification.requestPermission(); busy = true; redraw();      // the question must come straight from the tap
+    try { const p = await ask; if (p !== 'granted'){ busy = false; redraw(); if (p === 'denied') pop('denied'); return; } const reg = await worker(); if (API_URL) await subscribe(reg); else save('greek_bell', { at: Date.now() });
+      busy = false; closeSlipPopup(); redraw(1); pxToast('เปิดแจ้งเตือนแล้ว~', 'ร้านเปิดเมื่อไหร่ เตือนทันที'); reg.showNotification(API_URL ? 'เปิดแจ้งเตือนแล้ว~' : `${C.shopName} เปิดแล้ว!`, { body: API_URL ? 'ร้านเปิดเมื่อไหร่ จะบอกตรงนี้นะ' : 'ตัวอย่างจาก UAT · รับ ' + C.rounds.slice(0, 2).join(', ') + ' กดสั่งได้เลย', icon: 'icon-192.png', badge: 'badge-96.png', tag: 'shop-open', lang: 'th' }).catch(() => {});
+    } catch (e) { console.error('bell', e); busy = false; redraw(); pxToast('เปิดแจ้งเตือนไม่สำเร็จ', /[\u0E00-\u0E7F]/.test(e && e.message) ? e.message : 'ลองอีกครั้งนะ'); } }
+  async function off(){ const g = got() || {}; forget('greek_bell'); redraw(1); pxToast('ปิดแจ้งเตือนแล้ว', 'เปิดใหม่ได้ทุกเมื่อ'); try { const r = await navigator.serviceWorker.getRegistration(), s = r && API_URL && await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); if (API_URL && g.end) await call('bell', { on: 0, device: deviceId(), sub: { endpoint: g.end } }); } catch (e) {} }
+  const tap = () => { const s = state(); s === 'can' ? on() : pop(s); };
+  // phones change their address now and then: tell the shop (quietly, at most every few days)
+  async function sync(){ const g = got(); if (!g || !API_URL || !key() || !can()) return; if (Notification.permission !== 'granted'){ forget('greek_bell'); redraw(); return; }
+    try { const r = await worker(), s = await r.pushManager.getSubscription(); if (!s || s.endpoint !== g.end || Date.now() - g.at > 6 * 864e5 || !same(s.options && s.options.applicationServerKey || bytes(key()), bytes(key()))) await subscribe(r); } catch (e) {} }
+
+  /* ---------- moving ---------- */
+  const KEYS = ['greek_device', 'greek_form', 'greek_history', 'greek_live', 'greek_stamp_book', 'greek_stamp_seen', 'greek_award', 'greek_back', 'greek_pending', 'greek_slip_refs', 'greek_cart', 'greek_night', 'greek_night_auto', 'greek_walk'], stuff = () => history_().length > 0 || stampBook().proof.length > 0, COOKIE = 'gnb_move', HOME = location.pathname.replace(/[^/]*$/, '');
+  const jar = (v, s) => { try { document.cookie = `${COOKIE}=${v}; path=${HOME}; max-age=${s}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; } catch (e) {} }, inJar = () => { try { return (document.cookie.match(/(?:^|; )gnb_move=([A-Z0-9]{8})/) || [])[1] || ''; } catch (e) { return ''; } };
+  let asked = null; const nice = c => c.slice(0, 4) + '-' + c.slice(4);
+  function code(){ if (!stuff()) return Promise.resolve(''); if (asked && Date.now() - asked.at < 20 * 6e4) return asked.p; const data = {}; KEYS.forEach(k => { const v = load(k); if (v !== null) data[k] = v; }); const p = call('moveOut', { device: deviceId(), data }).then(r => { const c = /^[A-Z0-9]{8}$/.test(r && r.code) ? r.code : ''; if (c) jar(c, 21600); return c; }); asked = { at: Date.now(), p }; p.catch(() => { asked = null; }); return p; }
+  // what arrives is shown on the page later: letters only, no HTML
+  const clean = v => typeof v === 'string' ? v.replace(/[<>"'`\\]/g, '').slice(0, 2000) : Array.isArray(v) ? v.slice(0, 400).map(clean) : v && typeof v === 'object' ? Object.keys(v).slice(0, 400).reduce((o, k) => { o[clean(k)] = clean(v[k]); return o; }, {}) : v;
+  function put(d){ d = clean(d || {}); const ID = /^G\d{1,7}$/, H = (Array.isArray(d.greek_history) ? d.greek_history : []).filter(h => h && ID.test(h.orderId) && typeof h.token === 'string'), mine = history_(), book = stampBook(), nb = d.greek_stamp_book && Array.isArray(d.greek_stamp_book.proof) ? d.greek_stamp_book : null; if (nb) nb.proof = nb.proof.filter(x => x && ID.test(x.orderId) && typeof x.token === 'string'); if (!H.length && !(nb && nb.proof.length)) return false;
+    if (d.greek_pending && !ID.test(d.greek_pending.orderId)) delete d.greek_pending; d.greek_history = H; if (!/^[A-Za-z0-9-]{8,64}$/.test(d.greek_device)) delete d.greek_device;
+    if (!stuff()) KEYS.forEach(k => { if (d[k] !== undefined && d[k] !== null) save(k, d[k]); });
+    else { const all = mine.concat(H.filter(h => !mine.some(m => m.orderId === h.orderId))).sort((a, b) => b.at - a.at); save('greek_live', Object.assign({}, d.greek_live, load('greek_live'))); if (nb && nb.proof.length > book.proof.length) save('greek_stamp_book', nb); bookStamps(all.slice(30)); save('greek_history', all.slice(0, 30)); if (d.greek_back) save('greek_back', 1); }
+    info.name = info.name || String((load('greek_form') || {}).name || '').slice(0, 30); cart = (load('greek_cart') || []).filter(it => menuOf(it.menuId)); if (!sheetOpen && !document.querySelector('.done')) render(); quietSync(); return true; }
+  const whenIn = f => $('gate') ? setTimeout(() => whenIn(f), 250) : f(), fetchIt = c => call('moveIn', { code: c }).then(r => { jar('', 0); return put(r && r.data); }), welcome = () => whenIn(() => pxToast('ย้ายมาครบแล้ว~', `${history_().length} ออเดอร์${stampState() ? ` · ${stampState().n} แต้ม` : ''}`));
+  const Q = new URLSearchParams(location.search), mv = (Q.get('mv') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), want = Q.get('bell'); if (Q.has('mv') || Q.has('bell') || Q.has('openExternalBrowser')) try { ['mv', 'bell', 'openExternalBrowser'].forEach(k => Q.delete(k)); history.replaceState(history.state, '', location.pathname + (String(Q) ? '?' + Q : '') + location.hash); } catch (e) {}
+  let started = false; function start(){ if (started || !key()) return; started = true; const c = mv.length === 8 ? mv : IOS && standalone() && !stuff() ? inJar() : ''; (c ? fetchIt(c).then(ok => { if (ok) welcome(); }).catch(() => { if (mv) whenIn(() => pxToast('ย้ายออเดอร์ไม่สำเร็จ', 'กลับไปที่เดิมแล้วลองใหม่อีกครั้งนะ')); }) : Promise.resolve()).then(() => { const s = state(); if (want && (s === 'can' || s === 'add')) whenIn(() => pop(s)); sync(); }); }
+  function typed(){ const i = $('mvIn'), e = $('mvErr'), c = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); i.value = c.length > 4 ? nice(c) : c; e.style.display = 'none'; if (c.length < 8 || i.disabled) return; i.disabled = true; $('mvGo').innerHTML = '<span class="spin"></span>'; const bad = m => { i.disabled = false; $('mvGo').innerHTML = ''; e.textContent = m; e.style.display = 'block'; }; fetchIt(c).then(ok => { if (!ok) return bad('รหัสนี้ไม่มีออเดอร์ให้ย้าย'); closeSlipPopup(); welcome(); }, x => bad((x && x.message) || 'ลองใหม่อีกครั้งนะ')); }
+  const away = c => location.pathname + '?openExternalBrowser=1&bell=1' + (c ? '&mv=' + c : '');
+
+  /* ---------- the pop-up, one for every kind of phone ---------- */
+  function pop(kind){ closeSlipPopup(true); const br = IOS ? 'Safari' : 'Chrome', step = l => `<ol class="bell-steps">${l.map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('')}</ol>`, btn = (t, f, c) => `<button class="btn center ${c || ''}" id="bellGo" onclick="${f}">${t}</button>`, CODE = '<div class="bell-code" id="bellCode"><span class="spin"></span></div>', has = stuff();
+    const K = { can: ['ร้านเปิดเมื่อไหร่ เตือนทันที', 'แจ้งเฉพาะตอนร้านเปิดรับออเดอร์<br>ปิดได้ทุกเมื่อ', btn('เปิดแจ้งเตือน', 'Bell.tap()')],
+      add: ['เพิ่มแอปลงหน้าจอก่อนน้า~', 'iPhone แจ้งเตือนได้เฉพาะแอปที่อยู่บนหน้าจอ', step([`แตะ ${pic('share', 20)} <b>แชร์</b> (บางรุ่นอยู่ในปุ่ม <b>•••</b>)`, `เลือก ${pic('plus', 18)} <b>เพิ่มไปยังหน้าจอโฮม</b>`, 'เปิดแอปจากไอคอนหมีบนหน้าจอ แล้วแตะ <b>เตือนฉัน</b> อีกที']) + (has ? `<div class="bell-note"><b>ออเดอร์กับแต้มจะตามไปให้เอง</b><br>ถ้าไม่ตามไป ใส่รหัสนี้ในแอปใหม่${CODE}</div>` : '')],
+      app: [LINE ? `เปิดใน ${br} ก่อนน้า~` : `เปิดใน ${br} ก่อนน้า~`, (LINE ? 'หน้าใน LINE' : 'หน้าในแอปนี้') + ` รับแจ้งเตือนไม่ได้${has ? '<br>ออเดอร์กับแต้มจะตามไปให้ด้วย' : ''}`, LINE ? btn(`เปิดใน ${br}`, 'Bell.out()') : step([`แตะปุ่ม <b>•••</b> มุมจอ`, `เลือก <b>เปิดในเบราว์เซอร์</b>`]) + (has ? `<div class="bell-note">ถ้าออเดอร์กับแต้มไม่ตามไป ใช้ลิงก์นี้แทน<button class="mini" id="bellGo" onclick="Bell.copy(this)"><span>คัดลอกลิงก์</span></button></div>` : '')],
+      denied: ['แจ้งเตือนถูกปิดไว้ในเครื่อง', 'เคยกด "ไม่อนุญาต" ไว้ ต้องเปิดเองในการตั้งค่า', step(IOS ? ['เปิด <b>การตั้งค่า</b> ของ iPhone', `เลือก <b>การแจ้งเตือน</b> → <b>${esc(C.shopName || 'Greek Nong Bright')}</b>`, 'เปิด <b>อนุญาตการแจ้งเตือน</b> แล้วกลับมาที่แอป'] : ['แตะไอคอนหน้าลิงก์ด้านบน (หรือกดค้างที่ไอคอนแอป → ข้อมูลแอป)', 'เลือก <b>สิทธิ์</b> → <b>การแจ้งเตือน</b>', 'เลือก <b>อนุญาต</b> แล้วกลับมาที่แอป'])],
+      give: ['ย้ายออเดอร์กับแต้ม', 'เปิดแอปบนหน้าจอ แตะ "ย้ายออเดอร์กับแต้มมาที่นี่"<br>แล้วใส่รหัสนี้', `<div class="bell-note">${CODE}ใช้ได้ครั้งเดียว ภายใน 6 ชั่วโมง</div>`],
+      take: ['ย้ายออเดอร์กับแต้มมาที่นี่', '', step(['เปิดแอปที่เดิมที่เคยสั่ง (ใน Safari หรือ LINE)', 'เข้า <b>ออเดอร์ของฉัน</b> เลื่อนลงล่างสุด แตะ <b>ย้ายออเดอร์กับแต้ม</b>', 'เอารหัส 8 ตัวมาใส่ที่นี่']) + '<label class="f" for="mvIn">รหัส 8 ตัว</label><input id="mvIn" class="bell-in" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX" oninput="Bell.typed()"><div class="err" id="mvErr" role="alert"></div><div id="mvGo" style="text-align:center"></div>'] }[kind]; if (!K) return;
+    const w = document.createElement('div'); w.className = 'sp-wrap'; w.id = 'slipPop'; w.innerHTML = `<div class="sp sp-coins" role="dialog" aria-modal="true" aria-labelledby="spT"><div class="sp-top"><div class="sp-banner">${kind === 'give' || kind === 'take' ? 'MOVE' : 'SHOP BELL'}</div><div class="sp-hero bear"><canvas class="sp-bear" aria-hidden="true"></canvas></div></div><div class="sp-body"><h2 id="spT">${K[0]}</h2>${K[1] ? `<div class="sub" style="text-align:center">${K[1]}</div>` : ''}${K[2]}<button class="link" style="align-self:center;margin:2px 0 0" onclick="closeSlipPopup()">${kind === 'can' ? 'ไว้ก่อน' : 'ปิด'}</button></div></div>`;
+    w.addEventListener('click', e => { if (e.target === w) closeSlipPopup(); }); document.body.appendChild(w); lockPage(); try { Pals.bust(w.querySelector('.sp-bear'), kind === 'denied' ? 'oops' : 'sent'); } catch (e) {}
+    if (has && (kind === 'add' || kind === 'app' || kind === 'give')) code().then(c => { const e = $('bellCode'); if (e) e.textContent = c ? nice(c) : '–'; }, e => { const b = $('bellCode'); if (b) b.textContent = 'ขอรหัสไม่ได้ ปิดแล้วลองใหม่นะ'; }); }
+  const withCode = b => { b.disabled = true; return Promise.race([code().catch(() => ''), new Promise(r => setTimeout(() => r(''), 7000))]).then(c => { b.disabled = false; return c; }); };
+  function out(){ const b = $('bellGo'); b.innerHTML = '<span class="spin"></span>'; withCode(b).then(c => { b.textContent = 'กำลังเปิด…'; location.href = away(c); setTimeout(() => { if (b.isConnected) b.textContent = 'ถ้าไม่เปิดเอง แตะอีกครั้ง'; }, 2500); }); }
+  const copy = b => withCode(b).then(c => copyText(location.origin + away(c).replace('openExternalBrowser=1&', ''), b));
+  return { view: box, tap, off, pop, start, out, copy, typed, lost, giveLink, state, ready: () => !!key(), _: { put, code, clean } };
+})();
+
 /* ---------- data ---------- */
 // QR รับเงิน (PromptPay ของร้าน) — เปลี่ยนบัญชีต้องเปลี่ยนรูปนี้ด้วย
 /* PromptPay QR with the order amount filled in (same EMVCo format as promptpay.io / promptpay-qr).
@@ -2324,7 +2407,7 @@ function call(fn, arg){
     if (IS_GAS) return google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](arg);
     if (window.GREEK_LIVE && !API_URL) return reject(new Error('หน้านี้ยังไม่ได้ต่อกับร้าน ทักร้านได้เลยนะ'));      // the real page must never fall back to pretend orders
     if (API_URL){
-      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel', vote:'vote', pollState:'poll'}[fn];
+      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel', vote:'vote', pollState:'poll', bell:'bell', moveOut:'moveout', moveIn:'movein'}[fn];
       const body = fn === 'submitOrder' ? {action, order: arg} : Object.assign({action}, arg || {});
       fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow'})
         .then(r => r.text().then(t => {
@@ -2346,6 +2429,8 @@ function call(fn, arg){
       if (fn === 'getConfig'){ const d = demoLoadDelay();
         if (d === 'fail') { setTimeout(() => reject(new Error('เชื่อมต่อไม่ได้ (UAT จำลอง)')), 1500); return; }
         setTimeout(() => { Poll.demoFruits(); resolve(Object.assign(DEMO_CONFIG, { poll: Poll.demoCfg() })); }, d); return; }
+      else if (fn === 'moveOut') return resolve({ code: 'UATDEM22' });
+      else if (fn === 'moveIn') return reject(new Error('หน้า UAT ย้ายข้อมูลจริงไม่ได้ ลองได้ในแอปจริงนะ'));
       else if (fn === 'vote' || fn === 'pollState') { try { resolve(Poll.demo(fn, arg)); } catch (e) { reject(e); } return; }
       else if (fn === 'submitOrder') { const seen = load('demo_rid') || {}, net = load('uat_net');
         if (arg.check) return resolve(seen[arg.rid] || { found: false });
@@ -2650,12 +2735,12 @@ function render(){
     <h2 class="hello">${Poll.voting() ? 'มาโหวตผลไม้กันก่อน~' : !C.open && !C.checking ? 'ดูเมนูก่อนได้น้า~' : xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h2>
     ${promoDaysLive().length ? `<div class="promo"><span class="promo-pct">-${C.promo.pct}%</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div></div>` : ''}
     ${IS_GAS || API_URL ? '' : '<div class="demo">UAT Arcade · ลองกดได้ทุกอย่าง ไม่ส่งออเดอร์จริง</div>'}
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}${C.checking ? '' : Bell.view('shut')}</div>`}
     ${(u => !u.length ? '' : u.length > 1 ? `<button class="banner" onclick="openHistory()">${ICON.qr}<span>มี ${u.length} ออเดอร์ยังไม่ได้แนบสลิป</span><b class="go">ดูเลย</b></button>`
       : `<button class="banner" onclick="resumePay('${u[0].orderId}')">${ICON.qr}<span>ออเดอร์ ${esc(u[0].orderId)} เหลือแนบสลิปอีกขั้นเดียว~</span><b class="go">ไปแนบ</b></button>`)(unpaid())}
     ${pickupBanner()}
     ${Poll.card()}
-    ${installCard()}
+    ${Bell.lost()}${C.open && Bell.view('card') || installCard()}
     ${history_().length ? `<div class="hist-row">${C.open && !cart.length ? `<button class="hist-btn again" onclick="reorder(0)"><span>สั่งแบบเดิม<small>${esc(lastTxt())}</small></span></button>` : ''}<button class="hist-btn" onclick="openHistory()">${ICON.receipt}<span>ออเดอร์ของฉัน</span><em>${history_().length}</em></button></div>` : ''}
     ${stampCard()}
     <div class="grid">
@@ -3121,6 +3206,7 @@ function renderDone(r, o){
       ${C && C.pickupInfo ? `<div class="pk-info">${esc(C.pickupInfo)}</div>` : ''}
       ${payCard(r, state)}
       ${o.resume ? '' : `<button class="btn soft my-bowl" onclick="shareBowl()"><span>ส่งรูปถ้วยของฉัน</span></button>`}
+      ${payNow && !state ? '' : Bell.view('done')}
       <button class="link" style="margin:14px 0 0" onclick="openHistory()">สั่งผิด? ดูหรือยกเลิกได้ที่ "ออเดอร์ของฉัน"</button>
       <div style="height:10px"></div>
       <button class="btn ${payNow ? 'soft' : ''} center" onclick="render();scrollTo(0,0)"><span>${payNow ? 'กลับหน้าเมนู' : 'สั่งเพิ่ม'}</span></button>
@@ -3334,8 +3420,8 @@ function installCard(){
   if (IS_GAS || !API_URL || standalone() || load('greek_noinstall')) return '';
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (!installEvt && !ios) return '';
-  return `<div class="install"><img class="pxi face" src="${Pals.faceURL()}" alt=""><div style="flex:1"><b>ติดตั้งเป็นแอป</b>${ios ? 'กดปุ่มแชร์ ⎋ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"' : 'เปิดสั่งได้จากหน้าจอมือถือเลย'}</div>
-    ${installEvt ? '<button onclick="doInstall()">ติดตั้ง</button>' : ''}<button class="x" aria-label="ปิด" onclick="save(\'greek_noinstall\',1);render()">×</button></div>`;
+  return `<div class="install"><img class="pxi face" src="${Pals.faceURL()}" alt=""><div style="flex:1"><b>ติดตั้งเป็นแอป</b>${ios ? Bell.ready() ? 'ออเดอร์กับแต้มตามไปด้วย' : 'กดปุ่มแชร์ ⎋ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"' : 'เปิดสั่งได้จากหน้าจอมือถือเลย'}</div>
+    ${installEvt ? '<button onclick="doInstall()">ติดตั้ง</button>' : Bell.ready() ? `<button onclick="Bell.pop('add')">ดูวิธี</button>` : ''}<button class="x" aria-label="ปิด" onclick="save(\'greek_noinstall\',1);render()">×</button></div>`;
 }
 function doInstall(){ if (installEvt){ installEvt.prompt(); installEvt = null; render(); } }
 
@@ -3407,7 +3493,7 @@ function renderHistory(note){
           <button class="mini" onclick="reorder(${k})" ${C.open ? '' : 'disabled title="ร้านปิดรับอยู่"'}>สั่งซ้ำ</button></span></div>
       </div>`; }).join('')}
     ${hs.length ? '' : '<div class="box" style="text-align:center;color:var(--muted)">ยังไม่มีออเดอร์</div>'}
-    <div class="sub" style="font-size:12px;text-align:center;margin-top:14px">เก็บไว้ในมือถือเครื่องนี้ · 30 ออเดอร์ล่าสุด</div>`;
+    <div class="sub" style="font-size:12px;text-align:center;margin-top:14px">เก็บไว้ในมือถือเครื่องนี้ · 30 ออเดอร์ล่าสุด<br>${Bell.giveLink()}</div>`;
 }
 // two taps to cancel, so a stray tap never cancels an order
 function askCancel(btn, k, partId){
@@ -3821,7 +3907,7 @@ const cached = !IS_GAS && API_URL ? load('greek_cfg') : null;
 if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // ready behind the loading screen (and as a fallback)
 Gate.start(cached); Night.check();
 function loadFresh(){
-  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); backFromLink(); })
+  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); backFromLink(); Bell.start(); })
     .catch(e => { if (cached) boot(cached); Gate.fail(e.message || String(e), loadFresh, !!cached); });
 }
 loadFresh();
@@ -3860,7 +3946,7 @@ function livePing(force){
   liveLast = key;
   try { fetch(API_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(Object.assign({ action: 'ping', device: deviceId(), n: (info.name || '').trim(),
-      p: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : '' }, st)) }).catch(() => {}); } catch(e){}
+      p: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : '', a: standalone() ? 1 : 0 }, st)) }).catch(() => {}); } catch(e){}
 }
 function liveSoon(){ clearTimeout(liveSoonT); liveSoonT = setTimeout(() => livePing(false), 400); }
 setInterval(() => livePing(true), 30000);

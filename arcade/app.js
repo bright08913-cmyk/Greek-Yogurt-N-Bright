@@ -62,7 +62,7 @@ function call(fn, arg){
     if (IS_GAS) return google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](arg);
     if (window.GREEK_LIVE && !API_URL) return reject(new Error('หน้านี้ยังไม่ได้ต่อกับร้าน ทักร้านได้เลยนะ'));      // the real page must never fall back to pretend orders
     if (API_URL){
-      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel', vote:'vote', pollState:'poll'}[fn];
+      const action = {getConfig:'config', submitOrder:'order', attachSlip:'slip', myOrders:'history', cancelOrder:'cancel', vote:'vote', pollState:'poll', bell:'bell', moveOut:'moveout', moveIn:'movein'}[fn];
       const body = fn === 'submitOrder' ? {action, order: arg} : Object.assign({action}, arg || {});
       fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow'})
         .then(r => r.text().then(t => {
@@ -84,6 +84,8 @@ function call(fn, arg){
       if (fn === 'getConfig'){ const d = demoLoadDelay();
         if (d === 'fail') { setTimeout(() => reject(new Error('เชื่อมต่อไม่ได้ (UAT จำลอง)')), 1500); return; }
         setTimeout(() => { Poll.demoFruits(); resolve(Object.assign(DEMO_CONFIG, { poll: Poll.demoCfg() })); }, d); return; }
+      else if (fn === 'moveOut') return resolve({ code: 'UATDEM22' });
+      else if (fn === 'moveIn') return reject(new Error('หน้า UAT ย้ายข้อมูลจริงไม่ได้ ลองได้ในแอปจริงนะ'));
       else if (fn === 'vote' || fn === 'pollState') { try { resolve(Poll.demo(fn, arg)); } catch (e) { reject(e); } return; }
       else if (fn === 'submitOrder') { const seen = load('demo_rid') || {}, net = load('uat_net');
         if (arg.check) return resolve(seen[arg.rid] || { found: false });
@@ -388,12 +390,12 @@ function render(){
     <h2 class="hello">${Poll.voting() ? 'มาโหวตผลไม้กันก่อน~' : !C.open && !C.checking ? 'ดูเมนูก่อนได้น้า~' : xmas() ? 'คริสต์มาสนี้ กินถ้วยไหนดี~' : 'วันนี้กินถ้วยไหนดี~'}</h2>
     ${promoDaysLive().length ? `<div class="promo"><span class="promo-pct">-${C.promo.pct}%</span><div><b>${esc(C.promo.label)}</b><small>ทุกเมนูลด ${C.promo.pct}% ${promoAll() ? 'ทุกวันรับ' : 'เฉพาะรับวันที่ ' + esc(daysText(promoDaysLive()))} · add-on ราคาเดิม</small></div></div>` : ''}
     ${IS_GAS || API_URL ? '' : '<div class="demo">โหมดตัวอย่าง (ยังไม่ต่อ Google Sheet)</div>'}
-    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}</div>`}
+    ${C.open ? '' : `<div class="closed${C.checking ? ' checking' : ''}${Poll.voting() ? ' vote' : ''}">${C.checking ? '<span class="spin"></span>' : ''}${esc(C.closedMsg)}${C.checking ? '' : Bell.view('shut')}</div>`}
     ${(u => !u.length ? '' : u.length > 1 ? `<button class="banner" onclick="openHistory()">${ICON.qr}<span>มี ${u.length} ออเดอร์ยังไม่ได้แนบสลิป</span><b class="go">ดูเลย</b></button>`
       : `<button class="banner" onclick="resumePay('${u[0].orderId}')">${ICON.qr}<span>ออเดอร์ ${esc(u[0].orderId)} เหลือแนบสลิปอีกขั้นเดียว~</span><b class="go">ไปแนบ</b></button>`)(unpaid())}
     ${pickupBanner()}
     ${Poll.card()}
-    ${installCard()}
+    ${Bell.lost()}${C.open && Bell.view('card') || installCard()}
     ${history_().length ? `<div class="hist-row">${C.open && !cart.length ? `<button class="hist-btn again" onclick="reorder(0)"><span>สั่งแบบเดิม<small>${esc(lastTxt())}</small></span></button>` : ''}<button class="hist-btn" onclick="openHistory()">${ICON.receipt}<span>ออเดอร์ของฉัน</span><em>${history_().length}</em></button></div>` : ''}
     ${stampCard()}
     <div class="grid">
@@ -859,6 +861,7 @@ function renderDone(r, o){
       ${C && C.pickupInfo ? `<div class="pk-info">${esc(C.pickupInfo)}</div>` : ''}
       ${payCard(r, state)}
       ${o.resume ? '' : `<button class="btn soft my-bowl" onclick="shareBowl()"><span>ส่งรูปถ้วยของฉัน</span></button>`}
+      ${payNow && !state ? '' : Bell.view('done')}
       <button class="link" style="margin:14px 0 0" onclick="openHistory()">สั่งผิด? ดูหรือยกเลิกได้ที่ "ออเดอร์ของฉัน"</button>
       <div style="height:10px"></div>
       <button class="btn ${payNow ? 'soft' : ''} center" onclick="render();scrollTo(0,0)"><span>${payNow ? 'กลับหน้าเมนู' : 'สั่งเพิ่ม'}</span></button>
@@ -1072,8 +1075,8 @@ function installCard(){
   if (IS_GAS || !API_URL || standalone() || load('greek_noinstall')) return '';
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (!installEvt && !ios) return '';
-  return `<div class="install"><img class="pxi face" src="${Pals.faceURL()}" alt=""><div style="flex:1"><b>ติดตั้งเป็นแอป</b>${ios ? 'กดปุ่มแชร์ ⎋ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"' : 'เปิดสั่งได้จากหน้าจอมือถือเลย'}</div>
-    ${installEvt ? '<button onclick="doInstall()">ติดตั้ง</button>' : ''}<button class="x" aria-label="ปิด" onclick="save(\'greek_noinstall\',1);render()">×</button></div>`;
+  return `<div class="install"><img class="pxi face" src="${Pals.faceURL()}" alt=""><div style="flex:1"><b>ติดตั้งเป็นแอป</b>${ios ? Bell.ready() ? 'ออเดอร์กับแต้มตามไปด้วย' : 'กดปุ่มแชร์ ⎋ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"' : 'เปิดสั่งได้จากหน้าจอมือถือเลย'}</div>
+    ${installEvt ? '<button onclick="doInstall()">ติดตั้ง</button>' : Bell.ready() ? `<button onclick="Bell.pop('add')">ดูวิธี</button>` : ''}<button class="x" aria-label="ปิด" onclick="save(\'greek_noinstall\',1);render()">×</button></div>`;
 }
 function doInstall(){ if (installEvt){ installEvt.prompt(); installEvt = null; render(); } }
 
@@ -1145,7 +1148,7 @@ function renderHistory(note){
           <button class="mini" onclick="reorder(${k})" ${C.open ? '' : 'disabled title="ร้านปิดรับอยู่"'}>สั่งซ้ำ</button></span></div>
       </div>`; }).join('')}
     ${hs.length ? '' : '<div class="box" style="text-align:center;color:var(--muted)">ยังไม่มีออเดอร์</div>'}
-    <div class="sub" style="font-size:12px;text-align:center;margin-top:14px">เก็บไว้ในมือถือเครื่องนี้ · 30 ออเดอร์ล่าสุด</div>`;
+    <div class="sub" style="font-size:12px;text-align:center;margin-top:14px">เก็บไว้ในมือถือเครื่องนี้ · 30 ออเดอร์ล่าสุด<br>${Bell.giveLink()}</div>`;
 }
 // two taps to cancel, so a stray tap never cancels an order
 function askCancel(btn, k, partId){
@@ -1559,7 +1562,7 @@ const cached = !IS_GAS && API_URL ? load('greek_cfg') : null;
 if (cached) boot(JSON.parse(JSON.stringify(cached)), true);   // ready behind the loading screen (and as a fallback)
 Gate.start(cached); Night.check();
 function loadFresh(){
-  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); backFromLink(); })
+  call('getConfig').then(cfg => { if (!IS_GAS) save('greek_cfg', cfg); cfgAt = Date.now(); boot(cfg); quietSync(); recoverCheckout(); Gate.done(); backFromLink(); Bell.start(); })
     .catch(e => { if (cached) boot(cached); Gate.fail(e.message || String(e), loadFresh, !!cached); });
 }
 loadFresh();
@@ -1598,7 +1601,7 @@ function livePing(force){
   liveLast = key;
   try { fetch(API_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(Object.assign({ action: 'ping', device: deviceId(), n: (info.name || '').trim(),
-      p: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : '' }, st)) }).catch(() => {}); } catch(e){}
+      p: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : '', a: standalone() ? 1 : 0 }, st)) }).catch(() => {}); } catch(e){}
 }
 function liveSoon(){ clearTimeout(liveSoonT); liveSoonT = setTimeout(() => livePing(false), 400); }
 setInterval(() => livePing(true), 30000);

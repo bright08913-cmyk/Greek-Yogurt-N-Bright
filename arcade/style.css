@@ -105,6 +105,21 @@
   .install{border-image:var(--f-panel);background:var(--b-panel) padding-box;display:flex;align-items:center;gap:10px;padding:2px 4px 6px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
   .install b{color:var(--ink);display:block;font-size:15px}
   .install button{border:6px solid transparent;border-image:var(--f-softS);background:var(--b-softS) padding-box;padding:3px 8px 5px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .bell-b{gap:9px;min-height:50px;margin-top:10px;font-size:16px}
+  .bell-b > span:last-child{font-family:var(--th);font-size:16px;font-weight:700;line-height:1.4}
+  .closed .bell-b{margin:8px 0 0}
+  .bell-on{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:6px;font-size:13.5px;color:var(--ink)}
+  .bell-on .link,.bell-lost{margin:0}
+  .bell-lost{display:block;width:100%;text-align:center}
+  .bell-steps{list-style:none;margin:2px 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45}
+  .bell-steps li{display:flex;gap:9px;align-items:flex-start}
+  .bell-steps i{flex:none;width:24px;height:24px;background:var(--ink);color:#FFE032;font:400 19px/24px var(--num);text-align:center}
+  .bell-steps svg{vertical-align:-3px;margin:0 2px}
+  .bell-note{border-image:var(--f-field);background:var(--b-field) padding-box;border-width:6px;border-style:solid;padding:6px 8px 8px;text-align:center;font-size:13px;line-height:1.5;color:var(--muted)}
+  .bell-note b{color:var(--ink)}
+  .bell-note .mini{display:block;margin:6px auto 0}
+  .bell-code{font-family:var(--num);font-size:30px;line-height:1.1;letter-spacing:1px;color:var(--pink-dark);margin:5px 0 3px;min-height:33px;user-select:all;-webkit-user-select:all}
+  .bell-in{font-family:var(--num)!important;font-size:28px!important;letter-spacing:1px;text-align:center;text-transform:uppercase}
   .install .x,.pk-x{border:0;border-image:none;background:none;color:var(--muted);width:40px;height:40px;padding:0;font-size:22px;line-height:1;cursor:pointer}
 
   /* ---------- menu cards: pick your player ---------- */

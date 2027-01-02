@@ -63,7 +63,7 @@ function doPost(e) {
         throw err;
       }
     }
-    if (body.action === 'config') return json_({ ok: true, data: getConfig() });
+    if (body.action === 'config') return json_({ ok: true, data: Object.assign(getConfig(), { bell: bellPub_() }) });
     if (body.action === 'ping') return json_({ ok: true, data: livePing_(body) });
     if (body.action === 'live') return json_({ ok: true, data: liveList_(body) });
     if (body.action === 'livelog') return json_({ ok: true, data: liveLog_(body) });
@@ -71,6 +71,9 @@ function doPost(e) {
     if (body.action === 'livelock') return json_({ ok: true, data: liveLock_(body) });
     if (body.action === 'history') return json_({ ok: true, data: myOrders(body) });
     if (body.action === 'cancel') return json_({ ok: true, data: cancelOrder(body) });
+    if (body.action === 'bell') return json_({ ok: true, data: bellSet_(body) });
+    if (body.action === 'moveout') return json_({ ok: true, data: moveOut_(body) });
+    if (body.action === 'movein') return json_({ ok: true, data: moveIn_(body) });
     if (body.action === 'vote') return json_({ ok: true, data: pollVote_(body) });
     if (body.action === 'poll') return json_({ ok: true, data: pollState_(body) });
     throw new Error('unknown action');
@@ -106,6 +109,9 @@ function onOpen() {
     .addItem('❓ แถบ NEW MENU (Coming soon): เปิด / ปิด', 'toggleHidden')
     .addItem('🔁 ตรวจสลิปที่ "รอร้านตรวจ" อีกครั้งตอนนี้', 'recheckSlipsNow')
     .addSeparator()
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('📣 แจ้งเตือนลูกค้า')
+      .addItem('📣 ส่ง: ร้านเปิดแล้ว', 'bellOpen')
+      .addItem('🔔 ลองส่งเฉพาะเครื่องที่ติ๊ก "ทดสอบ"', 'bellTry'))
     .addSubMenu(SpreadsheetApp.getUi().createMenu('🗳️ โหวตผลไม้')
       .addItem('▶️ เปิดโหวตรอบใหม่', 'pollOpen')
       .addItem('🏆 จบโหวตตอนนี้เลย (ใส่แท็บ Fruits + เปิดขาย)', 'pollClose')
@@ -575,7 +581,7 @@ function livePing_(b) {
   const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001F<>]/g, '').trim().slice(0, n);
   const rec = { id: id.slice(-12), n: clean(b.n, 30), s: LIVE_SCREENS.indexOf(b.s) >= 0 ? b.s : 'home', d: clean(b.d, 30),
     c: Math.max(0, Math.min(99, parseInt(b.c, 10) || 0)), t: Math.max(0, Math.min(99999, parseInt(b.t, 10) || 0)), at: Date.now(),
-    p: ['iOS', 'Android'].indexOf(b.p) >= 0 ? b.p : '' };
+    p: ['iOS', 'Android'].indexOf(b.p) >= 0 ? b.p : '', a: b.a ? 1 : 0 };
   const cache = CacheService.getScriptCache();
   cache.put('LV_' + id, JSON.stringify(rec), 150);
   try { liveSession_(id, rec); liveSweep_(false); } catch (e) { console.error('live log: ' + e); }
@@ -618,7 +624,7 @@ function liveList_(b) {
     if (now - r.at > 150000) return; keep.push(i);
     // the visit it belongs to: since when here, since when on this screen, what was ordered
     const s = JSON.parse(trip['LS_' + i] || 'null') || {}, step = (s.steps || []).slice(-1)[0];
-    list.push({ id: r.id, name: r.n || s.n || '', screen: r.s, detail: r.d, cups: r.c, total: r.t, t: r.at, p: r.p, start: s.start || r.at, since: step ? step[0] : r.at, orders: s.orders || [] }); });
+    list.push({ id: r.id, name: r.n || s.n || '', screen: r.s, detail: r.d, cups: r.c, total: r.t, t: r.at, p: r.p, a: r.a || 0, start: s.start || r.at, since: step ? step[0] : r.at, orders: s.orders || [] }); });
   if (keep.length !== idx.length) cache.put('LV_IDX', JSON.stringify(keep), 21600);
   return key ? { now, list, key } : { now, list };
 }
@@ -644,7 +650,7 @@ function liveOrders_(b) {
     if (/^(ทำแล้ว|ส่งแล้ว)$/.test(p.status)) d.made = (d.made || 0) + q;
     const link = String(at_(r, COL.LINK) || ''); if ((p.pay === 'ส่งสลิปแล้ว' || (/^(⏳|👀|❌)/.test(link) && p.pay !== 'จ่ายแล้ว')) && !slips.some(x => x.id === base)) slips.push({ id: base, name, why: link.slice(0, 60) });
   });
-  const s = settings_(); return { now: Date.now(), today: now, all, last, slips, shop: PropertiesService.getScriptProperties().getProperty('POLL_STATE') === 'open' ? 'vote' : isOn_(s.order_open) ? 'open' : 'closed', days: Object.keys(days).map(k => days[k]).sort((x, y) => x.key - y.key).map(d => Object.assign(d, { menus: list(d.menus), fruits: list(d.fruits), extras: list(d.extras), people: Object.keys(d.people).map(k => d.people[k]) })) };
+  const s = settings_(); return { now: Date.now(), today: now, all, last, slips, bells: bellRows_(bellSheet_()).length, shop: PropertiesService.getScriptProperties().getProperty('POLL_STATE') === 'open' ? 'vote' : isOn_(s.order_open) ? 'open' : 'closed', days: Object.keys(days).map(k => days[k]).sort((x, y) => x.key - y.key).map(d => Object.assign(d, { menus: list(d.menus), fruits: list(d.fruits), extras: list(d.extras), people: Object.keys(d.people).map(k => d.people[k]) })) };
 }
 function pinHash_(pin, salt) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
@@ -1765,6 +1771,114 @@ function pollHide() {
 }
 
 
+/* ---------------- 🔔 แจ้งเตือนลูกค้าว่าร้านเปิด (push) ----------------
+ * ลูกค้ากด "เตือนฉัน" ในแอป → 1 เครื่อง 1 แถวในแท็บ "แจ้งเตือน" · ร้านกดส่งเองจากเมนู 🥣 Greek Shop → 📣 แจ้งเตือนลูกค้า
+ * ส่งตรงถึง Google / Apple / Mozilla ตามมาตรฐาน Web Push (เข้ารหัสทั้งหมดในไฟล์นี้) ไม่ต้องสมัครบริการอื่น ไม่มีค่าใช้จ่าย
+ * iPhone รับได้เฉพาะแอปที่เพิ่มลงหน้าจอโฮมแล้ว (iOS 16.4 ขึ้นไป) */
+const BELL_SH = 'แจ้งเตือน', BELL_HEAD = ['เปิดเมื่อ', 'ชื่อ', 'เครื่อง', 'ระบบ', 'ทดสอบ', 'ส่งล่าสุด', 'ที่อยู่ส่ง (ห้ามแก้)', 'กุญแจ (ห้ามแก้)'], BELL_MAX = 2000;
+const BELL_HOSTS = /^https:\/\/(fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[\x21-\x7e]{10,900}$/;
+const SITE_URL = 'https://bright08913-cmyk.github.io/Greek-Yogurt-N-Bright/';
+// bytes: 0–255 in here, −128…127 for Google's services
+const u8_ = a => Array.from(a, x => x & 255), s8_ = a => Array.from(a, x => x > 127 ? x - 256 : x);
+const b64u_ = a => Utilities.base64EncodeWebSafe(s8_(a)).replace(/=+$/, ''), unb64u_ = s => { s = String(s).replace(/=+$/, ''); return u8_(Utilities.base64DecodeWebSafe(s + '==='.slice(0, (4 - s.length % 4) % 4))); };
+const utf8_ = s => u8_(Utilities.newBlob(String(s)).getBytes()), sha_ = a => u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8_(a))), hmac_ = (key, a) => u8_(Utilities.computeHmacSha256Signature(s8_(a), s8_(key)));
+const rand_ = () => sha_(utf8_([1, 2, 3, 4].map(() => Utilities.getUuid()).join()));      // 32 bytes
+const hexOf_ = a => a.map(x => ('0' + x.toString(16)).slice(-2)).join('');
+// the curve P-256, for the shop's signature and for the secret shared with each phone
+function p256_() {
+  const B = BigInt, h = x => B('0x' + x), O = B(0), I = B(1), p = h('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n = h('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'), b = h('5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b');
+  const G = [h('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), h('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')], m = (x, q) => { const r = x % q; return r < O ? r + q : r; };
+  const inv = (x, q) => { let a = m(x, q), c = q, u = I, v = O; while (a > I) { const k = c / a; [a, c] = [c - k * a, a]; [u, v] = [v - k * u, u]; } return m(u, q); };
+  const dbl = P => { const [X, Y, Z] = P; if (Z === O) return P; const d = m(Z * Z, p), g = m(Y * Y, p), e = m(X * g, p), a = m(B(3) * (X - d) * (X + d), p), X3 = m(a * a - B(8) * e, p); return [X3, m(a * (B(4) * e - X3) - B(8) * g * g, p), m((Y + Z) * (Y + Z) - g - d, p)]; };
+  const add = (P, Q) => { if (P[2] === O) return Q; if (Q[2] === O) return P; const z1 = m(P[2] * P[2], p), z2 = m(Q[2] * Q[2], p), u1 = m(P[0] * z2, p), s1 = m(P[1] * z2 * Q[2], p), H = m(Q[0] * z1 - u1, p), R = m(Q[1] * z1 * P[2] - s1, p);
+    if (H === O) return R === O ? dbl(P) : [I, I, O]; const H2 = m(H * H, p), H3 = m(H * H2, p), v = m(u1 * H2, p), X = m(R * R - H3 - B(2) * v, p); return [X, m(R * (v - X) - s1 * H3, p), m(H * P[2] * Q[2], p)]; };
+  const mul = (k, Q) => { let R = [I, I, O]; const P = [Q[0], Q[1], I]; for (const bit of k.toString(2)) { R = dbl(R); if (bit === '1') R = add(R, P); } const z = inv(R[2], p), zz = m(z * z, p); return [m(R[0] * zz, p), m(R[1] * zz * z, p)]; };
+  const num = a => h(hexOf_(a)), bytes = x => { const s = x.toString(16).padStart(64, '0'), o = []; for (let i = 0; i < 64; i += 2) o.push(parseInt(s.slice(i, i + 2), 16)); return o; };
+  const secret = () => { let k; do k = num(rand_()); while (k === O || k >= n); return k; }, pub = d => { const Q = mul(d, G); return [4].concat(bytes(Q[0]), bytes(Q[1])); };
+  const point = a => { if (a.length !== 65 || a[0] !== 4) throw new Error('bad key'); const x = num(a.slice(1, 33)), y = num(a.slice(33)); if (x >= p || y >= p || m(y * y - x * x * x + B(3) * x - b, p) !== O) throw new Error('bad key'); return [x, y]; };
+  const sign = (d, msg) => { const z = num(sha_(msg)); for (;;) { const k = secret(), r = m(mul(k, G)[0], n), s = m(inv(k, n) * (z + r * d), n); if (r !== O && s !== O) return bytes(r).concat(bytes(s)); } };
+  return { num, bytes, secret, pub, sign, shared: (d, a) => bytes(mul(d, point(a))[0]), check: a => { point(a); return true; } };
+}
+// AES-128-GCM → the sealed bytes with their 16-byte tag
+function aesGcm_(key, iv, data) {
+  const S = [1], X = x => (x << 1) ^ (x & 128 ? 283 : 0); { const L = [], A = []; let x = 1; for (let i = 0; i < 255; i++) { A[i] = x; L[x] = i; x ^= X(x); } for (let i = 0; i < 256; i++) { const q = i ? A[(255 - L[i]) % 255] : 0; let r = q; for (let j = 1; j < 5; j++) r ^= (q << j | q >> 8 - j) & 255; S[i] = r ^ 99; } }
+  const W = []; for (let i = 0; i < 4; i++) W.push(key.slice(i * 4, i * 4 + 4)); for (let i = 4, c = 1; i < 44; i++) { let t = W[i - 1].slice(); if (i % 4 === 0) { t = [S[t[1]] ^ c, S[t[2]], S[t[3]], S[t[0]]]; c = X(c); } W.push(t.map((v, j) => v ^ W[i - 4][j])); }
+  const K = []; for (let i = 0; i < 11; i++) K.push([].concat(W[i * 4], W[i * 4 + 1], W[i * 4 + 2], W[i * 4 + 3]));
+  const block = a => { let s = a.map((v, i) => v ^ K[0][i]); for (let r = 1; r < 11; r++) { s = s.map((v, i) => S[s[(i + 4 * (i % 4)) % 16]]); if (r < 10) { const o = []; for (let c = 0; c < 16; c += 4) { const q = s.slice(c, c + 4), t = q[0] ^ q[1] ^ q[2] ^ q[3]; for (let i = 0; i < 4; i++) o.push(q[i] ^ t ^ X(q[i] ^ q[(i + 1) % 4])); } s = o; } s = s.map((v, i) => v ^ K[r][i]); } return s; };
+  const B = BigInt, n = a => B('0x' + hexOf_(a)), H = n(block(new Array(16).fill(0))), R = B('0xe1000000000000000000000000000000'), times = y => { let z = B(0), v = H; for (const bit of y.toString(2).padStart(128, '0')) { if (bit === '1') z ^= v; v = v & B(1) ? (v >> B(1)) ^ R : v >> B(1); } return z; };
+  const ctr = i => iv.concat([i >> 24 & 255, i >> 16 & 255, i >> 8 & 255, i & 255]), out = []; for (let i = 0; i < data.length; i += 16) { const k = block(ctr(2 + i / 16)); data.slice(i, i + 16).forEach((v, j) => out.push(v ^ k[j])); }
+  let y = B(0); for (let i = 0; i < out.length; i += 16) { const c = out.slice(i, i + 16); while (c.length < 16) c.push(0); y = times(y ^ n(c)); } y = times(y ^ B(out.length * 8)) ^ n(block(ctr(1)));
+  const s = y.toString(16).padStart(32, '0'); for (let i = 0; i < 32; i += 2) out.push(parseInt(s.slice(i, i + 2), 16)); return out;
+}
+// one message for one phone (RFC 8291); "me" is a fresh pair of keys, the same for the whole round of sending
+function bellSeal_(E, me, phone, auth, text, salt) {
+  salt = salt || rand_().slice(0, 16); const ikm = hmac_(hmac_(auth, E.shared(me.d, phone)), utf8_('WebPush: info').concat([0], phone, me.pub, [1])), prk = hmac_(salt, ikm), part = (name, k) => hmac_(prk, utf8_('Content-Encoding: ' + name).concat([0, 1])).slice(0, k);
+  return salt.concat([0, 0, 16, 0, 65], me.pub, aesGcm_(part('aes128gcm', 16), part('nonce', 12), utf8_(text).concat([2])));
+}
+// the shop's own pair of keys: made once, by itself; only the public half ever leaves
+function bellKey_() {
+  const props = PropertiesService.getScriptProperties(), had = props.getProperty('BELL_KEY'); if (had) return JSON.parse(had);
+  const lock = LockService.getScriptLock(); lock.waitLock(8000);
+  try { const again = props.getProperty('BELL_KEY'); if (again) return JSON.parse(again); const E = p256_(), d = E.secret(), k = { d: hexOf_(E.bytes(d)), pub: b64u_(E.pub(d)) }; props.setProperty('BELL_KEY', JSON.stringify(k)); return k; } finally { unlock_(lock); }
+}
+function bellPub_() { try { const c = CacheService.getScriptCache(), had = c.get('BELL_PUB'); if (had) return had; const k = bellKey_().pub; c.put('BELL_PUB', k, 21600); return k; } catch (e) { console.error('bell: ' + e); return ''; } }
+function bellSheet_(make) {
+  const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(BELL_SH); if (sh || !make) return sh;
+  sh = ss.insertSheet(BELL_SH); sh.getRange(1, 1, 1, BELL_HEAD.length).setValues([BELL_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1); return sh;
+}
+const bellRows_ = sh => { const n = sh ? sh.getLastRow() - 1 : 0; return n > 0 ? sh.getRange(2, 1, n, BELL_HEAD.length).getValues().map((r, i) => ({ row: i + 2, name: String(r[1]), dev: String(r[2]), test: r[4] === true, url: String(r[6]), keys: String(r[7]) })).filter(r => r.url) : []; };
+// from the app: "remind me" (on) / "stop" (off)
+function bellSet_(b) {
+  const dev = String(b.device || ''), sub = b.sub || {}, url = String(sub.endpoint || ''), k = sub.keys || {}; if (!/^[A-Za-z0-9-]{8,64}$/.test(dev) || !url) throw new Error('เปิดแจ้งเตือนไม่ได้ ลองใหม่อีกครั้งนะ');
+  if (b.on) { let ok = false; try { ok = BELL_HOSTS.test(url) && p256_().check(unb64u_(k.p256dh)) && unb64u_(k.auth).length === 16; } catch (e) {} if (!ok) throw new Error('มือถือเครื่องนี้ยังรับแจ้งเตือนไม่ได้'); }
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const sh = bellSheet_(!!b.on); if (!sh) return { on: false }; const rows = bellRows_(sh), mine = rows.filter(r => b.on ? r.dev === dev || r.url === url : r.url === url), name = safeText_(String(b.name || '').replace(/[\u0000-\u001F<>]/g, '').trim().slice(0, 30));
+    if (b.on) { if (!mine.length && rows.length >= BELL_MAX) throw new Error('ตอนนี้รับแจ้งเตือนเพิ่มไม่ได้ ทักร้านได้เลยนะ');
+      const at = mine.length ? mine[0].row : sh.getLastRow() + 1, sys = (['iOS', 'Android'].indexOf(b.p) >= 0 ? b.p : 'อื่นๆ') + (b.a ? ' · แอป' : ''), keys = k.p256dh + ' ' + k.auth;
+      sh.getRange(at, 1, 1, 4).setValues([[new Date(), name || (mine.length ? mine[0].name : ''), dev, sys]]); sh.getRange(at, 7, 1, 2).setValues([[url, keys]]); if (!mine.length) sh.getRange(at, 5).insertCheckboxes(); mine.slice(1).reverse().forEach(r => sh.deleteRow(r.row)); }
+    else mine.reverse().forEach(r => sh.deleteRow(r.row));
+    SpreadsheetApp.flush(); return { on: !!b.on };
+  } finally { unlock_(lock); }
+}
+// send to these phones → { ok, gone, bad }; phones that said stop (or lost the app) are taken off the list
+function bellSend_(rows, msg) {
+  const key = bellKey_(), E = p256_(), d = E.num(u8_(key.d.match(/../g).map(x => parseInt(x, 16)))), e = E.secret(), me = { d: e, pub: E.pub(e) }, text = JSON.stringify(msg), pass = {}, out = { ok: [], gone: [], bad: [], why: '' };
+  const ticket = url => { const aud = url.split('/').slice(0, 3).join('/'); if (!pass[aud]) { const j = [{ typ: 'JWT', alg: 'ES256' }, { aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITE_URL }].map(x => b64u_(utf8_(JSON.stringify(x)))).join('.'); pass[aud] = 'vapid t=' + j + '.' + b64u_(E.sign(d, utf8_(j))) + ', k=' + key.pub; } return pass[aud]; };
+  const jobs = []; rows.forEach(r => { try { if (!BELL_HOSTS.test(r.url)) throw new Error('bad address'); const [p, a] = r.keys.split(' '); jobs.push([r, { url: r.url, method: 'post', muteHttpExceptions: true, contentType: 'application/octet-stream', payload: s8_(bellSeal_(E, me, unb64u_(p), unb64u_(a), text)), headers: { Authorization: ticket(r.url), 'Content-Encoding': 'aes128gcm', TTL: '43200', Urgency: 'high', Topic: 'shop-open' } }]); } catch (err) { out.bad.push(r); out.why = out.why || String(err.message || err).replace(/https:\S+/g, u => u.split("/")[2]); } });
+  for (let i = 0; i < jobs.length; i += 50) { const part = jobs.slice(i, i + 50), one = (j, res) => { const c = res.getResponseCode(); if (c >= 200 && c < 300) out.ok.push(j[0]); else if (c === 404 || c === 410) out.gone.push(j[0]); else { out.bad.push(j[0]); out.why = out.why || c + ' ' + String(res.getContentText()).slice(0, 120); } };
+    let all = null; try { all = UrlFetchApp.fetchAll(part.map(j => j[1])); } catch (err) { console.error('bell: ' + err); }
+    if (all) all.forEach((res, k) => one(part[k], res)); else part.forEach(j => { try { one(j, UrlFetchApp.fetch(j[1].url, j[1])); } catch (err) { out.bad.push(j[0]); out.why = out.why || String(err.message || err).replace(/https:\S+/g, u => u.split("/")[2]); } }); }      // one bad address makes the whole round fail: then one by one
+  if (out.ok.length || out.gone.length) { const lock = LockService.getScriptLock(); lock.waitLock(15000); try { const sh = bellSheet_(), now = new Date(), ok = {}, gone = {}; out.ok.forEach(r => { ok[r.url] = 1; }); out.gone.forEach(r => { gone[r.url] = 1; }); bellRows_(sh).reverse().forEach(r => { if (gone[r.url]) sh.deleteRow(r.row); else if (ok[r.url]) sh.getRange(r.row, 6).setValue(now); }); SpreadsheetApp.flush(); } finally { unlock_(lock); } }
+  return out;
+}
+// what it says: which days, which fruits
+function bellText_(cfg) {
+  const cut = cfg.sameDayCutoff ? cutoffMin_(cfg.sameDayCutoff) : null, D = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], days = cfg.rounds.filter(r => !isPastDay_(r, cut)), nice = r => { const d = dayDate_(r); return d ? D[d.getDay()] + ' ' + r : r; }, fruits = cfg.fruits.filter(f => f.available).map(f => f.name);
+  return [days.length ? 'รับ ' + (days.length > 2 ? nice(days[0]) + ' – ' + nice(days[days.length - 1]) : days.map(nice).join(', ')) : '', fruits.slice(0, 5).join(' ')].filter(Boolean).join(' · ') + (days.length || fruits.length ? ' ' : '') + 'กดสั่งได้เลย';
+}
+function bellOpen() { bellAsk_(false); }
+function bellTry() { bellAsk_(true); }
+function bellAsk_(test) {
+  const ui = SpreadsheetApp.getUi(), T = '📣 แจ้งเตือนลูกค้า', props = PropertiesService.getScriptProperties(), cfg = getConfig(), all = bellRows_(bellSheet_()), rows = test ? all.filter(r => r.test) : all;
+  if (!all.length) return ui.alert(T, 'ยังไม่มีใครเปิดแจ้งเตือนในแอปเลย', ui.ButtonSet.OK);
+  if (test && !rows.length) return ui.alert(T, 'ไปที่แท็บ "' + BELL_SH + '" ติ๊กช่อง "ทดสอบ" ที่แถวเครื่องของร้านก่อน แล้วกดเมนูนี้อีกครั้ง', ui.ButtonSet.OK);
+  if (!test && !cfg.open) return ui.alert(T, 'ตอนนี้ร้านยังปิดรับอยู่ เปิดร้านก่อน (ติ๊ก order_open ในแท็บ Settings และเช็ควันรับในแท็บ Rounds) แล้วค่อยส่งนะ', ui.ButtonSet.OK);
+  const last = Number(props.getProperty('BELL_LAST')) || 0, soon = !test && Date.now() - last < 12 * 36e5 ? '⚠️ เพิ่งส่งไปเมื่อ ' + Utilities.formatDate(new Date(last), 'Asia/Bangkok', 'HH:mm') + ' น. ถ้าส่งอีก ลูกค้าจะได้รับซ้ำ\n\n' : '', def = bellText_(cfg);
+  const r = ui.prompt(T, soon + 'จะส่งถึง ' + rows.length + ' เครื่อง' + (test ? ' (เฉพาะที่ติ๊กทดสอบ)' : '') + '\n\n' + cfg.shopName + ' เปิดแล้ว!\n' + def + '\n\nกด OK เพื่อส่งแบบนี้ หรือพิมพ์บรรทัดที่สองใหม่ในช่องข้างล่าง', ui.ButtonSet.OK_CANCEL); if (r.getSelectedButton() !== ui.Button.OK) return;
+  const body = String(r.getResponseText() || '').trim().slice(0, 160) || def, out = bellSend_(rows, { title: cfg.shopName + ' เปิดแล้ว!', body }); if (!test && out.ok.length) props.setProperty('BELL_LAST', String(Date.now()));
+  ui.alert(T, 'ส่งแล้ว ' + out.ok.length + ' เครื่อง' + (out.gone.length ? '\nเลิกรับหรือลบแอปไปแล้ว ' + out.gone.length + ' เครื่อง (เอาออกจากรายชื่อให้แล้ว)' : '') + (out.bad.length ? '\nส่งไม่สำเร็จ ' + out.bad.length + ' เครื่อง (' + out.why + ')' : ''), ui.ButtonSet.OK);
+}
+/* ย้ายออเดอร์ + แต้มไปอีกที่ในมือถือ: แอปบนหน้าจอโฮมของ iPhone, Safari และ LINE เก็บข้อมูลแยกกันหมด
+ * เครื่องเดิมฝากไว้ที่ร้านแล้วได้รหัส 8 ตัว (ใช้ได้ครั้งเดียว ใน 6 ชม.) ไม่ลงชีต */
+function moveOut_(b) {
+  const t = JSON.stringify(b.data || null), cache = CacheService.getScriptCache(), n = Number(cache.get('MV_N')) || 0; if (!b.data || typeof b.data !== 'object' || Utilities.newBlob(t).getBytes().length > 95000) throw new Error('ย้ายข้อมูลไม่ได้ ทักร้านได้เลยนะ'); if (n >= 120) throw new Error('ตอนนี้มีคนย้ายเยอะ ลองใหม่อีกสักพักนะ');
+  cache.put('MV_N', String(n + 1), 1800); const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', code = rand_().slice(0, 8).map(x => A[x & 31]).join(''); cache.put('MV_' + code, t, 21600); return { code };
+}
+function moveIn_(b) {
+  const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), cache = CacheService.getScriptCache(), v = code.length === 8 ? cache.get('MV_' + code) : null; if (!v) throw new Error('รหัสนี้ใช้ไม่ได้แล้ว เปิดแอปที่เดิมแล้วขอรหัสใหม่นะ'); cache.remove('MV_' + code); return { data: JSON.parse(v) };
+}
+
 /* ---------------- Live Log: one row per visit in the "Live Log" tab ----------------
  * a visit = the app open with no gap longer than 3 minutes · when it ends, the row says what the person did last
  * (ordered / left with a cart / looked at a menu …) and the path they took, with times */
@@ -1783,7 +1897,7 @@ function liveSession_(dev, rec) {
   if ((rec.s === 'pay' || rec.s === 'done') && ss.s === 'cart' && /^G\d+$/.test(rec.d) && ss.orders.indexOf(rec.d) < 0) { ss.orders = ss.orders.concat(rec.d).slice(-10); ss.ot = (ss.ot || 0) + rec.t; }
   if (rec.s !== ss.s || rec.d !== ss.d) { ss.steps.push([now, rec.s, rec.d]); ss.steps = ss.steps.slice(-25); liveIndex_(cache, dev); }      // on every page again: two phones arriving in the same moment can push each other off the list
   const onOrderScreen = rec.s === 'done' || rec.s === 'pay';            // those screens report the order's cups, not a cart
-  ss.last = now; ss.s = rec.s; ss.d = rec.d; ss.c = onOrderScreen ? 0 : rec.c; ss.t = onOrderScreen ? 0 : rec.t; if (rec.n) ss.n = rec.n; if (rec.p) ss.p = rec.p;
+  ss.last = now; ss.s = rec.s; ss.d = rec.d; ss.c = onOrderScreen ? 0 : rec.c; ss.t = onOrderScreen ? 0 : rec.t; if (rec.n) ss.n = rec.n; if (rec.p) ss.p = rec.p; if (rec.a) ss.a = 1;
   cache.put(key, JSON.stringify(ss), 21600);
 }
 // called from submitOrder: the order is the most important thing a visit can end with
@@ -1851,7 +1965,7 @@ function liveWrite_(list) {
   }
   const rows = list.sort((a, b) => a.start - b.start).map(ss => {
     return [new Date(ss.start), new Date(ss.last), Math.max(1, Math.round((ss.last - ss.start) / 60000)), safeText_(ss.n || '(ไม่ได้ใส่ชื่อ)'),
-      '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), liveFinal_(ss), liveCart_(ss), safeText_(livePath_(ss)), safeText_(ss.orders.join(', '))];
+      '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : '') + (ss.a ? ' · แอป' : ''), liveFinal_(ss), liveCart_(ss), safeText_(livePath_(ss)), safeText_(ss.orders.join(', '))];
   });
   const r0 = sh.getLastRow() + 1;
   sh.getRange(r0, 1, rows.length, LOG_HEAD.length).setValues(rows);
@@ -1871,6 +1985,6 @@ function liveLog_(b) {
   const cache = CacheService.getScriptCache(), idx = JSON.parse(cache.get('LS_IDX') || '[]');
   const got = idx.length ? cache.getAll(idx.map(d => 'LS_' + d)) : {}, open = [];
   idx.forEach(d => { const v = got['LS_' + d]; if (!v) return; const ss = JSON.parse(v);
-    open.push({ start: ss.start, last: ss.last, name: ss.n || '(ไม่ได้ใส่ชื่อ)', dev: '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), final: liveNow_(ss), live: true, mins: Math.max(1, Math.round((ss.last - ss.start) / 60000)), cart: liveCart_(ss), path: livePath_(ss), orders: ss.orders.join(', ') }); });
+    open.push({ start: ss.start, last: ss.last, name: ss.n || '(ไม่ได้ใส่ชื่อ)', dev: '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : '') + (ss.a ? ' · แอป' : ''), final: liveNow_(ss), live: true, mins: Math.max(1, Math.round((ss.last - ss.start) / 60000)), cart: liveCart_(ss), path: livePath_(ss), orders: ss.orders.join(', ') }); });
   return { now: Date.now(), open, list: out };
 }
