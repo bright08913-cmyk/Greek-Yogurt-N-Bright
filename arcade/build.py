@@ -42,7 +42,19 @@ def build_uat():
     (uat / 'index.html').write_text(page.replace('/*TITLE*/', f'UAT · {SHOP}').replace('/*HEAD*/', head + tags(SITE + 'uat/arcade/', f'{SHOP} (UAT)', pics)))
     (uat / 'xmas' / 'index.html').write_text(page.replace('/*TITLE*/', f'UAT Christmas · {SHOP}').replace('/*HEAD*/', head + '<meta name="theme-color" content="#4CCBFF">\n<script>window.FORCE_THEME = "xmas";</script>').replace("'jsqr.min.js'", "'../jsqr.min.js'"))
     (uat / 'manifest.webmanifest').write_text(manifest(f'{SHOP} (UAT)', pics))
+    demo = root / 'docs' / 'uat' / 'live'; demo.mkdir(exist_ok=True); (demo / 'index.html').write_text(live_page('', f'UAT · {SHOP} · Live'))      # pretend customers, no shop behind it
     print('built', *[f'{p.relative_to(root)} {p.stat().st_size//1024}KB' for p in (uat / 'index.html', uat / 'xmas' / 'index.html')])
+
+# the shop's own Live page (live/): same frames and letters as the app; the fruit pictures need the app's fruit list
+def live_page(api, title):
+    app = (here / 'app.js').read_text(); part = lambda a, b: app[app.index(a):app.index(b, app.index(a))]
+    fruits = part('const MAIN = {', 'const mainOf') + part('const mainOf', '\n') + '\n' + part('const FRUIT_KINDS', 'const xBowl')
+    page = (here / 'live' / 'page.html').read_text().replace('/*@FRUITS*/', fruits)
+    page = re.sub(r'/\*@([\w./]+\.\w+)\*/', lambda m: (here / m.group(1)).read_text(), page).replace('/*TITLE*/', title)
+    page = page.replace('/*@DEMO*/', 'const Demo = null;' if api else (here / 'live' / 'demo.js').read_text())
+    pic = '../' if api else '../arcade/'; icons = f'<link rel="icon" type="image/png" href="{pic}icon-192.png">\n<link rel="apple-touch-icon" href="{pic}apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Live">\n'
+    page = page.replace('/*HEAD*/', icons + f'<script>window.GREEK_API = {json.dumps(api)};</script>' if api else icons)
+    assert '/*@' not in page; return page
 
 def build_live():
     api = (root / 'api_url.txt').read_text().strip(); out = root / 'dist' / 'live'
@@ -62,6 +74,7 @@ def build_live():
     (out / 'index.html').write_text(page); (out / 'version.txt').write_text(ver); (out / 'manifest.webmanifest').write_text(manifest(SHOP, pics))
     for p in PICS: shutil.copy(uat / p, out / p)
     for p in ('sw.js', 'jsqr.min.js'): shutil.copy(root / 'docs' / p, out / p)
+    (root / 'dist' / 'livepage').mkdir(exist_ok=True); (root / 'dist' / 'livepage' / 'index.html').write_text(live_page(api, f'{SHOP} · Live'))
     print('built (not published)', out.relative_to(root), ver, f'{len(page)//1024}KB')
 
 if __name__ == '__main__': build_live() if sys.argv[1:] == ['live'] else build_uat()
