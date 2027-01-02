@@ -583,22 +583,33 @@ function livePing_(b) {
   if (idx.indexOf(id) < 0) { idx.push(id); cache.put('LV_IDX', JSON.stringify(idx.slice(-300)), 21600); }
   return {};
 }
-/* the PIN, or the key a phone got when it asked to be remembered (30 days; changing the PIN or "ล็อก" ends it).
-   Wrong PINs lock the phone that typed them; only very many from everywhere lock the door for all — and never for a remembered phone. → a new key, if asked for */
-const LIVE_KEEP = 30 * 864e5;
-const liveKeys_ = props => { const all = JSON.parse(props.getProperty('LIVE_KEYS') || '{}'), now = Date.now(); return Object.keys(all).filter(h => all[h] > now).sort((a, b) => all[b] - all[a]).slice(0, 10).reduce((o, h) => { o[h] = all[h]; return o; }, {}); };
-function livePinCheck_(b) {
-  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), saved = props.getProperty('LIVE_PIN');
-  if (!saved) throw new Error('PIN: ยังไม่ได้ตั้ง PIN — เปิดชีต เมนู 🥣 Greek Shop → 🔑 ตั้ง PIN หน้า Live');
-  const key = String(b.key || ''); if (key && liveKeys_(props)[pinHash_(key)]) return null;
-  if (key && !b.pin) throw new Error('PIN: ครบเวลาที่จำเครื่องไว้แล้ว ใส่ PIN อีกครั้งนะ');
-  const mine = 'LV_BAD_' + String(b.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(-24), all = 'LV_BAD', bad = k => Number(cache.get(k)) || 0;
-  if (bad(mine) >= 8 || bad(all) >= 20) throw new Error('PIN: ใส่ PIN ผิดหลายครั้ง ล็อกไว้ 10 นาที');
-  if (pinHash_(String(b.pin || '')) !== saved) { [mine, all].forEach(k => cache.put(k, String(bad(k) + 1), 600)); throw new Error('PIN: PIN ไม่ถูกต้อง'); }
-  if (!b.keep) return null;
-  const fresh = Utilities.getUuid() + Utilities.getUuid(), keys = liveKeys_(props); keys[pinHash_(fresh)] = Date.now() + LIVE_KEEP; props.setProperty('LIVE_KEYS', JSON.stringify(keys)); return fresh;
+/* the PIN, or the key a phone got for it (30 days when it asked to be remembered, 12 hours otherwise; changing the PIN or "ล็อก" ends it).
+   Wrong PINs lock the phone that typed them; only very many from everywhere lock the door for all — and never for a phone that is already in. → a new key, if asked for.
+   The page asks every few seconds and Google counts every look into the properties (customers' orders need them too) → PIN and keys are read once in 5 minutes */
+const LIVE_KEEP = 30 * 864e5, LIVE_SHIFT = 12 * 36e5;
+function liveAuth_(a) {
+  const cache = CacheService.getScriptCache(), had = a ? null : cache.get('LV_AUTH'); if (had) return JSON.parse(had);
+  if (!a) { const p = PropertiesService.getScriptProperties().getProperties(); a = { pin: p.LIVE_PIN || '', salt: p.LIVE_SALT || '', keys: JSON.parse(p.LIVE_KEYS || '{}') }; }
+  if (a.pin) cache.put('LV_AUTH', JSON.stringify(a), 300); return a;
 }
-function liveLock_(b) { const props = PropertiesService.getScriptProperties(), keys = liveKeys_(props); delete keys[pinHash_(String(b.key || ''))]; props.setProperty('LIVE_KEYS', JSON.stringify(keys)); return {}; }
+// change the list of keys (always from the stored one, never from the memory)
+function liveKeysSet_(a, change) {
+  const props = PropertiesService.getScriptProperties(), all = JSON.parse(props.getProperty('LIVE_KEYS') || '{}'), now = Date.now(), keys = {};
+  Object.keys(all).filter(h => all[h] > now).sort((x, y) => all[y] - all[x]).slice(0, 19).forEach(h => { keys[h] = all[h]; }); change(keys);
+  props.setProperty('LIVE_KEYS', JSON.stringify(keys)); liveAuth_({ pin: a.pin, salt: a.salt, keys });
+}
+function livePinCheck_(b) {
+  const cache = CacheService.getScriptCache(), a = liveAuth_();
+  if (!a.pin) throw new Error('PIN: ยังไม่ได้ตั้ง PIN — เปิดชีต เมนู 🥣 Greek Shop → 🔑 ตั้ง PIN หน้า Live');
+  const key = String(b.key || ''); if (key && a.keys[pinHash_(key, a.salt)] > Date.now()) return null;
+  if (key && !b.pin) throw new Error('PIN: ครบเวลาที่จำเครื่องไว้แล้ว ใส่ PIN อีกครั้งนะ');
+  const all = 'LV_BAD_' + a.salt.slice(0, 8), mine = all + '_' + String(b.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(-24), bad = k => Number(cache.get(k)) || 0;      // a new PIN starts a new count
+  if (bad(mine) >= 8 || bad(all) >= 20) throw new Error('PIN: ใส่ PIN ผิดหลายครั้ง ล็อกไว้ 10 นาที');
+  if (pinHash_(String(b.pin || ''), a.salt) !== a.pin) { [mine, all].forEach(k => cache.put(k, String(bad(k) + 1), 600)); throw new Error('PIN: PIN ไม่ถูกต้อง'); }
+  if (b.keep === undefined) return null;                                                          // the page from before
+  const fresh = Utilities.getUuid() + Utilities.getUuid(); liveKeysSet_(a, keys => { keys[pinHash_(fresh, a.salt)] = Date.now() + (b.keep ? LIVE_KEEP : LIVE_SHIFT); }); return fresh;
+}
+function liveLock_(b) { const a = liveAuth_(), h = pinHash_(String(b.key || ''), a.salt); if (b.key && a.keys[h]) liveKeysSet_(a, keys => { delete keys[h]; }); return {}; }
 function liveList_(b) {
   const key = livePinCheck_(b), cache = CacheService.getScriptCache();
   const idx = JSON.parse(cache.get('LV_IDX') || '[]'), got = idx.length ? cache.getAll(idx.map(i => 'LV_' + i)) : {}, trip = idx.length ? cache.getAll(idx.map(i => 'LS_' + i)) : {};
@@ -635,21 +646,20 @@ function liveOrders_(b) {
   });
   const s = settings_(); return { now: Date.now(), today: now, all, last, slips, shop: PropertiesService.getScriptProperties().getProperty('POLL_STATE') === 'open' ? 'vote' : isOn_(s.order_open) ? 'open' : 'closed', days: Object.keys(days).map(k => days[k]).sort((x, y) => x.key - y.key).map(d => Object.assign(d, { menus: list(d.menus), fruits: list(d.fruits), extras: list(d.extras), people: Object.keys(d.people).map(k => d.people[k]) })) };
 }
-function pinHash_(pin) {
-  const salt = PropertiesService.getScriptProperties().getProperty('LIVE_SALT') || '';
+function pinHash_(pin, salt) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
 }
-/** เมนู 🔑 ตั้ง PIN หน้า Live (6–10 หลัก) */
+/** เมนู 🔑 ตั้ง PIN หน้า Live (6–10 หลัก แนะนำ 8 ขึ้นไป) */
 function setLivePin() {
   const ui = SpreadsheetApp.getUi();
-  const r = ui.prompt('🔑 ตั้ง PIN หน้า Live', 'ใส่ตัวเลข 6–10 หลัก (ใช้เปิดหน้า …/Greek-Yogurt-N-Bright/live/)', ui.ButtonSet.OK_CANCEL);
+  const r = ui.prompt('🔑 ตั้ง PIN หน้า Live', 'ใส่ตัวเลข 6–10 หลัก แนะนำ 8 หลักขึ้นไป (ใช้เปิดหน้า …/Greek-Yogurt-N-Bright/live/)', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const pin = r.getResponseText().trim();
   if (!/^\d{6,10}$/.test(pin)) { ui.alert('PIN ต้องเป็นตัวเลข 6–10 หลัก'); return; }
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty('LIVE_SALT', Utilities.getUuid());
-  props.setProperty('LIVE_PIN', pinHash_(pin));
-  props.deleteProperty('LIVE_KEYS'); CacheService.getScriptCache().remove('LV_BAD');
+  const props = PropertiesService.getScriptProperties(), salt = Utilities.getUuid();
+  props.setProperty('LIVE_SALT', salt);
+  props.setProperty('LIVE_PIN', pinHash_(pin, salt));
+  props.deleteProperty('LIVE_KEYS'); liveAuth_({ pin: pinHash_(pin, salt), salt, keys: {} });
   ui.alert('ตั้ง PIN แล้ว ✅ เปิดหน้า Live แล้วใส่ PIN นี้ได้เลย');
 }
 
@@ -1761,17 +1771,17 @@ function pollHide() {
 const LOG_SH = 'Live Log';
 const LOG_HEAD = ['เข้าแอป', 'เห็นล่าสุด', 'อยู่ (นาที)', 'ชื่อ', 'เครื่อง', 'สุดท้ายทำอะไร', 'ตะกร้า', 'ไปหน้าไหนบ้าง', 'OrderID'];
 const LOG_GAP = 3 * 60 * 1000;
+const liveIndex_ = (cache, dev) => { const idx = JSON.parse(cache.get('LS_IDX') || '[]'); if (idx.indexOf(dev) < 0) { idx.push(dev); cache.put('LS_IDX', JSON.stringify(idx.slice(-300)), 21600); } };
 function liveSession_(dev, rec) {
   const cache = CacheService.getScriptCache(), key = 'LS_' + dev, now = rec.at;
   let ss = JSON.parse(cache.get(key) || 'null');
   if (ss && now - ss.last > LOG_GAP) { liveWrite_([ss]); ss = null; }          // came back after a break: the old visit is done
   if (!ss) {
     ss = { dev, id: rec.id, n: '', p: rec.p, start: now, last: now, steps: [], s: '', d: '', c: 0, t: 0, orders: [] }; liveLater_();
-    const idx = JSON.parse(cache.get('LS_IDX') || '[]'); if (idx.indexOf(dev) < 0) { idx.push(dev); cache.put('LS_IDX', JSON.stringify(idx.slice(-300)), 21600); }
   }
   // straight from the cart to an order's page = it was just ordered (also when the note from submitOrder got lost)
-  if ((rec.s === 'pay' || rec.s === 'done') && ss.s === 'cart' && /^G\d+$/.test(rec.d) && ss.orders.indexOf(rec.d) < 0) { ss.orders.push(rec.d); ss.ot = (ss.ot || 0) + rec.t; }
-  if (rec.s !== ss.s || rec.d !== ss.d) { ss.steps.push([now, rec.s, rec.d]); ss.steps = ss.steps.slice(-25); }
+  if ((rec.s === 'pay' || rec.s === 'done') && ss.s === 'cart' && /^G\d+$/.test(rec.d) && ss.orders.indexOf(rec.d) < 0) { ss.orders = ss.orders.concat(rec.d).slice(-10); ss.ot = (ss.ot || 0) + rec.t; }
+  if (rec.s !== ss.s || rec.d !== ss.d) { ss.steps.push([now, rec.s, rec.d]); ss.steps = ss.steps.slice(-25); liveIndex_(cache, dev); }      // on every page again: two phones arriving in the same moment can push each other off the list
   const onOrderScreen = rec.s === 'done' || rec.s === 'pay';            // those screens report the order's cups, not a cart
   ss.last = now; ss.s = rec.s; ss.d = rec.d; ss.c = onOrderScreen ? 0 : rec.c; ss.t = onOrderScreen ? 0 : rec.t; if (rec.n) ss.n = rec.n; if (rec.p) ss.p = rec.p;
   cache.put(key, JSON.stringify(ss), 21600);
@@ -1781,14 +1791,13 @@ function liveOrder_(device, orderId, total, name) {
   const dev = String(device || ''); if (!/^[A-Za-z0-9-]{8,64}$/.test(dev)) return;
   const cache = CacheService.getScriptCache(), key = 'LS_' + dev, now = Date.now();
   let ss = JSON.parse(cache.get(key) || 'null');
-  if (!ss) { ss = { dev, id: dev.slice(-12), n: '', p: '', start: now, last: now, steps: [], s: 'done', d: orderId, c: 0, t: 0, orders: [] };
-    const idx = JSON.parse(cache.get('LS_IDX') || '[]'); if (idx.indexOf(dev) < 0) { idx.push(dev); cache.put('LS_IDX', JSON.stringify(idx.slice(-300)), 21600); } }
-  if (ss.orders.indexOf(orderId) < 0) ss.orders.push(orderId);
+  if (!ss) { ss = { dev, id: dev.slice(-12), n: '', p: '', start: now, last: now, steps: [], s: 'done', d: orderId, c: 0, t: 0, orders: [] }; }
+  liveIndex_(cache, dev); if (ss.orders.indexOf(orderId) < 0) ss.orders = ss.orders.concat(orderId).slice(-10);
   ss.ot = (ss.ot || 0) + (Number(total) || 0); ss.last = now; if (name) ss.n = String(name).replace(/^'/, '').slice(0, 30);
   cache.put(key, JSON.stringify(ss), 21600);
 }
 // visits live in a memory that forgets after 6 hours: one timer, half an hour after somebody came, writes down who has left (again and again until all have)
-function liveLater_() { const c = CacheService.getScriptCache(); if (c.get('LS_TIMER')) return; c.put('LS_TIMER', '1', 2400); try { ScriptApp.newTrigger('liveSweepSoon').timeBased().after(30 * 60 * 1000).create(); } catch (e) { console.error('liveLater_: ' + e); } }
+function liveLater_() { const c = CacheService.getScriptCache(); if (c.get('LS_TIMER')) return; c.put('LS_TIMER', '1', 2400); try { if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'liveSweepSoon')) ScriptApp.newTrigger('liveSweepSoon').timeBased().after(30 * 60 * 1000).create(); } catch (e) { console.error('liveLater_: ' + e); } }
 function liveSweepSoon() {
   try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'liveSweepSoon').forEach(t => ScriptApp.deleteTrigger(t)); } catch (e) {}
   const c = CacheService.getScriptCache(); c.remove('LS_TIMER'); liveSweep_(true); if (JSON.parse(c.get('LS_IDX') || '[]').length) liveLater_();

@@ -94,7 +94,7 @@ ADD = [('SCP','เพิ่ม Scoop','฿10 สูงสุด 5 ลูก'),('
 adds = '<table class="kv">' + ''.join(f'<tr><td>{a}<td>{b}<td>{c}' for a,b,c in ADD) + '</table>'
 
 # ---------------------------------------------------------------- 8 · files
-FILES = [('Index.html','หน้าแอปที่ใช้จริงตอนนี้ (16-bit)'),('arcade/','ธีม Arcade ในแผ่นนี้: app.js หน้าจอ, art.js ภาพ, chef.js หมี, engine.js ตัววาด, menus.js ถ้วย, style.css'),('Code.gs','หลังบ้านทั้งหมด'),('Live.html','หน้า Live ของเจ้าของร้าน'),('docs/','ไฟล์ที่ขึ้นเว็บ: index, live, code, uat'),('build.py, arcade/build.py','รวมไฟล์เป็นหน้าเว็บ')]
+FILES = [('Index.html','หน้าแอปที่ใช้จริงตอนนี้ (16-bit)'),('arcade/','ธีม Arcade ในแผ่นนี้: app.js หน้าจอ, art.js ภาพ, chef.js หมี, engine.js ตัววาด, menus.js ถ้วย, style.css'),('Code.gs','หลังบ้านทั้งหมด'),('arcade/live/','หน้า Live ของเจ้าของร้าน'),('docs/','ไฟล์ที่ขึ้นเว็บ: index, live, code, uat'),('build.py, arcade/build.py','รวมไฟล์เป็นหน้าเว็บ')]
 files = '<table class="kv">' + ''.join(f'<tr><td>{a}<td>{b}' for a,b in FILES) + '</table>'
 
 zones = ''.join(f'<i style="left:{40+305*k+152}px;top:46px">{k+1}</i><i style="left:{40+305*k+152}px;bottom:46px">{k+1}</i>' for k in range(16)) + ''.join(f'<i style="top:{40+428.5*k+200}px;left:50px">{c}</i><i style="top:{40+428.5*k+200}px;right:50px">{c}</i>' for k,c in enumerate('ABCDEFGH'))
