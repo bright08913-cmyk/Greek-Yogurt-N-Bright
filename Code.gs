@@ -617,20 +617,23 @@ function liveOrders_(b) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH.ORD), n = sh ? sh.getLastRow() - 1 : 0, vals = n > 0 ? sh.getRange(2, 1, n, ORD_HEAD.length).getValues() : [], days = {}, seen = {}, slips = [], sum = () => ({ orders: 0, cups: 0, money: 0 });
   const today = Utilities.formatDate(new Date(Date.now()), 'Asia/Bangkok', 'yyyyMMdd'), all = sum(), now = sum(); let last = null;
   const plus = (o, k, q) => { k = String(k || '').trim(); if (k) o[k] = (o[k] || 0) + q; }, list = o => Object.keys(o).map(k => [k, o[k]]).sort((x, y) => y[1] - x[1]);
+  // the sheet keeps a customer's note on the order's first row only: it belongs to every pick-up day, also when that first day was cancelled
+  const notes = {}; vals.forEach(r => { const b0 = base_(at_(r, COL.ID)), t = String(at_(r, COL.NOTE) || '').split(' · ').filter(x => !/^ลูกค้ายกเลิกเอง /.test(x)).join(' · ').replace(/^\[โปร [^\]]*\] ?/, '').trim(); if (b0 && t && (notes[b0] || []).indexOf(t) < 0) (notes[b0] = notes[b0] || []).push(t); });
   vals.forEach(r => {
     const id = String(at_(r, COL.ID)), base = base_(id); if (!base || String(at_(r, COL.STATUS)) === 'ยกเลิก') return;
     const at = at_(r, COL.TIME) instanceof Date ? at_(r, COL.TIME).getTime() : 0, q = Number(at_(r, COL.QTY)) || 1, money = Number(at_(r, COL.TOTAL)) || 0, name = String(at_(r, COL.NAME)), day = dayText_(at_(r, COL.DAY)), isToday = at && Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'yyyyMMdd') === today;
-    const d = days[day] = days[day] || Object.assign(sum(), { day, key: (dayDate_(day) || new Date(0)).getTime(), menus: {}, fruits: {}, extras: {}, people: {} }), p = d.people[id] = d.people[id] || { id, name, cups: 0, money: 0, pay: String(at_(r, COL.PAY)), later: at_(r, COL.METHOD) === PAY_LATER, status: String(at_(r, COL.STATUS)), items: [] };
+    const d = days[day] = days[day] || Object.assign(sum(), { day, key: (dayDate_(day) || new Date(0)).getTime(), menus: {}, fruits: {}, extras: {}, people: {} }), p = d.people[id] = d.people[id] || { id, name, cups: 0, money: 0, pay: String(at_(r, COL.PAY)), later: at_(r, COL.METHOD) === PAY_LATER, status: String(at_(r, COL.STATUS)), note: (notes[base] || []).join(' · '), items: [] };
     [all, d].concat(isToday ? [now] : []).forEach(o => { o.cups += q; o.money += money; }); p.cups += q; p.money += money;
     if (!seen[base]) { seen[base] = 1; all.orders++; if (isToday) now.orders++; } if (p.cups === q) d.orders++;
     if (!last || at > last.at || last.id === base) last = last && last.id === base ? Object.assign(last, { cups: last.cups + q, money: last.money + money }) : { id: base, name, at, cups: q, money };
     const fruits = String(at_(r, COL.FRUIT) || ''), scoop = Number(at_(r, COL.SCOOP)) || 0, tops = String(at_(r, COL.TOP) || '');
     plus(d.menus, at_(r, COL.MENU), q); fruits.split(',').forEach(f => plus(d.fruits, f, q)); if (scoop) plus(d.extras, 'Scoop เพิ่ม', scoop * q);
     tops.split(',').forEach(t => { const m = t.trim().match(/^(.*?)(?: x(\d+))?$/); if (m && m[1] && m[1] !== REWARD_MARK) plus(d.extras, m[1], (Number(m[2]) || 1) * q); });
-    p.items.push(at_(r, COL.MENU) + (q > 1 ? ' ×' + q : '') + (fruits ? ' · ' + fruits : '') + (scoop ? ' · +' + scoop + ' scoop' : '') + (tops ? ' · ' + tops : '') + (at_(r, COL.NOTE) ? ' · 📝 ' + at_(r, COL.NOTE) : ''));
-    const link = String(at_(r, COL.LINK) || ''); if (/^(⏳|👀)/.test(link) && p.pay !== 'จ่ายแล้ว' && !slips.some(x => x.id === base)) slips.push({ id: base, name, why: link.slice(0, 60) });
+    p.items.push(at_(r, COL.MENU) + (q > 1 ? ' ×' + q : '') + (fruits ? ' · ' + fruits : '') + (scoop ? ' · +' + scoop + ' scoop' + (tops.indexOf(REWARD_MARK) >= 0 ? ' (ฟรี)' : '') : '') + tops.split(', ').filter(t => t && t !== REWARD_MARK).map(t => ' · ' + t).join(''));
+    if (/^(ทำแล้ว|ส่งแล้ว)$/.test(p.status)) d.made = (d.made || 0) + q;
+    const link = String(at_(r, COL.LINK) || ''); if ((p.pay === 'ส่งสลิปแล้ว' || (/^(⏳|👀|❌)/.test(link) && p.pay !== 'จ่ายแล้ว')) && !slips.some(x => x.id === base)) slips.push({ id: base, name, why: link.slice(0, 60) });
   });
-  return { now: Date.now(), today: now, all, last, slips, days: Object.keys(days).map(k => days[k]).sort((x, y) => x.key - y.key).map(d => Object.assign(d, { menus: list(d.menus), fruits: list(d.fruits), extras: list(d.extras), people: Object.keys(d.people).map(k => d.people[k]) })) };
+  const s = settings_(); return { now: Date.now(), today: now, all, last, slips, shop: PropertiesService.getScriptProperties().getProperty('POLL_STATE') === 'open' ? 'vote' : isOn_(s.order_open) ? 'open' : 'closed', days: Object.keys(days).map(k => days[k]).sort((x, y) => x.key - y.key).map(d => Object.assign(d, { menus: list(d.menus), fruits: list(d.fruits), extras: list(d.extras), people: Object.keys(d.people).map(k => d.people[k]) })) };
 }
 function pinHash_(pin) {
   const salt = PropertiesService.getScriptProperties().getProperty('LIVE_SALT') || '';
@@ -1763,7 +1766,7 @@ function liveSession_(dev, rec) {
   let ss = JSON.parse(cache.get(key) || 'null');
   if (ss && now - ss.last > LOG_GAP) { liveWrite_([ss]); ss = null; }          // came back after a break: the old visit is done
   if (!ss) {
-    ss = { dev, id: rec.id, n: '', p: rec.p, start: now, last: now, steps: [], s: '', d: '', c: 0, t: 0, orders: [] };
+    ss = { dev, id: rec.id, n: '', p: rec.p, start: now, last: now, steps: [], s: '', d: '', c: 0, t: 0, orders: [] }; liveLater_();
     const idx = JSON.parse(cache.get('LS_IDX') || '[]'); if (idx.indexOf(dev) < 0) { idx.push(dev); cache.put('LS_IDX', JSON.stringify(idx.slice(-300)), 21600); }
   }
   // straight from the cart to an order's page = it was just ordered (also when the note from submitOrder got lost)
@@ -1783,6 +1786,12 @@ function liveOrder_(device, orderId, total, name) {
   if (ss.orders.indexOf(orderId) < 0) ss.orders.push(orderId);
   ss.ot = (ss.ot || 0) + (Number(total) || 0); ss.last = now; if (name) ss.n = String(name).replace(/^'/, '').slice(0, 30);
   cache.put(key, JSON.stringify(ss), 21600);
+}
+// visits live in a memory that forgets after 6 hours: one timer, half an hour after somebody came, writes down who has left (again and again until all have)
+function liveLater_() { const c = CacheService.getScriptCache(); if (c.get('LS_TIMER')) return; c.put('LS_TIMER', '1', 2400); try { ScriptApp.newTrigger('liveSweepSoon').timeBased().after(30 * 60 * 1000).create(); } catch (e) { console.error('liveLater_: ' + e); } }
+function liveSweepSoon() {
+  try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'liveSweepSoon').forEach(t => ScriptApp.deleteTrigger(t)); } catch (e) {}
+  const c = CacheService.getScriptCache(); c.remove('LS_TIMER'); liveSweep_(true); if (JSON.parse(c.get('LS_IDX') || '[]').length) liveLater_();
 }
 // close visits that went quiet (throttled to once a minute unless forced)
 function liveSweep_(force) {
@@ -1821,6 +1830,8 @@ function liveNow_(ss) {
   if (ss.s === 'pay') return '💳 อยู่หน้าจ่ายเงิน ' + (ss.d || '') + ' (ออเดอร์เดิม)';
   return '👀 กำลังดูหน้าเมนู' + (ss.c ? ' · ตะกร้า ' + ss.c + ' ถ้วย' : '');
 }
+const liveCart_ = ss => ss.c > 0 && !ss.orders.length ? ss.c + ' ถ้วย · ' + baht_(ss.t) : '';
+function livePath_(ss) { const path = []; ss.steps.forEach(st => { const label = st[1] === 'item' ? (st[2] || 'เลือกเมนู') : LOG_STEP[st[1]] + (st[2] ? ' ' + st[2] : ''); if (!path.length || path[path.length - 1][1] !== label) path.push([st[0], label]); }); return path.map(x => Utilities.formatDate(new Date(x[0]), 'Asia/Bangkok', 'HH:mm') + ' ' + x[1]).join(' → '); }
 function liveWrite_(list) {
   const ss0 = SpreadsheetApp.getActive();
   let sh = ss0.getSheetByName(LOG_SH);
@@ -1829,13 +1840,9 @@ function liveWrite_(list) {
     sh.getRange(1, 1, 1, LOG_HEAD.length).setValues([LOG_HEAD]).setFontWeight('bold').setBackground('#3B2A40').setFontColor('#FFFFFF');
     sh.setFrozenRows(1); [110, 110, 70, 120, 110, 260, 110, 420, 90].forEach((w, i) => sh.setColumnWidth(i + 1, w));
   }
-  const hm = t => Utilities.formatDate(new Date(t), 'Asia/Bangkok', 'HH:mm');
   const rows = list.sort((a, b) => a.start - b.start).map(ss => {
-    const path = []; ss.steps.forEach(st => { const label = st[1] === 'item' ? (st[2] || 'เลือกเมนู') : LOG_STEP[st[1]] + (st[2] && st[1] !== 'item' ? ' ' + st[2] : '');
-      if (!path.length || path[path.length - 1][1] !== label) path.push([st[0], label]); });
     return [new Date(ss.start), new Date(ss.last), Math.max(1, Math.round((ss.last - ss.start) / 60000)), safeText_(ss.n || '(ไม่ได้ใส่ชื่อ)'),
-      '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), liveFinal_(ss), ss.c > 0 && !ss.orders.length ? ss.c + ' ถ้วย · ' + baht_(ss.t) : '',
-      safeText_(path.map(x => hm(x[0]) + ' ' + x[1]).join(' → ')), safeText_(ss.orders.join(', '))];
+      '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), liveFinal_(ss), liveCart_(ss), safeText_(livePath_(ss)), safeText_(ss.orders.join(', '))];
   });
   const r0 = sh.getLastRow() + 1;
   sh.getRange(r0, 1, rows.length, LOG_HEAD.length).setValues(rows);
@@ -1847,13 +1854,14 @@ function liveLog_(b) {
   liveSweep_(true);
   const sh = SpreadsheetApp.getActive().getSheetByName(LOG_SH), out = [];
   if (sh && sh.getLastRow() > 1) {
-    const n = Math.min(150, sh.getLastRow() - 1), vals = sh.getRange(sh.getLastRow() - n + 1, 1, n, LOG_HEAD.length).getValues();
+    const all = sh.getLastRow() - 1, n = Math.min(600, all), day = v => Utilities.formatDate(new Date(v), 'Asia/Bangkok', 'yyyyMMdd'); let vals = sh.getRange(sh.getLastRow() - n + 1, 1, n, LOG_HEAD.length).getValues().filter(r => r[0] instanceof Date);
+    if (all > n && vals.length) { const half = day(vals[0][0]); vals = vals.filter(r => day(r[0]) !== half); }      // only whole days: half a day would look like a quiet one
     vals.reverse().forEach(r => out.push({ start: +new Date(r[0]), last: +new Date(r[1]), mins: r[2], name: String(r[3]), dev: String(r[4]),
       final: String(r[5]), cart: String(r[6]), path: String(r[7]), orders: String(r[8]) }));
   }
   const cache = CacheService.getScriptCache(), idx = JSON.parse(cache.get('LS_IDX') || '[]');
   const got = idx.length ? cache.getAll(idx.map(d => 'LS_' + d)) : {}, open = [];
   idx.forEach(d => { const v = got['LS_' + d]; if (!v) return; const ss = JSON.parse(v);
-    open.push({ start: ss.start, last: ss.last, name: ss.n || '(ไม่ได้ใส่ชื่อ)', dev: '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), final: liveNow_(ss), live: true }); });
+    open.push({ start: ss.start, last: ss.last, name: ss.n || '(ไม่ได้ใส่ชื่อ)', dev: '#' + String(ss.id).slice(-4) + (ss.p ? ' · ' + ss.p : ''), final: liveNow_(ss), live: true, mins: Math.max(1, Math.round((ss.last - ss.start) / 60000)), cart: liveCart_(ss), path: livePath_(ss), orders: ss.orders.join(', ') }); });
   return { now: Date.now(), open, list: out };
 }

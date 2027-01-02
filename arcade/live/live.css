@@ -1,14 +1,15 @@
   /* ===== the shop's Live page: same frames, colours and letters as the app (style.css), its own layout ===== */
   body.lv{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   .lv-wrap{max-width:560px;margin:0 auto;padding:0 16px}
-  .lv-floor{position:relative;margin:0 -16px;overflow:hidden;height:calc(200px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:#6FD3FF;border-bottom:3px solid var(--ink)}
-  .lv-floor canvas{display:block;image-rendering:pixelated;cursor:pointer}
-  .lv-brand{position:absolute;left:14px;top:calc(11px + env(safe-area-inset-top));display:flex;align-items:center;gap:9px;font-family:var(--arc);font-size:18px;line-height:1;color:#FFE032;text-shadow:var(--edge);pointer-events:none}
-  .lv-dot{width:10px;height:10px;background:#3BE38A;box-shadow:0 0 0 2px var(--ink);animation:lvBlink 1.2s steps(1) infinite}
+  .lv-bar{display:flex;align-items:center;gap:12px;background:var(--ink);padding:calc(9px + env(safe-area-inset-top)) 16px 9px;min-height:50px}
+  .lv-brand{display:flex;align-items:center;gap:9px;font-family:var(--arc);font-size:18px;line-height:1;color:#FFE032}
+  .lv-dot{width:10px;height:10px;background:#3BE38A;animation:lvBlink 1.2s steps(1) infinite}
   .lv-dot.off{background:#F0304C;animation:none}
   @keyframes lvBlink{50%{background:#1FA874}}
-  .lv-count{position:absolute;right:12px;top:calc(8px + env(safe-area-inset-top));font-size:13px;font-weight:600;line-height:1.2;color:#E9DEFF;border:4px solid transparent;border-image:var(--f-gauge);background:var(--b-gauge) padding-box;padding:1px 6px 3px;white-space:nowrap;pointer-events:none}
-  .lv-count b{font-family:var(--num);font-weight:400;font-size:23px;line-height:.8;color:#FFE032;margin-right:3px}
+  .lv-count{margin-left:auto;font-size:13.5px;font-weight:600;line-height:1.2;color:#E9DEFF;white-space:nowrap}
+  .lv-count b{font-family:var(--num);font-weight:400;font-size:28px;line-height:.7;color:#FFE032;margin-right:4px;vertical-align:-2px}
+  .lv-floor{margin:0 -16px;overflow:hidden;height:200px;background:#6FD3FF;border-top:3px solid var(--ink)}
+  .lv-floor canvas{display:block;image-rendering:pixelated;cursor:pointer}
   /* the five places under the stage */
   .lv-places{display:grid;grid-template-columns:repeat(5,1fr);margin:0 -16px;background:var(--ink);color:#E9DEFF;text-align:center;font-size:12px;font-weight:600;line-height:1.25}
   .lv-places div{padding:5px 2px 7px;min-width:0;opacity:.62}
@@ -25,7 +26,8 @@
   .lv-note a{color:var(--blue);font-weight:700}
   .lv-note.bad{border-image:var(--f-need);background:var(--b-need) padding-box}
   /* tabs */
-  .lv-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .lv-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px -16px 0;padding:10px 16px 8px;position:sticky;top:0;z-index:5;background:var(--bg)}
+  .lv-pane > #stage{margin-top:4px}
   .lv-tabs button{border:9px solid transparent;border-image:var(--f-soft);background:var(--b-soft) padding-box;min-height:50px;padding:0 0 4px;font-weight:700;font-size:15px;line-height:1.2;cursor:pointer}
   .lv-tabs button[aria-selected=true]{border-image:var(--f-cta);background:var(--b-cta) padding-box;color:#fff;text-shadow:0 2px 0 rgba(58,31,78,.55)}
   .lv-pane[hidden]{display:none}
@@ -73,6 +75,7 @@
   .who:first-of-type{border-top:0}
   .who > div{flex:1;min-width:0}
   .who .nm{font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+  .who .nt{font-size:13.5px;font-weight:700;line-height:1.45;color:var(--danger);overflow-wrap:anywhere}
   .who .sub{font-size:12.5px;overflow-wrap:anywhere}
   .who > b{flex:none;font-family:var(--num);font-weight:400;font-size:23px;line-height:1;white-space:nowrap}
   .who > b .bt{font-size:.62em;position:relative;top:-.1em}
@@ -122,6 +125,7 @@
   @media (min-width:960px){
     .lv-wrap{max-width:1120px}.lv-floor,.lv-places{margin:0 calc(50% - 50vw)}
     .lv-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 28px;align-items:start}
-    .lv-tabs{grid-template-columns:repeat(2,1fr)}.lv-tabs .t-now{display:none}.lv-right > .lv-tabs{margin-top:20px}.lv-left > h2{margin-top:30px} }
+    .lv-tabs{grid-template-columns:repeat(2,1fr)}.lv-tabs .t-now{display:none}.lv-right > .lv-tabs{margin:20px 0 0;padding:0;position:static}.lv-floor{border-top:0}.lv-left > h2{margin-top:30px} }
+  @media (max-height:680px){.lk-pic{height:104px}.lk{padding-top:10px}.lk h1{margin-top:10px;font-size:19px}.lk-dots{margin:8px 0 0}.lk-keys button{min-height:52px}.lk-keep{margin-top:10px}}
   @media (max-width:359px){.lv-places{font-size:11px}.lv-sum b{font-size:29px}.lv-tabs button{font-size:14px}}
   @media (prefers-reduced-motion:reduce){.lv-dot,.lv-toast{animation:none}}
