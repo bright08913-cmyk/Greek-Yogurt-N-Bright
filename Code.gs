@@ -67,6 +67,8 @@ function doPost(e) {
     if (body.action === 'ping') return json_({ ok: true, data: livePing_(body) });
     if (body.action === 'live') return json_({ ok: true, data: liveList_(body) });
     if (body.action === 'livelog') return json_({ ok: true, data: liveLog_(body) });
+    if (body.action === 'liveorders') return json_({ ok: true, data: liveOrders_(body) });
+    if (body.action === 'livelock') return json_({ ok: true, data: liveLock_(body) });
     if (body.action === 'history') return json_({ ok: true, data: myOrders(body) });
     if (body.action === 'cancel') return json_({ ok: true, data: cancelOrder(body) });
     if (body.action === 'vote') return json_({ ok: true, data: pollVote_(body) });
@@ -484,7 +486,7 @@ function submitOrder(order) {
   }
   if (busy <= 30) alertOrder_(alert);              // more than 30 orders in an hour: one summary mail instead of hundreds
   else if (busy === 31) sendAlert_('order', '🛎️ ออเดอร์เข้าเยอะกว่าปกติ (เกิน 30 ในชั่วโมงนี้)', '<h2 style="margin:0 0 6px">ออเดอร์เข้าเยอะกว่าปกติ</h2><p>ชั่วโมงนี้จะไม่ส่งอีเมลทีละออเดอร์แล้ว ดูในแท็บ Orders ได้เลย ถ้าไม่ใช่ลูกค้าจริง ปิดร้านก่อนได้ที่ Settings order_open</p>');
-  try { liveOrder_(order.device, result.orderId, result.total, name); } catch (e) {}   // Live Log: this visit ended in an order
+  try { liveOrder_(order.device, result.orderId, result.total, String(order.name).trim()); } catch (e) { console.error('live order: ' + e); }   // Live Log: this visit ended in an order
   return result;
 }
 /**
@@ -581,24 +583,54 @@ function livePing_(b) {
   if (idx.indexOf(id) < 0) { idx.push(id); cache.put('LV_IDX', JSON.stringify(idx.slice(-300)), 21600); }
   return {};
 }
+/* the PIN, or the key a phone got when it asked to be remembered (30 days; changing the PIN or "ล็อก" ends it).
+   Wrong PINs lock the phone that typed them; only very many from everywhere lock the door for all — and never for a remembered phone. → a new key, if asked for */
+const LIVE_KEEP = 30 * 864e5;
+const liveKeys_ = props => { const all = JSON.parse(props.getProperty('LIVE_KEYS') || '{}'), now = Date.now(); return Object.keys(all).filter(h => all[h] > now).sort((a, b) => all[b] - all[a]).slice(0, 10).reduce((o, h) => { o[h] = all[h]; return o; }, {}); };
 function livePinCheck_(b) {
-  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
-  const saved = props.getProperty('LIVE_PIN');
+  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), saved = props.getProperty('LIVE_PIN');
   if (!saved) throw new Error('PIN: ยังไม่ได้ตั้ง PIN — เปิดชีต เมนู 🥣 Greek Shop → 🔑 ตั้ง PIN หน้า Live');
-  const bad = Number(cache.get('LV_BAD') || 0);
-  if (bad >= 8) throw new Error('PIN: ใส่ PIN ผิดหลายครั้ง ล็อกไว้ 10 นาที');
-  if (pinHash_(String(b.pin || '')) !== saved) { cache.put('LV_BAD', String(bad + 1), 600); throw new Error('PIN: PIN ไม่ถูกต้อง'); }
+  const key = String(b.key || ''); if (key && liveKeys_(props)[pinHash_(key)]) return null;
+  if (key && !b.pin) throw new Error('PIN: ครบเวลาที่จำเครื่องไว้แล้ว ใส่ PIN อีกครั้งนะ');
+  const mine = 'LV_BAD_' + String(b.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(-24), all = 'LV_BAD', bad = k => Number(cache.get(k)) || 0;
+  if (bad(mine) >= 8 || bad(all) >= 20) throw new Error('PIN: ใส่ PIN ผิดหลายครั้ง ล็อกไว้ 10 นาที');
+  if (pinHash_(String(b.pin || '')) !== saved) { [mine, all].forEach(k => cache.put(k, String(bad(k) + 1), 600)); throw new Error('PIN: PIN ไม่ถูกต้อง'); }
+  if (!b.keep) return null;
+  const fresh = Utilities.getUuid() + Utilities.getUuid(), keys = liveKeys_(props); keys[pinHash_(fresh)] = Date.now() + LIVE_KEEP; props.setProperty('LIVE_KEYS', JSON.stringify(keys)); return fresh;
 }
+function liveLock_(b) { const props = PropertiesService.getScriptProperties(), keys = liveKeys_(props); delete keys[pinHash_(String(b.key || ''))]; props.setProperty('LIVE_KEYS', JSON.stringify(keys)); return {}; }
 function liveList_(b) {
-  livePinCheck_(b);
-  const cache = CacheService.getScriptCache();
-  const idx = JSON.parse(cache.get('LV_IDX') || '[]'), got = idx.length ? cache.getAll(idx.map(i => 'LV_' + i)) : {};
+  const key = livePinCheck_(b), cache = CacheService.getScriptCache();
+  const idx = JSON.parse(cache.get('LV_IDX') || '[]'), got = idx.length ? cache.getAll(idx.map(i => 'LV_' + i)) : {}, trip = idx.length ? cache.getAll(idx.map(i => 'LS_' + i)) : {};
   const now = Date.now(), list = [], keep = [];
   idx.forEach(i => { const v = got['LV_' + i]; if (!v) return; const r = JSON.parse(v);
     if (now - r.at > 150000) return; keep.push(i);
-    list.push({ id: r.id, name: r.n, screen: r.s, detail: r.d, cups: r.c, total: r.t, t: r.at }); });
+    // the visit it belongs to: since when here, since when on this screen, what was ordered
+    const s = JSON.parse(trip['LS_' + i] || 'null') || {}, step = (s.steps || []).slice(-1)[0];
+    list.push({ id: r.id, name: r.n || s.n || '', screen: r.s, detail: r.d, cups: r.c, total: r.t, t: r.at, p: r.p, start: s.start || r.at, since: step ? step[0] : r.at, orders: s.orders || [] }); });
   if (keep.length !== idx.length) cache.put('LV_IDX', JSON.stringify(keep), 21600);
-  return { now, list };
+  return key ? { now, list, key } : { now, list };
+}
+// the orders of this round (tab Orders), added up for the shop: today, per pick-up day what to prepare and who comes, slips to look at
+function liveOrders_(b) {
+  livePinCheck_(b);
+  const sh = SpreadsheetApp.getActive().getSheetByName(SH.ORD), n = sh ? sh.getLastRow() - 1 : 0, vals = n > 0 ? sh.getRange(2, 1, n, ORD_HEAD.length).getValues() : [], days = {}, seen = {}, slips = [], sum = () => ({ orders: 0, cups: 0, money: 0 });
+  const today = Utilities.formatDate(new Date(Date.now()), 'Asia/Bangkok', 'yyyyMMdd'), all = sum(), now = sum(); let last = null;
+  const plus = (o, k, q) => { k = String(k || '').trim(); if (k) o[k] = (o[k] || 0) + q; }, list = o => Object.keys(o).map(k => [k, o[k]]).sort((x, y) => y[1] - x[1]);
+  vals.forEach(r => {
+    const id = String(at_(r, COL.ID)), base = base_(id); if (!base || String(at_(r, COL.STATUS)) === 'ยกเลิก') return;
+    const at = at_(r, COL.TIME) instanceof Date ? at_(r, COL.TIME).getTime() : 0, q = Number(at_(r, COL.QTY)) || 1, money = Number(at_(r, COL.TOTAL)) || 0, name = String(at_(r, COL.NAME)), day = dayText_(at_(r, COL.DAY)), isToday = at && Utilities.formatDate(new Date(at), 'Asia/Bangkok', 'yyyyMMdd') === today;
+    const d = days[day] = days[day] || Object.assign(sum(), { day, key: (dayDate_(day) || new Date(0)).getTime(), menus: {}, fruits: {}, extras: {}, people: {} }), p = d.people[id] = d.people[id] || { id, name, cups: 0, money: 0, pay: String(at_(r, COL.PAY)), later: at_(r, COL.METHOD) === PAY_LATER, status: String(at_(r, COL.STATUS)), items: [] };
+    [all, d].concat(isToday ? [now] : []).forEach(o => { o.cups += q; o.money += money; }); p.cups += q; p.money += money;
+    if (!seen[base]) { seen[base] = 1; all.orders++; if (isToday) now.orders++; } if (p.cups === q) d.orders++;
+    if (!last || at > last.at || last.id === base) last = last && last.id === base ? Object.assign(last, { cups: last.cups + q, money: last.money + money }) : { id: base, name, at, cups: q, money };
+    const fruits = String(at_(r, COL.FRUIT) || ''), scoop = Number(at_(r, COL.SCOOP)) || 0, tops = String(at_(r, COL.TOP) || '');
+    plus(d.menus, at_(r, COL.MENU), q); fruits.split(',').forEach(f => plus(d.fruits, f, q)); if (scoop) plus(d.extras, 'Scoop เพิ่ม', scoop * q);
+    tops.split(',').forEach(t => { const m = t.trim().match(/^(.*?)(?: x(\d+))?$/); if (m && m[1] && m[1] !== REWARD_MARK) plus(d.extras, m[1], (Number(m[2]) || 1) * q); });
+    p.items.push(at_(r, COL.MENU) + (q > 1 ? ' ×' + q : '') + (fruits ? ' · ' + fruits : '') + (scoop ? ' · +' + scoop + ' scoop' : '') + (tops ? ' · ' + tops : '') + (at_(r, COL.NOTE) ? ' · 📝 ' + at_(r, COL.NOTE) : ''));
+    const link = String(at_(r, COL.LINK) || ''); if (/^(⏳|👀)/.test(link) && p.pay !== 'จ่ายแล้ว' && !slips.some(x => x.id === base)) slips.push({ id: base, name, why: link.slice(0, 60) });
+  });
+  return { now: Date.now(), today: now, all, last, slips, days: Object.keys(days).map(k => days[k]).sort((x, y) => x.key - y.key).map(d => Object.assign(d, { menus: list(d.menus), fruits: list(d.fruits), extras: list(d.extras), people: Object.keys(d.people).map(k => d.people[k]) })) };
 }
 function pinHash_(pin) {
   const salt = PropertiesService.getScriptProperties().getProperty('LIVE_SALT') || '';
@@ -614,7 +646,7 @@ function setLivePin() {
   const props = PropertiesService.getScriptProperties();
   props.setProperty('LIVE_SALT', Utilities.getUuid());
   props.setProperty('LIVE_PIN', pinHash_(pin));
-  CacheService.getScriptCache().remove('LV_BAD');
+  props.deleteProperty('LIVE_KEYS'); CacheService.getScriptCache().remove('LV_BAD');
   ui.alert('ตั้ง PIN แล้ว ✅ เปิดหน้า Live แล้วใส่ PIN นี้ได้เลย');
 }
 
@@ -1734,6 +1766,8 @@ function liveSession_(dev, rec) {
     ss = { dev, id: rec.id, n: '', p: rec.p, start: now, last: now, steps: [], s: '', d: '', c: 0, t: 0, orders: [] };
     const idx = JSON.parse(cache.get('LS_IDX') || '[]'); if (idx.indexOf(dev) < 0) { idx.push(dev); cache.put('LS_IDX', JSON.stringify(idx.slice(-300)), 21600); }
   }
+  // straight from the cart to an order's page = it was just ordered (also when the note from submitOrder got lost)
+  if ((rec.s === 'pay' || rec.s === 'done') && ss.s === 'cart' && /^G\d+$/.test(rec.d) && ss.orders.indexOf(rec.d) < 0) { ss.orders.push(rec.d); ss.ot = (ss.ot || 0) + rec.t; }
   if (rec.s !== ss.s || rec.d !== ss.d) { ss.steps.push([now, rec.s, rec.d]); ss.steps = ss.steps.slice(-25); }
   const onOrderScreen = rec.s === 'done' || rec.s === 'pay';            // those screens report the order's cups, not a cart
   ss.last = now; ss.s = rec.s; ss.d = rec.d; ss.c = onOrderScreen ? 0 : rec.c; ss.t = onOrderScreen ? 0 : rec.t; if (rec.n) ss.n = rec.n; if (rec.p) ss.p = rec.p;
